@@ -6,19 +6,14 @@ plugins {
 
 yuzono {
     name = "123Anime"
-    versionCode = 4
+    versionCode = 5
     contentWarning = ContentWarning.SAFE
     libVersion = "14"
 
     source {
         lang = "en"
-        // Mirrors verified live; others 301 to the hub
-        baseUrl {
-            mirrors(
-                "123animehub.cc (Primary)" to "https://123animehub.cc",
-                "123anime.la" to "https://123anime.la",
-            )
-        }
+        // Only live mirror left: 123anime.la no longer resolves and the rest 301 to the hub
+        baseUrl = "https://123animehub.cc"
     }
 }
 
