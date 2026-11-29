@@ -6,20 +6,19 @@ plugins {
 
 yuzono {
     name = "Tiodonghua.com"
-    versionCode = 19
+    versionCode = 28
     contentWarning = ContentWarning.SAFE
-    libVersion = "14"
-    theme = "animestream"
+    libVersion = "16"
 
     source {
         lang = "es"
-        baseUrl = "https://anime.tiodonghua.com"
+        baseUrl = "https://tiodonghua.lat"
     }
 }
 
 dependencies {
-    implementation(project(":lib:okruextractor"))
-    implementation(project(":lib:mixdropextractor"))
+    implementation(project(":lib:filemoonextractor"))
+    implementation(project(":lib:universalextractor"))
+    implementation(project(":lib:vidhideextractor"))
     implementation(project(":lib:voeextractor"))
-    implementation(project(":lib:youruploadextractor"))
 }
