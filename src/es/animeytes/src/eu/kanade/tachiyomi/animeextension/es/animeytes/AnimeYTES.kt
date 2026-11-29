@@ -74,8 +74,7 @@ abstract class AnimeYTES :
     }
 
     // ============================== Catalogue ==============================
-    private fun catalogueUrl(page: Int, order: String): String =
-        if (page == 1) "$baseUrl/tv/?orden=$order" else "$baseUrl/tv/page/$page/?orden=$order"
+    private fun catalogueUrl(page: Int, order: String): String = if (page == 1) "$baseUrl/tv/?orden=$order" else "$baseUrl/tv/page/$page/?orden=$order"
 
     override fun popularAnimeRequest(page: Int): Request = GET(catalogueUrl(page, "popularidad"), headers)
 
