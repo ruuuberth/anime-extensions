@@ -137,6 +137,8 @@ abstract class AnimeYTES :
         }
     }
 
+    override fun seasonListParse(response: Response): List<SAnime> = throw UnsupportedOperationException()
+
     // ============================== Episodes ==============================
     override fun episodeListRequest(anime: SAnime): Request = GET(baseUrl + anime.url, headers)
 
@@ -217,6 +219,7 @@ abstract class AnimeYTES :
             .distinctBy { it.first }
             .flatMap { (url, name) -> hostersFromEmbed(url, pageUrl, name) }
             .distinctBy { it.hosterUrl }
+            .toList()
     }
 
     private fun Element.embedUrl(): String? {
