@@ -21,7 +21,7 @@ android {
 
 yuzono {
     name = "Tiodonghua.com"
-    versionCode = 28
+    versionCode = 29
     contentWarning = ContentWarning.SAFE
     libVersion = "16"
 
