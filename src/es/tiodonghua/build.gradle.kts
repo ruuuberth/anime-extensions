@@ -4,6 +4,21 @@ plugins {
     alias(kei.plugins.extension)
 }
 
+android {
+    sourceSets {
+        named("test") {
+            java.directories.clear()
+            java.directories.add("test/java")
+            kotlin.directories.clear()
+            kotlin.directories.add("test/kotlin")
+        }
+    }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+}
+
 yuzono {
     name = "Tiodonghua.com"
     versionCode = 28
@@ -21,4 +36,7 @@ dependencies {
     implementation(project(":lib:universalextractor"))
     implementation(project(":lib:vidhideextractor"))
     implementation(project(":lib:voeextractor"))
+
+    testImplementation(libs.junit)
+    testImplementation(libs.bundles.common)
 }
