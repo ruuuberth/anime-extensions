@@ -13,11 +13,8 @@ import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.network.GET
 import keiyoushi.annotation.Source
-import keiyoushi.utils.extractNextJs
 import keiyoushi.utils.tryParse
 import keiyoushi.utils.useAsJsoup
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
@@ -91,7 +88,7 @@ abstract class Tiodonghua : AnimeHttpSource() {
 
     override fun episodeListParse(response: Response): List<SEpisode> {
         val document = response.useAsJsoup()
-        val seasons = document.extractNextJs<List<SeasonDto>>().orEmpty()
+        val seasons = NextJsPayload.seasonList(document)
         if (seasons.isEmpty()) return staticEpisodes(document)
 
         return seasons.flatMap { season ->
@@ -117,7 +114,7 @@ abstract class Tiodonghua : AnimeHttpSource() {
 
     override fun hosterListParse(response: Response): List<Hoster> {
         val document = response.useAsJsoup()
-        return document.extractNextJs<List<SourceDto>>().orEmpty().mapNotNull { source ->
+        return NextJsPayload.sourceList(document).mapNotNull { source ->
             if (!source.embedUrl.startsWith("http")) return@mapNotNull null
             Hoster(
                 hosterUrl = source.embedUrl,
@@ -142,29 +139,6 @@ abstract class Tiodonghua : AnimeHttpSource() {
             else -> universalExtractor.videosFromUrl(url, headers, prefix = "$name ")
         }
     }
-
-    @Serializable
-    private class SeasonDto(
-        @SerialName("season_number") val seasonNumber: Int = 1,
-        val episodes: List<EpisodeDto> = emptyList(),
-    )
-
-    @Serializable
-    private class EpisodeDto(
-        val id: Int = 0,
-        @SerialName("episode_number") val number: Float = 0F,
-        @SerialName("published_at") val publishedAt: String? = null,
-    )
-
-    @Serializable
-    private class SourceDto(
-        val name: String = "",
-        val server: ServerDto = ServerDto(),
-        @SerialName("embed_url") val embedUrl: String = "",
-    )
-
-    @Serializable
-    private class ServerDto(val name: String = "")
 
     companion object {
         private val DATE_FORMAT = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.ROOT)
