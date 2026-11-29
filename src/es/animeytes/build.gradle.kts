@@ -6,23 +6,21 @@ plugins {
 
 yuzono {
     name = "AnimeYT.es"
-    versionCode = 24
+    versionCode = 33
     contentWarning = ContentWarning.SAFE
-    libVersion = "14"
-    theme = "animestream"
+    libVersion = "16"
 
     source {
         lang = "es"
-        baseUrl = "https://animeyt.es"
+        baseUrl = "https://animeyt.cc"
     }
 }
 
 dependencies {
-    implementation(project(":lib:okruextractor"))
-    implementation(project(":lib:streamtapeextractor"))
-    implementation(project(":lib:sendvidextractor"))
-    implementation(project(":lib:youruploadextractor"))
     implementation(project(":lib:burstcloudextractor"))
     implementation(project(":lib:filemoonextractor"))
+    implementation(project(":lib:megaextractor"))
+    implementation(project(":lib:okruextractor"))
     implementation(project(":lib:universalextractor"))
+    implementation(project(":lib:youruploadextractor"))
 }
