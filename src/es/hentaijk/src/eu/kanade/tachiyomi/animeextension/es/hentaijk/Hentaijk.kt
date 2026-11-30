@@ -74,7 +74,6 @@ abstract class Hentaijk :
                     val episode = SEpisode.create().apply {
                         episode_number = (j + checkLast).toFloat()
                         name = "Episodio ${j + checkLast}"
-                        date_upload = System.currentTimeMillis()
                     }
                     episode.setUrlWithoutDomain("$episodeLink/${j + checkLast}")
                     episodes.add(episode)
@@ -87,7 +86,6 @@ abstract class Hentaijk :
                     val episode = SEpisode.create().apply {
                         episode_number = number.toFloat()
                         name = "Episodio $number"
-                        date_upload = System.currentTimeMillis()
                     }
                     episode.setUrlWithoutDomain("$episodeLink/$number")
                     episodes.add(episode)
@@ -101,7 +99,6 @@ abstract class Hentaijk :
                     val episode = SEpisode.create().apply {
                         episode_number = number.toFloat()
                         name = "Episodio $number"
-                        date_upload = System.currentTimeMillis()
                     }
                     episode.setUrlWithoutDomain("$episodeLink/$number")
                     episodes.add(episode)
