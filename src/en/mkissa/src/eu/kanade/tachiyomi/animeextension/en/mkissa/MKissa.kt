@@ -298,7 +298,7 @@ abstract class MKissa :
         if (prefServer != PREF_SERVER_DEFAULT) {
             for ((index, hoster) in hosters.withIndex()) {
                 val (_, data) = hoster
-                if (data.serverKey != prefServer) break
+                if (data.serverKey != prefServer) continue
                 val videos = try {
                     videosFromHoster(data)
                 } catch (e: Exception) {
