@@ -11,12 +11,12 @@ import eu.kanade.tachiyomi.network.GET
 import keiyoushi.annotation.Source
 import keiyoushi.utils.AnimeHttpLegacySource
 import keiyoushi.utils.bodyString
+import keiyoushi.utils.parseAs
+import keiyoushi.utils.toJsonString
 import okhttp3.Headers
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import okhttp3.Response
-import org.json.JSONArray
-import org.json.JSONObject
 import java.net.URLEncoder
 import java.time.OffsetDateTime
 
@@ -83,41 +83,29 @@ abstract class SamatoDenVideos : AnimeHttpLegacySource() {
     }
 
     private fun parseFeedPage(json: String): AnimesPage {
-        val root = JSONObject(json)
-        val feed = root.optJSONObject("feed") ?: return AnimesPage(emptyList(), false)
-        val entries = feed.optJSONArray("entry") ?: JSONArray()
-        val animeList = buildList(entries.length()) {
-            for (index in 0 until entries.length()) {
-                add(entryToAnime(entries.getJSONObject(index)))
-            }
-        }
+        val root = json.parseAs<BloggerRoot>()
+        val feed = root.feed ?: return AnimesPage(emptyList(), false)
+        val animeList = feed.entry.map(::entryToAnime)
 
-        val total = feed.optJSONObject($$"openSearch$totalResults")?.optString($$"$t")?.toIntOrNull() ?: animeList.size
-        val start = feed.optJSONObject($$"openSearch$startIndex")?.optString($$"$t")?.toIntOrNull() ?: 1
-        val perPage = feed.optJSONObject($$"openSearch$itemsPerPage")?.optString($$"$t")?.toIntOrNull() ?: animeList.size
+        val total = feed.totalResults?.value?.toIntOrNull() ?: animeList.size
+        val start = feed.startIndex?.value?.toIntOrNull() ?: 1
+        val perPage = feed.itemsPerPage?.value?.toIntOrNull() ?: animeList.size
         val hasNextPage = (start + perPage - 1) < total
 
         return AnimesPage(animeList, hasNextPage)
     }
 
-    private fun parseSingleEntry(json: String): JSONObject {
-        val root = JSONObject(json)
-        root.optJSONObject("entry")?.let { return it }
-
-        val feed = root.optJSONObject("feed")
-        val entries = feed?.optJSONArray("entry")
-        if (entries != null && entries.length() > 0) {
-            return entries.getJSONObject(0)
-        }
-
-        error("No se encontro ninguna entrada en la respuesta de Blogger")
+    private fun parseSingleEntry(json: String): BloggerEntry {
+        val root = json.parseAs<BloggerRoot>()
+        return root.entry ?: root.feed?.entry?.firstOrNull()
+            ?: error("No se encontro ninguna entrada en la respuesta de Blogger")
     }
 
-    private fun entryToAnime(entry: JSONObject): SAnime {
-        val html = entry.optJSONObject("content")?.optString($$"$t").orEmpty()
+    private fun entryToAnime(entry: BloggerEntry): SAnime {
+        val html = entry.content?.value.orEmpty()
         val anime = SAnime.create()
         anime.url = normalizePostFeedUrl(linkHref(entry, "self")!!)
-        anime.title = entry.optJSONObject("title")?.optString($$"$t")!!
+        anime.title = entry.title?.value.orEmpty()
         anime.artist = extractPrimaryCredit(html)
         anime.author = extractPrimaryCredit(html)
         anime.description = extractPrimaryCredit(html)
@@ -128,10 +116,10 @@ abstract class SamatoDenVideos : AnimeHttpLegacySource() {
         return anime
     }
 
-    private fun entryToEpisodes(entry: JSONObject): List<SEpisode> {
-        val animeTitle = entry.optJSONObject("title")?.optString($$"$t").orEmpty()
-        val html = entry.optJSONObject("content")?.optString($$"$t").orEmpty()
-        val uploadedAt = parseDateMillis(entry.optJSONObject("published")?.optString($$"$t"))
+    private fun entryToEpisodes(entry: BloggerEntry): List<SEpisode> {
+        val animeTitle = entry.title?.value.orEmpty()
+        val html = entry.content?.value.orEmpty()
+        val uploadedAt = parseDateMillis(entry.published?.value)
         val defaultImage = extractThumbnail(entry, html)
         val referer = linkHref(entry, "alternate") ?: "$baseUrl/"
 
@@ -208,7 +196,7 @@ abstract class SamatoDenVideos : AnimeHttpLegacySource() {
             .forEach(::add)
     }.distinct()
 
-    private fun extractThumbnail(entry: JSONObject, html: String): String? {
+    private fun extractThumbnail(entry: BloggerEntry, html: String): String? {
         val inlineImage = HIDDEN_IMAGE_REGEX.find(html)?.groupValues?.getOrNull(1)
         if (!inlineImage.isNullOrBlank()) {
             return inlineImage
@@ -219,29 +207,13 @@ abstract class SamatoDenVideos : AnimeHttpLegacySource() {
             return playlistImage
         }
 
-        val mediaThumb = entry.optJSONObject($$"media$thumbnail")?.optString("url")
+        val mediaThumb = entry.mediaThumbnail?.url
         return mediaThumb?.substringBefore("=s72")
     }
 
-    private fun extractCategories(entry: JSONObject): List<String> {
-        val categories = entry.optJSONArray("category") ?: return emptyList()
-        return buildList(categories.length()) {
-            for (index in 0 until categories.length()) {
-                categories.optJSONObject(index)?.optString("term")?.takeIf { it.isNotBlank() }?.let(::add)
-            }
-        }
-    }
+    private fun extractCategories(entry: BloggerEntry): List<String> = entry.category.mapNotNull { it.term?.takeIf(String::isNotBlank) }
 
-    private fun linkHref(entry: JSONObject, rel: String): String? {
-        val links = entry.optJSONArray("link") ?: return null
-        for (index in 0 until links.length()) {
-            val link = links.optJSONObject(index) ?: continue
-            if (link.optString("rel") == rel) {
-                return link.optString("href")
-            }
-        }
-        return null
-    }
+    private fun linkHref(entry: BloggerEntry, rel: String): String? = entry.link.firstOrNull { it.rel == rel }?.href
 
     private fun normalizePostFeedUrl(url: String): String = if (url.contains("alt=json")) url else "$url${if (url.contains("?")) "&" else "?"}alt=json"
 
@@ -364,7 +336,7 @@ abstract class SamatoDenVideos : AnimeHttpLegacySource() {
 
     private fun encodeEpisodePayload(payload: EpisodePayload): String {
         val encoded = Base64.encodeToString(
-            payload.toJson().toByteArray(Charsets.UTF_8),
+            payload.toJsonString().toByteArray(Charsets.UTF_8),
             Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING,
         )
         return "$EPISODE_PREFIX$encoded"
@@ -374,30 +346,7 @@ abstract class SamatoDenVideos : AnimeHttpLegacySource() {
         require(url.startsWith(EPISODE_PREFIX)) { "Unsupported episode url: $url" }
         val raw = url.removePrefix(EPISODE_PREFIX)
         val decoded = Base64.decode(raw, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
-        return EpisodePayload.fromJson(String(decoded, Charsets.UTF_8))
-    }
-
-    private data class EpisodePayload(
-        val videoUrl: String,
-        val thumbnail: String?,
-        val referer: String?,
-    ) {
-        fun toJson(): String = JSONObject()
-            .put("videoUrl", videoUrl)
-            .put("thumbnail", thumbnail)
-            .put("referer", referer)
-            .toString()
-
-        companion object {
-            fun fromJson(json: String): EpisodePayload {
-                val obj = JSONObject(json)
-                return EpisodePayload(
-                    videoUrl = obj.getString("videoUrl"),
-                    thumbnail = obj.optString("thumbnail").ifBlank { null },
-                    referer = obj.optString("referer").ifBlank { null },
-                )
-            }
-        }
+        return String(decoded, Charsets.UTF_8).parseAs()
     }
 
     private data class PlaylistItem(
