@@ -222,7 +222,7 @@ abstract class AnimeAv1 :
 
     override fun List<Hoster>.sortHosters(): List<Hoster> {
         val server = preferredServer()
-        val language = preferences.getString(PREF_LANG_KEY, PREF_LANG_DEFAULT)!!
+        val language = preferences.getString(PREF_LANG_KEY, PREF_LANG_DEFAULT) ?: PREF_LANG_DEFAULT
         return sortedWith(
             compareByDescending<Hoster> { it.hosterName.contains(language, true) }
                 .thenByDescending { it.hosterName.contains(server, true) },
@@ -321,9 +321,9 @@ abstract class AnimeAv1 :
     )
 
     override fun List<Video>.sortVideos(): List<Video> {
-        val quality = preferences.getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT)!!
+        val quality = preferences.getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT) ?: PREF_QUALITY_DEFAULT
         val server = preferredServer()
-        val langPref = preferences.getString(PREF_LANG_KEY, PREF_LANG_DEFAULT)!!
+        val langPref = preferences.getString(PREF_LANG_KEY, PREF_LANG_DEFAULT) ?: PREF_LANG_DEFAULT
         return this.sortedWith(
             compareBy(
                 { it.videoTitle.contains(langPref, true) },

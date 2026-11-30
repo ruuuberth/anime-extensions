@@ -23,7 +23,7 @@ object AnimeAv1Filters {
     ): String = (firstInstance<R>() as CheckBoxFilterList).state
         .mapNotNull { checkbox ->
             if (checkbox.state) {
-                options.find { it.first == checkbox.name }!!.second
+                options.find { it.first == checkbox.name }?.second
             } else {
                 null
             }
