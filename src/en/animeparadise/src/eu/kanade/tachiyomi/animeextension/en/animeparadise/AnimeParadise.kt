@@ -29,9 +29,11 @@ abstract class AnimeParadise :
     AnimeHttpSource(),
     ConfigurableAnimeSource {
 
-    private val apiUrl = "https://api.animeparadise.moe"
+    private val apiUrl: String
+        get() = "https://api." + baseUrl.toHttpUrl().host.removePrefix("www.")
 
-    private val streamUrl = "https://stream.animeparadise.moe"
+    private val streamUrl: String
+        get() = "https://stream." + baseUrl.toHttpUrl().host.removePrefix("www.")
 
     override val supportsLatest = true
 
