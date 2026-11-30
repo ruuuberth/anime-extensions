@@ -351,7 +351,10 @@ abstract class GoogleDrive :
 
     // ============================ Video Links =============================
 
-    override suspend fun getVideoList(episode: SEpisode): List<Video> = GoogleDriveExtractor(client, headers).videosFromUrl(episode.url.substringAfter("?id="))
+    override suspend fun getVideoList(episode: SEpisode): List<Video> {
+        val itemId = episode.url.substringAfter("?id=", "").takeIf(String::isNotBlank) ?: return emptyList()
+        return GoogleDriveExtractor(client, headers).videosFromUrl(itemId)
+    }
 
     // ============================= Utilities ==============================
 
