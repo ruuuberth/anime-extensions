@@ -175,8 +175,10 @@ abstract class AnimeOnlineNinja : DooPlay() {
                     .selectFirst("script:containsData(sources)")
                     ?.data()
                     ?.let { jsData ->
-                        val videoUrl = jsData.substringAfter("{file:\"").substringBefore("\"")
-                        listOf(Video(videoUrl, "$lang WolfStream", videoUrl, headers = headers))
+                        jsData.substringAfter("{file:\"", "")
+                            .substringBefore("\"")
+                            .takeIf { it.isNotBlank() }
+                            ?.let { videoUrl -> listOf(Video(videoUrl, "$lang WolfStream", videoUrl, headers = headers)) }
                     }
             }
 

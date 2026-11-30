@@ -40,12 +40,12 @@ abstract class Animenix : DooPlay() {
     override fun videoListParse(response: Response): List<Video> {
         val players = response.useAsJsoup().select("li.dooplay_player_option")
         return players.parallelCatchingFlatMapBlocking { player ->
-            val link = getPlayerUrl(player)
+            val link = getPlayerUrl(player) ?: return@parallelCatchingFlatMapBlocking emptyList()
             getPlayerVideos(link)
         }
     }
 
-    private suspend fun getPlayerUrl(player: Element): String {
+    private suspend fun getPlayerUrl(player: Element): String? {
         val body = FormBody.Builder()
             .add("action", "doo_player_ajax")
             .add("post", player.attr("data-post"))
@@ -54,9 +54,10 @@ abstract class Animenix : DooPlay() {
             .build()
         return client.newCall(POST("$baseUrl/wp-admin/admin-ajax.php", headers, body))
             .awaitSuccess().bodyString()
-            .substringAfter("\"embed_url\":\"")
+            .substringAfter("\"embed_url\":\"", "")
             .substringBefore("\",")
             .replace("\\", "")
+            .takeIf { it.isNotBlank() }
     }
 
     private val filemoonExtractor by lazy { FilemoonExtractor(client) }
