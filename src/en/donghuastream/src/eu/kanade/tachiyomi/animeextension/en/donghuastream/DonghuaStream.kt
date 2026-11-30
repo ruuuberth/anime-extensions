@@ -23,22 +23,26 @@ import okhttp3.Response
 @Source
 abstract class DonghuaStream : AnimeStream() {
 
-    override val fetchFilters = false
-
     // ============================ Manual Changes ==========================
+
+    override val filtersSelector = "form.filters div.filter > ul"
 
     override fun popularAnimeNextPageSelector() = "div.mrgn a.r"
 
     override fun latestUpdatesNextPageSelector() = popularAnimeNextPageSelector()
 
     override fun searchAnimeRequest(page: Int, query: String, filters: AnimeFilterList): Request {
-        val url = baseUrl.toHttpUrl().newBuilder().apply {
-            addPathSegment("pagg")
-            addPathSegment(page.toString())
-            addPathSegment("")
-            addQueryParameter("s", query)
-        }.build()
-        return GET(url)
+        if (query.isNotBlank()) {
+            val url = baseUrl.toHttpUrl().newBuilder().apply {
+                addPathSegment("pagg")
+                addPathSegment(page.toString())
+                addPathSegment("")
+                addQueryParameter("s", query)
+            }.build()
+            return GET(url)
+        }
+
+        return super.searchAnimeRequest(page, query, filters)
     }
 
     private val SharedPreferences.ignorePreview
