@@ -419,8 +419,7 @@ abstract class Doramasflix :
             ),
         )
 
-    private fun JsonObject.apolloState(): JsonObject? =
-        this["props"]?.jsonObject?.get("pageProps")?.jsonObject?.get("apolloState")?.jsonObject
+    private fun JsonObject.apolloState(): JsonObject? = this["props"]?.jsonObject?.get("pageProps")?.jsonObject?.get("apolloState")?.jsonObject
 
     private fun JsonObject.stringValue(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
 
