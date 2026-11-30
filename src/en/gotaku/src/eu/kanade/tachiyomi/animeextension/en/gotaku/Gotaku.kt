@@ -810,14 +810,11 @@ abstract class Gotaku :
     private data class DownloadQuality(val height: Int, val fileName: String, val size: Long)
 
     private fun parseDownloadQualities(html: String): List<DownloadQuality> {
-        val valueRegex = Regex("""value="(\d+)"""")
-        val fileNameRegex = Regex("""data-file-name="([^"]*)"""")
-        val sizeRegex = Regex("""data-size="(\d+)"""")
         return QUALITY_INPUT_REGEX.findAll(html).mapNotNull { match ->
             val input = match.value
-            val height = valueRegex.find(input)?.groupValues?.get(1)?.toIntOrNull() ?: return@mapNotNull null
-            val fileName = fileNameRegex.find(input)?.groupValues?.get(1).orEmpty()
-            val size = sizeRegex.find(input)?.groupValues?.get(1)?.toLongOrNull() ?: return@mapNotNull null
+            val height = VALUE_REGEX.find(input)?.groupValues?.get(1)?.toIntOrNull() ?: return@mapNotNull null
+            val fileName = FILE_NAME_REGEX.find(input)?.groupValues?.get(1).orEmpty()
+            val size = SIZE_REGEX.find(input)?.groupValues?.get(1)?.toLongOrNull() ?: return@mapNotNull null
             DownloadQuality(height, fileName, size)
         }.toList()
     }
@@ -910,6 +907,10 @@ abstract class Gotaku :
     }
 
     companion object {
+        private val VALUE_REGEX = Regex("""value="(\d+)"""")
+        private val FILE_NAME_REGEX = Regex("""data-file-name="([^"]*)"""")
+        private val SIZE_REGEX = Regex("""data-size="(\d+)"""")
+
         private const val PREF_QUALITY_KEY = "preferred_quality"
         private const val PREF_QUALITY_DEFAULT = "1080"
 
