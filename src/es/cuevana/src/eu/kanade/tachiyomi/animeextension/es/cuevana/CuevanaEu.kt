@@ -80,7 +80,8 @@ abstract class CuevanaEu :
         val document = response.asJsoup()
         val animeList = mutableListOf<SAnime>()
         val hasNextPage = document.select("nav.navigation > div.nav-links > a.next.page-numbers").any()
-        val script = document.selectFirst("script:containsData({\"props\":{\"pageProps\":{)")!!.data()
+        val script = document.selectFirst("script:containsData({\"props\":{\"pageProps\":{)")?.data()
+            ?: return AnimesPage(emptyList(), hasNextPage)
 
         val responseJson = json.decodeFromString<PopularAnimeList>(script)
         responseJson.props?.pageProps?.movies?.forEach { animeItem ->
@@ -104,7 +105,8 @@ abstract class CuevanaEu :
         val episodes = mutableListOf<SEpisode>()
         val document = response.asJsoup()
         if (response.request.url.toString().contains("/ver-serie/")) {
-            val script = document.selectFirst("script:containsData({\"props\":{\"pageProps\":{)")!!.data()
+            val script = document.selectFirst("script:containsData({\"props\":{\"pageProps\":{)")?.data()
+                ?: return emptyList()
             val responseJson = json.decodeFromString<AnimeEpisodesList>(script)
             responseJson.props?.pageProps?.thisSerie?.seasons?.forEach {
                 it.episodes.forEach { ep ->
@@ -113,7 +115,7 @@ abstract class CuevanaEu :
                         episode.date_upload = SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH).tryParse(date)
                     }
                     episode.name = "T${ep.slug?.season} - Episodio ${ep.slug?.episode}"
-                    episode.episode_number = ep.number?.toFloat()!!
+                    episode.episode_number = ep.number?.toFloat() ?: 0f
                     episode.setUrlWithoutDomain("/episodio/${ep.slug?.name}-temporada-${ep.slug?.season}-episodio-${ep.slug?.episode}")
                     episodes.add(episode)
                 }
@@ -135,7 +137,8 @@ abstract class CuevanaEu :
 
     override fun videoListParse(response: Response): List<Video> {
         val document = response.asJsoup()
-        val script = document.selectFirst("script:containsData({\"props\":{\"pageProps\":{)")!!.data()
+        val script = document.selectFirst("script:containsData({\"props\":{\"pageProps\":{)")?.data()
+            ?: return emptyList()
         val responseJson = json.decodeFromString<AnimeEpisodesList>(script)
         return if (response.request.url.toString().contains("/episodio/")) {
             responseJson.props?.pageProps?.episode?.videos?.let(::serverIterator)
@@ -206,9 +209,9 @@ abstract class CuevanaEu :
     override fun videoFromElement(element: Element) = throw UnsupportedOperationException()
 
     override fun List<Video>.sortVideos(): List<Video> {
-        val quality = preferences.getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT)!!
-        val server = preferences.getString(PREF_SERVER_KEY, PREF_SERVER_DEFAULT)!!
-        val lang = preferences.getString(PREF_LANGUAGE_KEY, PREF_LANGUAGE_DEFAULT)!!
+        val quality = preferences.getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT) ?: PREF_QUALITY_DEFAULT
+        val server = preferences.getString(PREF_SERVER_KEY, PREF_SERVER_DEFAULT) ?: PREF_SERVER_DEFAULT
+        val lang = preferences.getString(PREF_LANGUAGE_KEY, PREF_LANGUAGE_DEFAULT) ?: PREF_LANGUAGE_DEFAULT
         return this.sortedWith(
             compareBy(
                 { it.videoTitle.contains(lang) },
@@ -270,7 +273,8 @@ abstract class CuevanaEu :
     override fun animeDetailsParse(response: Response): SAnime {
         val document = response.asJsoup()
         val newAnime = SAnime.create()
-        val script = document.selectFirst("script:containsData({\"props\":{\"pageProps\":{)")!!.data()
+        val script = document.selectFirst("script:containsData({\"props\":{\"pageProps\":{)")?.data()
+            ?: return newAnime
         val responseJson = json.decodeFromString<AnimeEpisodesList>(script)
         if (response.request.url.toString().contains("/ver-serie/")) {
             val data = responseJson.props?.pageProps?.thisSerie

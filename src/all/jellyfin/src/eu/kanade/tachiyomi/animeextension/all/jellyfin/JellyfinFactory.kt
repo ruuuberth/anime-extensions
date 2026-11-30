@@ -8,8 +8,8 @@ class JellyfinFactory : AnimeSourceFactory {
     override fun createSources(): List<AnimeSource> {
         val firstJellyfin = Jellyfin("1")
         val extraCount = firstJellyfin.preferences
-            .getString(Jellyfin.EXTRA_SOURCES_COUNT_KEY, Jellyfin.EXTRA_SOURCES_COUNT_DEFAULT)!!
-            .toInt()
+            .getString(Jellyfin.EXTRA_SOURCES_COUNT_KEY, Jellyfin.EXTRA_SOURCES_COUNT_DEFAULT)
+            ?.toInt() ?: Jellyfin.EXTRA_SOURCES_COUNT_DEFAULT.toInt()
 
         return buildList(extraCount) {
             add(firstJellyfin)
