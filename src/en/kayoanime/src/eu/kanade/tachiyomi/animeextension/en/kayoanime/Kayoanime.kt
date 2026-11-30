@@ -390,23 +390,24 @@ abstract class Kayoanime :
                 .mapNotNull { anchor -> anchor.attr("href").takeIf(String::isNotBlank)?.let { it to anchor.text() } }
                 .forEach { (url, text) ->
                     val redirected = noRedirectClient.newCall(GET(url)).execute()
-                redirected.headers["location"]?.let { location ->
-                    val host = location.toHttpUrl().host
-                    if (host.contains("workers.dev")) {
-                        episodeList.addAll(
-                            indexExtractor.getEpisodesFromIndex(
-                                location,
-                                getVideoPathsFromElement(season) + " " + text,
-                                preferences.trimEpisodeName,
-                            ),
-                        )
-                    }
+                    redirected.headers["location"]?.let { location ->
+                        val host = location.toHttpUrl().host
+                        if (host.contains("workers.dev")) {
+                            episodeList.addAll(
+                                indexExtractor.getEpisodesFromIndex(
+                                    location,
+                                    getVideoPathsFromElement(season) + " " + text,
+                                    preferences.trimEpisodeName,
+                                ),
+                            )
+                        }
 
-                    if (host.contains("slogoanime")) {
-                        val document = client.newCall(GET(location)).execute().asJsoup()
-                        document.select("a[href*=drive.google.com]").distinctBy { it.text() }
-                            .mapNotNull { anchor -> anchor.attr("href").takeIf(String::isNotBlank)?.let { it to anchor.text() } }
-                            .forEach { (url, text) -> traverseFolder(url.substringBeforeLast("?usp=shar"), getVideoPathsFromElement(season) + " " + text) }
+                        if (host.contains("slogoanime")) {
+                            val document = client.newCall(GET(location)).execute().asJsoup()
+                            document.select("a[href*=drive.google.com]").distinctBy { it.text() }
+                                .mapNotNull { anchor -> anchor.attr("href").takeIf(String::isNotBlank)?.let { it to anchor.text() } }
+                                .forEach { (url, text) -> traverseFolder(url.substringBeforeLast("?usp=shar"), getVideoPathsFromElement(season) + " " + text) }
+                        }
                     }
                 }
             }
