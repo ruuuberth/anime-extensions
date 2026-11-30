@@ -80,12 +80,13 @@ jobs:
         if: steps.modified-libs.outputs.any_changed == 'true' && steps.set-env.outputs.SKIP_BUMP != 'true'
         env:
           COMMIT_MESSAGE: ${{ steps.set-env.outputs.LATEST_COMMIT_MESSAGE }}
+          CHANGED_FILES: ${{ steps.modified-libs.outputs.all_changed_files }}
         run: |
           latest_commit_author=$(git log -1 --pretty=%an)
           git config --local user.name "github-actions[bot]"
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           chmod +x ./.github/scripts/bump-versions.py
-          ./.github/scripts/bump-versions.py "$COMMIT_MESSAGE" ${{ steps.modified-libs.outputs.all_changed_files }}
+          ./.github/scripts/bump-versions.py "$COMMIT_MESSAGE" $CHANGED_FILES
           echo "!!! This PR will bumping extensions version that uses a modified lib"
 
       - id: generate-matrices
@@ -196,6 +197,8 @@ jobs:
 
       - name: Publish repo
         env:
+          DELETE: ${{ needs.prepare.outputs.delete }}
+          FULL_REBUILD: ${{ needs.prepare.outputs.full_rebuild }}
           EXTENSION_REPO: ruuuberth/anime-repo
           REPO_NAME: Ruuberth Extensions
           REPO_BADGE_LABEL: RE
@@ -204,7 +207,7 @@ jobs:
         run: |
           cd repo
           pip install "protobuf>=7.35.1,<8"
-          python ../PR/.github/scripts/publish-repo.py '${{ needs.prepare.outputs.delete }}' '${{ needs.prepare.outputs.full_rebuild }}'
+          python ../PR/.github/scripts/publish-repo.py "$DELETE" "$FULL_REBUILD"
 
       # Showing which extensions are to be updated with this PR
       - name: Check Deploy repo

@@ -47,6 +47,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set env
         id: set-env
@@ -101,13 +102,15 @@ jobs:
         if: steps.modified-libs.outputs.any_changed == 'true' && steps.set-env.outputs.SKIP_BUMP != 'true'
         env:
           COMMIT_MESSAGE: ${{ steps.set-env.outputs.LATEST_COMMIT_MESSAGE }}
+          CHANGED_FILES: ${{ steps.modified-libs.outputs.all_changed_files }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           latest_commit_author=$(git log -1 --pretty=%an)
           git config --local user.name "github-actions[bot]"
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           chmod +x ./.github/scripts/bump-versions.py
-          ./.github/scripts/bump-versions.py "$COMMIT_MESSAGE" ${{ steps.modified-libs.outputs.all_changed_files }}
-          git push
+          ./.github/scripts/bump-versions.py "$COMMIT_MESSAGE" $CHANGED_FILES
+          git push "https://x-access-token:$GH_TOKEN@github.com/${GITHUB_REPOSITORY}.git" "HEAD:$GITHUB_REF_NAME"
 
       - id: base
         name: Get last successful CI commit
@@ -259,6 +262,7 @@ jobs:
         env:
           DELETE: ${{ needs.prepare.outputs.delete }}
           FULL_REBUILD: ${{ needs.prepare.outputs.full_rebuild }}
+          REF_NAME: ${{ github.ref_name }}
           EXTENSION_REPO: ruuuberth/anime-repo
           REPO_NAME: Ruuberth Extensions
           REPO_BADGE_LABEL: RE
@@ -267,7 +271,7 @@ jobs:
         run: |
           cd repo
           pip install "protobuf>=7.35.1,<8"
-          python ../${{ github.ref_name }}/.github/scripts/publish-repo.py "$DELETE" "$FULL_REBUILD"
+          python "../$REF_NAME/.github/scripts/publish-repo.py" "$DELETE" "$FULL_REBUILD"
 
       - name: Deploy repo
         uses: EndBug/add-and-commit@cc9c08ba6c8df3b93a8f2db63e89b98368ae2ae8 # v11.1.1
