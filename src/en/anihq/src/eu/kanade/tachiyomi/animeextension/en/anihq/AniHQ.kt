@@ -456,7 +456,7 @@ abstract class AniHQ :
 
     // ============================ Hosters ============================
     override suspend fun getHosterList(episode: SEpisode): List<Hoster> {
-        val rawHtml = client.get("$baseUrl/watch/${episode.url}").body.string()
+        val rawHtml = client.get("$baseUrl/watch/${episode.url}").use { it.body.string() }
         val document = Jsoup.parse(rawHtml, baseUrl)
 
         val hosters = mutableListOf<Hoster>()
