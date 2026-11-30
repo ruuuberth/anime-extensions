@@ -15,14 +15,13 @@ import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.network.GET
+import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.util.asJsoup
 import keiyoushi.annotation.Source
 import keiyoushi.lib.autoUnpacker
 import keiyoushi.utils.AnimeHttpLegacySource
 import keiyoushi.utils.getPreferencesLazy
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.runBlocking
+import keiyoushi.utils.parallelCatchingFlatMap
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import okhttp3.Response
@@ -93,8 +92,8 @@ abstract class MundoDonghua :
         return LINK_REGEX.findAll(text).map { it.value.trim().removeSurrounding("\"") }.toList()
     }
 
-    override fun videoListParse(response: Response): List<Video> {
-        val document = response.asJsoup()
+    override suspend fun getVideoList(episode: SEpisode): List<Video> {
+        val document = client.newCall(videoListRequest(episode)).awaitSuccess().use { it.asJsoup() }
         val tasks = mutableListOf<suspend () -> List<Video>>()
 
         document.select("script").forEach { script ->
@@ -181,9 +180,7 @@ abstract class MundoDonghua :
             }
         }
 
-        return runBlocking {
-            tasks.map { async { it() } }.awaitAll().flatten()
-        }
+        return tasks.parallelCatchingFlatMap { it() }
     }
 
     override fun List<Video>.sortVideos(): List<Video> {
