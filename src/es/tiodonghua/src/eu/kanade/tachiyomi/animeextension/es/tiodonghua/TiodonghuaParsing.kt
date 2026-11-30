@@ -39,7 +39,7 @@ internal object TiodonghuaParsing {
     fun staticEpisodes(document: Document): List<SEpisode> = document.select("a[href^=\"/ver/\"]").mapNotNull { element ->
         val number = EPISODE_REGEX.find(element.text())?.groupValues?.get(1)?.toFloatOrNull() ?: return@mapNotNull null
         SEpisode.create().apply {
-            setUrlWithoutDomain(element.attr("abs:href"))
+            url = element.attr("href")
             name = "Episodio ${numberText(number)}"
             episode_number = number
         }
