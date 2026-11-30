@@ -27,7 +27,9 @@ abstract class LMAnime : AnimeStream() {
             .filter { element ->
                 val text = element.text()
                 allowed.any { it in text }
-            }.parallelCatchingFlatMapBlocking {
+            }
+            .ifEmpty { items }
+            .parallelCatchingFlatMapBlocking {
                 val language = it.text().substringBefore(" ")
                 val url = getHosterUrl(it)
                 getVideoList(url, language)
