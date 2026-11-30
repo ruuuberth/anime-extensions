@@ -48,7 +48,6 @@ abstract class Xvideos :
         val episode = SEpisode.create().apply {
             name = "Video"
             setUrlWithoutDomain(response.request.url.toString())
-            date_upload = System.currentTimeMillis()
         }
         episodes.add(episode)
 
