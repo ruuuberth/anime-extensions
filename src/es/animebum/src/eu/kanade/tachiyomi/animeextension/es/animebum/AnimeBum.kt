@@ -299,7 +299,8 @@ abstract class AnimeBum :
             summary = "%s"
 
             setOnPreferenceChangeListener { _, newValue ->
-                preferences.edit().putString(key, newValue as String).commit()
+                preferences.edit().putString(key, newValue as String).apply()
+                true
             }
         }.also(screen::addPreference)
 
@@ -312,7 +313,8 @@ abstract class AnimeBum :
             summary = "%s"
 
             setOnPreferenceChangeListener { _, newValue ->
-                preferences.edit().putString(key, newValue as String).commit()
+                preferences.edit().putString(key, newValue as String).apply()
+                true
             }
         }.also(screen::addPreference)
     }
