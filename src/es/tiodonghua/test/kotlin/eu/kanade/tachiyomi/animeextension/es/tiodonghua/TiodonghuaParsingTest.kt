@@ -31,7 +31,7 @@ class TiodonghuaParsingTest {
 
     @Test
     fun `details read the title, description, genres, poster and ongoing status`() {
-        val anime = TiodonghuaParsing.details(
+        val details = TiodonghuaParsing.details(
             document(
                 """
                 <html><head>
@@ -48,16 +48,16 @@ class TiodonghuaParsingTest {
             ),
         )
 
-        assertEquals("Frieren", anime.title)
-        assertEquals("Una maga elfa recorre el mundo.", anime.description)
-        assertEquals("Fantasía, Aventura", anime.genre)
-        assertEquals("https://cdn.tiodonghua.lat/posters/frieren.jpg", anime.thumbnail_url)
-        assertEquals(SAnime.ONGOING, anime.status)
+        assertEquals("Frieren", details.title)
+        assertEquals("Una maga elfa recorre el mundo.", details.description)
+        assertEquals("Fantasía, Aventura", details.genre)
+        assertEquals("https://cdn.tiodonghua.lat/posters/frieren.jpg", details.thumbnailUrl)
+        assertEquals(SAnime.ONGOING, details.status)
     }
 
     @Test
     fun `details fall back to the meta description, banner and completed status`() {
-        val anime = TiodonghuaParsing.details(
+        val details = TiodonghuaParsing.details(
             document(
                 """
                 <html><head>
@@ -71,19 +71,19 @@ class TiodonghuaParsingTest {
             ),
         )
 
-        assertEquals("Bleach", anime.title)
-        assertEquals("Descripción de la ficha", anime.description)
-        assertEquals("https://cdn.tiodonghua.lat/otros/banner.jpg", anime.thumbnail_url)
-        assertEquals(SAnime.COMPLETED, anime.status)
+        assertEquals("Bleach", details.title)
+        assertEquals("Descripción de la ficha", details.description)
+        assertEquals("https://cdn.tiodonghua.lat/otros/banner.jpg", details.thumbnailUrl)
+        assertEquals(SAnime.COMPLETED, details.status)
     }
 
     @Test
     fun `details of a page without status markers stay unknown and empty`() {
-        val anime = TiodonghuaParsing.details(document("<html><body><main></main></body></html>"))
+        val details = TiodonghuaParsing.details(document("<html><body><main></main></body></html>"))
 
-        assertEquals("", anime.title)
-        assertNull(anime.description)
-        assertEquals(SAnime.UNKNOWN, anime.status)
+        assertEquals("", details.title)
+        assertNull(details.description)
+        assertEquals(SAnime.UNKNOWN, details.status)
     }
 
     @Test
@@ -104,14 +104,14 @@ class TiodonghuaParsingTest {
 
         assertEquals(
             listOf("https://morencius.com/e/abc", "https://voe.sx/e/def", "https://otro.example/e/ghi"),
-            hosters.map { it.hosterUrl },
+            hosters.map { it.url },
         )
-        assertEquals(listOf("Morencius", "Servidor", "Alterno"), hosters.map { it.hosterName })
+        assertEquals(listOf("Morencius", "Servidor", "Alterno"), hosters.map { it.name })
     }
 
     @Test
     fun `a page without a payload yields no hosters`() {
-        assertEquals(emptyList<Any>(), TiodonghuaParsing.hosters(document("<html><body></body></html>")))
+        assertEquals(emptyList<TiodonghuaParsing.HosterInfo>(), TiodonghuaParsing.hosters(document("<html><body></body></html>")))
     }
 
     @Test
@@ -129,7 +129,7 @@ class TiodonghuaParsingTest {
             ),
         )
 
-        assertEquals(listOf(179F, 178.5F), episodes.map { it.episode_number })
+        assertEquals(listOf(179F, 178.5F), episodes.map { it.number })
         assertEquals(listOf("Episodio 179", "Episodio 178.5"), episodes.map { it.name })
         assertEquals(listOf("/ver/251", "/ver/250"), episodes.map { it.url })
     }
@@ -137,7 +137,7 @@ class TiodonghuaParsingTest {
     @Test
     fun `a page without episode links yields no static episodes`() {
         assertEquals(
-            emptyList<Any>(),
+            emptyList<TiodonghuaParsing.EpisodeInfo>(),
             TiodonghuaParsing.staticEpisodes(document("<html><body><a href=\"/donghua/x\">Ficha</a></body></html>")),
         )
     }

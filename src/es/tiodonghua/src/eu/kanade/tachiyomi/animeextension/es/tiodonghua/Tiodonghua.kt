@@ -76,7 +76,16 @@ abstract class Tiodonghua :
         return AnimesPage(animes, false)
     }
 
-    override fun animeDetailsParse(response: Response): SAnime = TiodonghuaParsing.details(response.useAsJsoup())
+    override fun animeDetailsParse(response: Response): SAnime {
+        val details = TiodonghuaParsing.details(response.useAsJsoup())
+        return SAnime.create().apply {
+            title = details.title
+            description = details.description
+            genre = details.genre
+            thumbnail_url = details.thumbnailUrl
+            status = details.status
+        }
+    }
 
     override fun seasonListParse(response: Response): List<SAnime> = throw UnsupportedOperationException()
 
@@ -97,9 +106,16 @@ abstract class Tiodonghua :
         }.sortedByDescending { it.episode_number }
     }
 
-    private fun staticEpisodes(document: Document): List<SEpisode> = TiodonghuaParsing.staticEpisodes(document)
+    private fun staticEpisodes(document: Document): List<SEpisode> = TiodonghuaParsing.staticEpisodes(document).map { info ->
+        SEpisode.create().apply {
+            url = info.url
+            name = info.name
+            episode_number = info.number
+        }
+    }
 
     override fun hosterListParse(response: Response): List<Hoster> = TiodonghuaParsing.hosters(response.useAsJsoup())
+        .map { Hoster(hosterUrl = it.url, hosterName = it.name) }
 
     private val filemoonExtractor by lazy { FilemoonExtractor(client) }
     private val vidHideExtractor by lazy { VidHideExtractor(client, headers) }
