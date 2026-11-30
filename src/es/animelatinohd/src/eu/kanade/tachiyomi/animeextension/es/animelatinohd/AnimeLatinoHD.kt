@@ -25,6 +25,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -72,31 +73,13 @@ abstract class AnimeLatinoHD :
         val hasNextPage = document.select("#__next > main > div > div[class*=\"Animes_paginate\"] a:last-child svg").any()
         document.select("script").forEach { script ->
             if (script.data().contains("{\"props\":{\"pageProps\":")) {
-                val jObject = json.decodeFromString<JsonObject>(script.data())
-                val props = jObject["props"]!!.jsonObject
-                val pageProps = props["pageProps"]!!.jsonObject
-                val data = pageProps["data"]!!.jsonObject
-                if (url.contains("status=1")) {
-                    val latestData = data["data"]!!.jsonArray
-                    latestData.forEach { item ->
-                        val animeItem = item.jsonObject
-                        val anime = SAnime.create()
-                        anime.setUrlWithoutDomain(externalOrInternalImg("anime/${animeItem["slug"]!!.jsonPrimitive.content}"))
-                        anime.thumbnail_url = "https://image.tmdb.org/t/p/w200${animeItem["poster"]!!.jsonPrimitive.content}"
-                        anime.title = animeItem["name"]!!.jsonPrimitive.content
-                        animeList.add(anime)
-                    }
+                val data = json.decodeFromString<JsonObject>(script.data()).pagePropsData() ?: return@forEach
+                val entries = if (url.contains("status=1")) {
+                    data["data"]?.jsonArray
                 } else {
-                    val popularToday = data["popular_today"]!!.jsonArray
-                    popularToday.forEach { item ->
-                        val animeItem = item.jsonObject
-                        val anime = SAnime.create()
-                        anime.setUrlWithoutDomain(externalOrInternalImg("anime/${animeItem["slug"]!!.jsonPrimitive.content}"))
-                        anime.thumbnail_url = "https://image.tmdb.org/t/p/w200${animeItem["poster"]!!.jsonPrimitive.content}"
-                        anime.title = animeItem["name"]!!.jsonPrimitive.content
-                        animeList.add(anime)
-                    }
-                }
+                    data["popular_today"]?.jsonArray
+                } ?: return@forEach
+                entries.mapNotNullTo(animeList) { it.jsonObject.toSAnime() }
             }
         }
         return AnimesPage(animeList, hasNextPage)
@@ -111,17 +94,14 @@ abstract class AnimeLatinoHD :
         val newAnime = SAnime.create()
         document.select("script").forEach { script ->
             if (script.data().contains("{\"props\":{\"pageProps\":")) {
-                val jObject = json.decodeFromString<JsonObject>(script.data())
-                val props = jObject["props"]!!.jsonObject
-                val pageProps = props["pageProps"]!!.jsonObject
-                val data = pageProps["data"]!!.jsonObject
+                val data = json.decodeFromString<JsonObject>(script.data()).pagePropsData() ?: return@forEach
 
-                newAnime.title = data["name"]!!.jsonPrimitive.content
-                newAnime.genre = data["genres"]!!.jsonPrimitive.content.split(",").joinToString()
-                newAnime.description = data["overview"]!!.jsonPrimitive.content
-                newAnime.status = parseStatus(data["status"]!!.jsonPrimitive.content)
-                newAnime.thumbnail_url = "https://image.tmdb.org/t/p/w600_and_h900_bestv2${data["poster"]!!.jsonPrimitive.content}"
-                newAnime.setUrlWithoutDomain(externalOrInternalImg("anime/${data["slug"]!!.jsonPrimitive.content}"))
+                newAnime.title = data.stringValue("name").orEmpty()
+                newAnime.genre = data.stringValue("genres")?.split(",")?.joinToString().orEmpty()
+                newAnime.description = data.stringValue("overview").orEmpty()
+                newAnime.status = parseStatus(data.stringValue("status").orEmpty())
+                newAnime.thumbnail_url = "https://image.tmdb.org/t/p/w600_and_h900_bestv2${data.stringValue("poster").orEmpty()}"
+                data.stringValue("slug")?.let { newAnime.setUrlWithoutDomain(externalOrInternalImg("anime/$it")) }
             }
         }
         return newAnime
@@ -132,29 +112,24 @@ abstract class AnimeLatinoHD :
         val episodeList = mutableListOf<SEpisode>()
         document.select("script").forEach { script ->
             if (script.data().contains("{\"props\":{\"pageProps\":")) {
-                val jObject = json.decodeFromString<JsonObject>(script.data())
-                val props = jObject["props"]!!.jsonObject
-                val pageProps = props["pageProps"]!!.jsonObject
-                val data = pageProps["data"]!!.jsonObject
-                val arrEpisode = data["episodes"]!!.jsonArray
-                arrEpisode.forEach { item ->
-                    val animeItem = item.jsonObject
-                    val episode = SEpisode.create()
-                    episode.setUrlWithoutDomain(externalOrInternalImg("ver/${data["slug"]!!.jsonPrimitive.content}/${animeItem["number"]!!.jsonPrimitive.content.toFloat()}"))
-                    episode.episode_number = animeItem["number"]!!.jsonPrimitive.content.toFloat()
-                    episode.name = "Episodio ${animeItem["number"]!!.jsonPrimitive.content.toFloat()}"
-                    episodeList.add(episode)
+                val data = json.decodeFromString<JsonObject>(script.data()).pagePropsData() ?: return@forEach
+                val slug = data.stringValue("slug") ?: return@forEach
+                data["episodes"]?.jsonArray?.forEach { item ->
+                    val number = item.jsonObject.stringValue("number")?.toFloatOrNull() ?: return@forEach
+                    episodeList.add(
+                        SEpisode.create().apply {
+                            setUrlWithoutDomain(externalOrInternalImg("ver/$slug/$number"))
+                            episode_number = number
+                            name = "Episodio $number"
+                        },
+                    )
                 }
             }
         }
         return episodeList
     }
 
-    private fun parseJsonArray(json: JsonElement?): List<JsonElement> {
-        val list = mutableListOf<JsonElement>()
-        json!!.jsonObject.entries.forEach { list.add(it.value) }
-        return list
-    }
+    private fun parseJsonArray(json: JsonElement?): List<JsonElement> = json?.jsonObject?.entries?.map { it.value }.orEmpty()
 
     private fun fetchUrls(text: String?): List<String> {
         if (text.isNullOrEmpty()) return listOf()
@@ -167,19 +142,18 @@ abstract class AnimeLatinoHD :
         val videoList = mutableListOf<Video>()
         document.select("script").forEach { script ->
             if (script.data().contains("{\"props\":{\"pageProps\":")) {
-                val jObject = json.decodeFromString<JsonObject>(script.data())
-                val props = jObject["props"]!!.jsonObject
-                val pageProps = props["pageProps"]!!.jsonObject
-                val data = pageProps["data"]!!.jsonObject
+                val data = json.decodeFromString<JsonObject>(script.data()).pagePropsData() ?: return@forEach
                 val playersElement = data["players"]
                 val players = if (playersElement !is JsonArray) JsonArray(parseJsonArray(playersElement)) else playersElement.jsonArray
                 players.forEach { player ->
                     val servers = player.jsonArray
                     servers.forEach { server ->
                         val item = server.jsonObject
+                        val serverId = item.stringValue("id") ?: return@forEach
+                        val language = if (item.stringValue("languaje") == "1") "[LAT]" else "[SUB]"
                         val request = client.newCall(
                             GET(
-                                url = "https://api.animelatinohd.com/stream/${item["id"]!!.jsonPrimitive.content}",
+                                url = "https://api.animelatinohd.com/stream/$serverId",
                                 headers = headers.newBuilder()
                                     .add("Referer", "$baseUrl/")
                                     .add("authority", "api.animelatinohd.com")
@@ -189,7 +163,6 @@ abstract class AnimeLatinoHD :
                         ).execute()
                         val locationsDdh = request.networkResponse.toString()
                         fetchUrls(locationsDdh).parallelCatchingFlatMapBlocking { url ->
-                            val language = if (item["languaje"]!!.jsonPrimitive.content == "1") "[LAT]" else "[SUB]"
                             val embedUrl = url.lowercase()
                             when {
                                 embedUrl.contains("filemoon") -> {
@@ -240,9 +213,9 @@ abstract class AnimeLatinoHD :
     }
 
     override fun List<Video>.sortVideos(): List<Video> {
-        val quality = preferences.getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT)!!
-        val server = preferences.getString(PREF_SERVER_KEY, PREF_SERVER_DEFAULT)!!
-        val lang = preferences.getString(PREF_LANGUAGE_KEY, PREF_LANGUAGE_DEFAULT)!!
+        val quality = preferences.getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT) ?: PREF_QUALITY_DEFAULT
+        val server = preferences.getString(PREF_SERVER_KEY, PREF_SERVER_DEFAULT) ?: PREF_SERVER_DEFAULT
+        val lang = preferences.getString(PREF_LANGUAGE_KEY, PREF_LANGUAGE_DEFAULT) ?: PREF_LANGUAGE_DEFAULT
         return this.sortedWith(
             compareBy(
                 { it.videoTitle.contains(lang) },
@@ -281,19 +254,9 @@ abstract class AnimeLatinoHD :
         val hasNextPage = document.select("#__next > main > div > div[class*=\"Animes_paginate\"] a:last-child svg").any()
         document.select("script").forEach { script ->
             if (script.data().contains("{\"props\":{\"pageProps\":")) {
-                val jObject = json.decodeFromString<JsonObject>(script.data())
-                val props = jObject["props"]!!.jsonObject
-                val pageProps = props["pageProps"]!!.jsonObject
-                val data = pageProps["data"]!!.jsonObject
-                val arrData = data["data"]!!.jsonArray
-                arrData.forEach { item ->
-                    val animeItem = item.jsonObject
-                    val anime = SAnime.create()
-                    anime.setUrlWithoutDomain(externalOrInternalImg("anime/${animeItem["slug"]!!.jsonPrimitive.content}"))
-                    anime.thumbnail_url = "https://image.tmdb.org/t/p/w200${animeItem["poster"]!!.jsonPrimitive.content}"
-                    anime.title = animeItem["name"]!!.jsonPrimitive.content
-                    animeList.add(anime)
-                }
+                val data = json.decodeFromString<JsonObject>(script.data()).pagePropsData() ?: return@forEach
+                val entries = data["data"]?.jsonArray ?: return@forEach
+                entries.mapNotNullTo(animeList) { it.jsonObject.toSAnime() }
             }
         }
         return AnimesPage(animeList, hasNextPage)
@@ -382,6 +345,20 @@ abstract class AnimeLatinoHD :
     }
 
     private fun externalOrInternalImg(url: String) = if (url.contains("https")) url else "$baseUrl/$url"
+
+    private fun JsonObject.pagePropsData(): JsonObject? =
+        this["props"]?.jsonObject?.get("pageProps")?.jsonObject?.get("data")?.jsonObject
+
+    private fun JsonObject.stringValue(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
+
+    private fun JsonObject.toSAnime(): SAnime? {
+        val slug = stringValue("slug") ?: return null
+        return SAnime.create().apply {
+            setUrlWithoutDomain(externalOrInternalImg("anime/$slug"))
+            thumbnail_url = "https://image.tmdb.org/t/p/w200${stringValue("poster").orEmpty()}"
+            title = stringValue("name").orEmpty()
+        }
+    }
 
     private fun parseStatus(statusString: String): Int = when {
         statusString.contains("1") -> SAnime.ONGOING
