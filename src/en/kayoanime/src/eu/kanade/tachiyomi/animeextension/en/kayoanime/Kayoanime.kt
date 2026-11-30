@@ -558,7 +558,8 @@ abstract class Kayoanime :
             title = "Trim info from episode name"
             setDefaultValue(TRIM_EPISODE_NAME_DEFAULT)
             setOnPreferenceChangeListener { _, newValue ->
-                preferences.edit().putBoolean(key, newValue as Boolean).commit()
+                preferences.edit().putBoolean(key, newValue as Boolean).apply()
+                true
             }
         }.also(screen::addPreference)
     }
