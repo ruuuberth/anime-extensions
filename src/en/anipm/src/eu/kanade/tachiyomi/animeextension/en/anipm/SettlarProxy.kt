@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.animeextension.en.anipm
 
+import android.util.Log
 import okhttp3.ConnectionPool
 import okhttp3.Headers
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -98,7 +99,9 @@ class SettlarProxy(
                     } else {
                         subRes.close()
                     }
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    Log.e("SettlarProxy", "Failed to fetch subtitle segment: $vttUrl", e)
+                }
             }
         }
 
