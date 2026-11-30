@@ -194,9 +194,9 @@ abstract class Animejl :
     override fun animeDetailsParse(document: Document): SAnime {
         val anime = SAnime.create()
         anime.thumbnail_url =
-            document.selectFirst("div.AnimeCover div.Image figure img")!!.attr("abs:src")
-        anime.title = document.selectFirst("div.Ficha.fchlt div.Container .Title")!!.text()
-        anime.description = document.selectFirst("div.Description")!!.text().removeSurrounding("\"")
+            document.selectFirst("div.AnimeCover div.Image figure img")?.attr("abs:src").orEmpty()
+        anime.title = document.selectFirst("div.Ficha.fchlt div.Container .Title")?.text().orEmpty()
+        anime.description = document.selectFirst("div.Description")?.text()?.removeSurrounding("\"").orEmpty()
         anime.genre = document.select("nav.Nvgnrs a").joinToString { it.text() }
         anime.status = parseStatus(document.select("span.fa-tv").text())
         return anime

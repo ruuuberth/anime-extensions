@@ -68,7 +68,7 @@ abstract class TioanimeH :
 
     override fun episodeListParse(response: Response): List<SEpisode> {
         val document = response.asJsoup()
-        val epInfoScript = document.selectFirst("script:containsData(var episodes = )")!!.data()
+        val epInfoScript = document.selectFirst("script:containsData(var episodes = )")?.data() ?: return emptyList()
 
         if (epInfoScript.substringAfter("episodes = [").substringBefore("];").isEmpty()) {
             return emptyList()
@@ -154,7 +154,7 @@ abstract class TioanimeH :
 
     override fun animeDetailsParse(document: Document): SAnime = SAnime.create().apply {
         title = document.select("h1.title").text()
-        description = document.selectFirst("p.sinopsis")!!.ownText()
+        description = document.selectFirst("p.sinopsis")?.ownText().orEmpty()
         genre = document.select("p.genres span.btn.btn-sm.btn-primary.rounded-pill a").joinToString { it.text() }
         thumbnail_url = document.select(".thumb img").attr("abs:src")
         status = parseStatus(document.select("a.btn.btn-success.btn-block.status").text())

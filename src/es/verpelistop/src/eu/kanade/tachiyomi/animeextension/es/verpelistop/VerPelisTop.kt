@@ -58,14 +58,14 @@ abstract class VerPelisTop : DooPlay() {
 
     override fun animeDetailsParse(document: Document): SAnime {
         val doc = getRealAnimeDoc(document)
-        val sheader = doc.selectFirst("div.sheader")!!
+        val sheader = doc.selectFirst("div.sheader") ?: return SAnime.create()
         val genres = GENRE_LIST.map { it.first }
         return SAnime.create().apply {
             setUrlWithoutDomain(doc.location())
-            sheader.selectFirst("div.poster > img")!!.let {
+            sheader.selectFirst("div.poster > img")?.let {
                 thumbnail_url = it.getImageUrl()
                 title = it.attr("alt").ifEmpty {
-                    sheader.selectFirst("div.data > h1")!!.text()
+                    sheader.selectFirst("div.data > h1")?.text().orEmpty()
                 }
             }
             genre = sheader.select("div.data > div.sgeneros > a")

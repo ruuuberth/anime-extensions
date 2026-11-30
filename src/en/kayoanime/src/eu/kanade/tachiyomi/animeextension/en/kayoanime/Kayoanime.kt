@@ -106,8 +106,8 @@ abstract class Kayoanime :
             document.select(selector).first()
         } != null
         if (hasNextPage) {
-            val container = document.selectFirst("ul#posts-container")!!
-            val pagesNav = document.selectFirst("div.pages-nav > a")!!
+            val container = document.selectFirst("ul#posts-container") ?: return AnimesPage(animes, false)
+            val pagesNav = document.selectFirst("div.pages-nav > a") ?: return AnimesPage(animes, false)
             layout = container.attr("data-layout")
             infoQuery = pagesNav.attr("data-query")
             max = pagesNav.attr("data-max")
@@ -121,9 +121,9 @@ abstract class Kayoanime :
     override fun popularAnimeSelector(): String = "ul#posts-container > li.post-item"
 
     override fun popularAnimeFromElement(element: Element): SAnime = SAnime.create().apply {
-        setUrlWithoutDomain(element.selectFirst("a")!!.attr("href"))
+        setUrlWithoutDomain(element.selectFirst("a")?.attr("href").orEmpty())
         thumbnail_url = element.selectFirst("img[src]")?.attr("src") ?: ""
-        title = element.selectFirst("h2.post-title")!!.text().substringBefore(" Episode")
+        title = element.selectFirst("h2.post-title")?.text()?.substringBefore(" Episode").orEmpty()
     }
 
     override fun popularAnimeNextPageSelector(): String = "div.pages-nav > a[data-text=load more]"
@@ -135,9 +135,9 @@ abstract class Kayoanime :
     override fun latestUpdatesSelector(): String = "ul.tabs:has(a:contains(Recent)) + div.tab-content li.widget-single-post-item"
 
     override fun latestUpdatesFromElement(element: Element): SAnime = SAnime.create().apply {
-        setUrlWithoutDomain(element.selectFirst("a")!!.attr("href"))
+        setUrlWithoutDomain(element.selectFirst("a")?.attr("href").orEmpty())
         thumbnail_url = element.selectFirst("img[src]")?.attr("src") ?: ""
-        title = element.selectFirst("a.post-title")!!.text().substringBefore(" Episode")
+        title = element.selectFirst("a.post-title")?.text()?.substringBefore(" Episode").orEmpty()
     }
 
     override fun latestUpdatesNextPageSelector(): String? = null
@@ -257,7 +257,7 @@ abstract class Kayoanime :
     override fun animeDetailsParse(document: Document): SAnime {
         val moreInfo = document.select("div.toggle-content > ul > li").joinToString("\n") { it.text() }
         val realDesc = document.selectFirst("div.entry-content:has(div.toggle + div.clearfix + div.toggle:has(h3:contains(Information)))")?.let {
-            it.selectFirst("div.toggle > div.toggle-content")!!.text() + "\n\n"
+            it.selectFirst("div.toggle > div.toggle-content")?.text()?.plus("\n\n").orEmpty()
         } ?: ""
 
         return SAnime.create().apply {
@@ -376,25 +376,27 @@ abstract class Kayoanime :
         document.select("div.toggle:has(> div.toggle-content > a[href*=drive.google.com])").distinctBy { t ->
             getVideoPathsFromElement(t)
         }.forEach { season ->
-            season.select("a[href*=drive.google.com]").distinctBy { it.text() }.forEach {
-                val url = it.selectFirst("a[href*=drive.google.com]")!!.attr("href").substringBeforeLast("?usp=shar")
-                traverseFolder(url, getVideoPathsFromElement(season) + " " + it.text())
-            }
+            season.select("a[href*=drive.google.com]").distinctBy { it.text() }
+                .mapNotNull { anchor -> anchor.attr("href").takeIf(String::isNotBlank)?.let { it to anchor.text() } }
+                .forEach { (url, text) ->
+                    traverseFolder(url.substringBeforeLast("?usp=shar"), getVideoPathsFromElement(season) + " " + text)
+                }
         }
 
         val noRedirectClient = client.newBuilder().followRedirects(false).build()
         val indexExtractor = DriveIndexExtractor(client, headers)
         document.select("div.toggle:has(> div.toggle-content > a[href*=tinyurl.com])").forEach { season ->
-            season.select("a[href*=tinyurl.com]").forEach {
-                val url = it.selectFirst("a[href*=tinyurl.com]")!!.attr("href")
-                val redirected = noRedirectClient.newCall(GET(url)).execute()
+            season.select("a[href*=tinyurl.com]")
+                .mapNotNull { anchor -> anchor.attr("href").takeIf(String::isNotBlank)?.let { it to anchor.text() } }
+                .forEach { (url, text) ->
+                    val redirected = noRedirectClient.newCall(GET(url)).execute()
                 redirected.headers["location"]?.let { location ->
                     val host = location.toHttpUrl().host
                     if (host.contains("workers.dev")) {
                         episodeList.addAll(
                             indexExtractor.getEpisodesFromIndex(
                                 location,
-                                getVideoPathsFromElement(season) + " " + it.text(),
+                                getVideoPathsFromElement(season) + " " + text,
                                 preferences.trimEpisodeName,
                             ),
                         )
@@ -402,10 +404,9 @@ abstract class Kayoanime :
 
                     if (host.contains("slogoanime")) {
                         val document = client.newCall(GET(location)).execute().asJsoup()
-                        document.select("a[href*=drive.google.com]").distinctBy { it.text() }.forEach {
-                            val url = it.selectFirst("a[href*=drive.google.com]")!!.attr("href").substringBeforeLast("?usp=shar")
-                            traverseFolder(url, getVideoPathsFromElement(season) + " " + it.text())
-                        }
+                        document.select("a[href*=drive.google.com]").distinctBy { it.text() }
+                            .mapNotNull { anchor -> anchor.attr("href").takeIf(String::isNotBlank)?.let { it to anchor.text() } }
+                            .forEach { (url, text) -> traverseFolder(url.substringBeforeLast("?usp=shar"), getVideoPathsFromElement(season) + " " + text) }
                     }
                 }
             }
@@ -414,7 +415,7 @@ abstract class Kayoanime :
         return episodeList.reversed()
     }
 
-    private fun getVideoPathsFromElement(element: Element): String = element.selectFirst("h3")!!.text()
+    private fun getVideoPathsFromElement(element: Element): String = element.selectFirst("h3")?.text().orEmpty()
         .substringBefore("480p").substringBefore("720p").substringBefore("1080p")
         .replace("Download The Anime From Drive", "", true)
 
@@ -428,7 +429,7 @@ abstract class Kayoanime :
         val httpUrl = episode.url.toHttpUrl()
         val host = httpUrl.host
         return if (host == "drive.google.com") {
-            val id = httpUrl.queryParameter("id")!!
+            val id = httpUrl.queryParameter("id") ?: return emptyList()
             GoogleDriveExtractor(client, headers).videosFromUrl(id)
         } else if (host.contains("workers.dev")) {
             getIndexVideoUrl(episode.url)

@@ -31,16 +31,17 @@ abstract class BeatZAnime : ParsedAnimeHttpLegacySource() {
     override fun popularAnimeSelector(): String = "article.top-views-card"
 
     override fun popularAnimeFromElement(element: Element): SAnime = SAnime.create().apply {
-        val anchor = element.selectFirst("a.top-views-poster")!!
+        val anchor = element.selectFirst("a.top-views-poster") ?: return@apply
         setUrlWithoutDomain(anchor.attr("href"))
         thumbnail_url = anchor.selectFirst("img")?.attr("abs:src")
-        title = element.selectFirst("h3.top-views-title")!!.text()
+        title = element.selectFirst("h3.top-views-title")?.text().orEmpty()
     }
 
     override fun popularAnimeParse(response: Response): AnimesPage {
         val animes = response.useAsJsoup()
             .select(popularAnimeSelector())
             .map { popularAnimeFromElement(it) }
+            .filter { it.url.isNotBlank() }
             .distinctBy { it.url }
         return AnimesPage(animes, hasNextPage = false)
     }
@@ -56,8 +57,16 @@ abstract class BeatZAnime : ParsedAnimeHttpLegacySource() {
 
     override fun latestUpdatesSelector(): String = ".row > div:has(a.titulo-largo)"
 
+    override fun latestUpdatesParse(response: Response): AnimesPage {
+        val document = response.useAsJsoup()
+        val animes = document.select(latestUpdatesSelector())
+            .map { latestUpdatesFromElement(it) }
+            .filter { it.url.isNotBlank() }
+        return AnimesPage(animes, document.selectFirst(latestUpdatesNextPageSelector()) != null)
+    }
+
     override fun latestUpdatesFromElement(element: Element): SAnime = SAnime.create().apply {
-        with(element.selectFirst("a.titulo-largo")!!) {
+        with(element.selectFirst("a.titulo-largo") ?: return@apply) {
             setUrlWithoutDomain(attr("abs:href"))
             title = text()
             thumbnail_url = posterUrl(attr("href"))
@@ -90,7 +99,7 @@ abstract class BeatZAnime : ParsedAnimeHttpLegacySource() {
     override fun searchAnimeSelector(): String = "div.anime-card"
 
     override fun searchAnimeFromElement(element: Element): SAnime = SAnime.create().apply {
-        val anchor = element.selectFirst("a.anime-poster-link")!!
+        val anchor = element.selectFirst("a.anime-poster-link") ?: return@apply
         setUrlWithoutDomain(anchor.attr("href"))
         thumbnail_url = anchor.selectFirst("img.anime-poster")?.attr("abs:src")
         title = element.selectFirst("span.overlay-title-link")?.text()
@@ -150,7 +159,7 @@ abstract class BeatZAnime : ParsedAnimeHttpLegacySource() {
     // =========================== Anime Details ============================
 
     override fun animeDetailsParse(document: Document): SAnime = SAnime.create().apply {
-        title = document.selectFirst("h1")!!.text()
+        title = document.selectFirst("h1")?.text().orEmpty()
         thumbnail_url = document.selectFirst("div.poster-card img")?.attr("abs:src")
         genre = document.selectFirst("p.post-text span:has(b:contains(Generos))")?.ownText()
         status = document.selectFirst("div:has(>h5:contains(Estado)) a").parseStatus()

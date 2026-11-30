@@ -79,7 +79,7 @@ abstract class EstrenosDoramas :
             SAnime.create().apply {
                 setUrlWithoutDomain(element.attr("abs:href"))
                 title = element.attr("title")
-                thumbnail_url = element.selectFirst("img")!!.attr("abs:src")
+                thumbnail_url = element.selectFirst("img")?.attr("abs:src").orEmpty()
             }
         }
         return AnimesPage(animeList, nextPage)

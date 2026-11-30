@@ -86,9 +86,10 @@ abstract class Doramasyt :
         val document = response.asJsoup()
         val elements = document.select(".ficha_efecto a")
         val nextPage = document.select(".pagination [rel=\"next\"]").any()
-        val animeList = elements.map { element ->
+        val animeList = elements.mapNotNull { element ->
+            val title = element.selectFirst(".title_cap")?.text() ?: return@mapNotNull null
             SAnime.create().apply {
-                title = element.selectFirst(".title_cap")!!.text()
+                this.title = title
                 thumbnail_url = element.selectFirst("img")?.getImageUrl()
                 setUrlWithoutDomain(element.attr("abs:href"))
             }

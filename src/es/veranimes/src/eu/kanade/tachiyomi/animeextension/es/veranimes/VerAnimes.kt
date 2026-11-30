@@ -87,7 +87,7 @@ abstract class VerAnimes :
             SAnime.create().apply {
                 setUrlWithoutDomain(element.attr("abs:href"))
                 title = element.attr("title")
-                thumbnail_url = element.selectFirst("img")!!.attr("abs:data-src")
+                thumbnail_url = element.selectFirst("img")?.attr("abs:data-src").orEmpty()
             }
         }
         return AnimesPage(animeList, nextPage)

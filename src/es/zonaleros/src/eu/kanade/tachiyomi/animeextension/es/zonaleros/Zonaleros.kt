@@ -94,9 +94,10 @@ abstract class Zonaleros :
         val animeList = elements.filter { element ->
             element.attr("href").contains("series", ignoreCase = true) ||
                 element.attr("href").contains("peliculas", ignoreCase = true)
-        }.map { element ->
+        }.mapNotNull { element ->
+            val title = element.selectFirst(".Title")?.text() ?: return@mapNotNull null
             SAnime.create().apply {
-                title = element.selectFirst(".Title")!!.text()
+                this.title = title
                 thumbnail_url = element.selectFirst("img")?.getImageUrl()
                 setUrlWithoutDomain(element.attr("abs:href"))
             }
