@@ -647,14 +647,13 @@ abstract class GoogleDrive :
 
             setOnPreferenceChangeListener { _, newValue ->
                 try {
-                    val res =
-                        preferences.edit().putString(DOMAIN_PREF_KEY, newValue as String).commit()
+                    preferences.edit().putString(DOMAIN_PREF_KEY, newValue as String).apply()
                     Toast.makeText(
                         screen.context,
                         "Restart App to apply changes",
                         Toast.LENGTH_LONG,
                     ).show()
-                    res
+                    true
                 } catch (e: java.lang.Exception) {
                     e.printStackTrace()
                     false
@@ -667,7 +666,8 @@ abstract class GoogleDrive :
             title = "Trim info from anime titles"
             setDefaultValue(TRIM_ANIME_DEFAULT)
             setOnPreferenceChangeListener { _, newValue ->
-                preferences.edit().putBoolean(key, newValue as Boolean).commit()
+                preferences.edit().putBoolean(key, newValue as Boolean).apply()
+                true
             }
         }.also(screen::addPreference)
 
@@ -676,7 +676,8 @@ abstract class GoogleDrive :
             title = "Trim info from episode name"
             setDefaultValue(TRIM_EPISODE_NAME_DEFAULT)
             setOnPreferenceChangeListener { _, newValue ->
-                preferences.edit().putBoolean(key, newValue as Boolean).commit()
+                preferences.edit().putBoolean(key, newValue as Boolean).apply()
+                true
             }
         }.also(screen::addPreference)
 
@@ -685,7 +686,8 @@ abstract class GoogleDrive :
             title = "Trim info from episode info"
             setDefaultValue(TRIM_EPISODE_INFO_DEFAULT)
             setOnPreferenceChangeListener { _, newValue ->
-                preferences.edit().putBoolean(key, newValue as Boolean).commit()
+                preferences.edit().putBoolean(key, newValue as Boolean).apply()
+                true
             }
         }.also(screen::addPreference)
 
@@ -694,7 +696,8 @@ abstract class GoogleDrive :
             title = "Switch order of file path and size"
             setDefaultValue(SCANLATOR_ORDER_DEFAULT)
             setOnPreferenceChangeListener { _, newValue ->
-                preferences.edit().putBoolean(key, newValue as Boolean).commit()
+                preferences.edit().putBoolean(key, newValue as Boolean).apply()
+                true
             }
         }.also(screen::addPreference)
     }

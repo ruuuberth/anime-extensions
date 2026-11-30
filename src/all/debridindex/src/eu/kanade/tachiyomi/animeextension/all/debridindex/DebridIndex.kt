@@ -150,7 +150,8 @@ abstract class DebridIndex :
                 val selected = newValue as String
                 val index = findIndexOfValue(selected)
                 val entry = entryValues[index] as String
-                preferences.edit().putString(key, entry).commit()
+                preferences.edit().putString(key, entry).apply()
+                true
             }
         }.also(screen::addPreference)
 
@@ -165,7 +166,8 @@ abstract class DebridIndex :
                 runCatching {
                     val value = (newValue as String).trim().ifBlank { PREF_TOKEN_DEFAULT }
                     Toast.makeText(screen.context, "Restart app to apply new setting.", Toast.LENGTH_LONG).show()
-                    preferences.edit().putString(key, value).commit()
+                    preferences.edit().putString(key, value).apply()
+                    true
                 }.getOrDefault(false)
             }
         }.also(screen::addPreference)
@@ -175,7 +177,8 @@ abstract class DebridIndex :
             title = "Only display filename"
             setDefaultValue(IS_FILENAME_DEFAULT)
             setOnPreferenceChangeListener { _, newValue ->
-                preferences.edit().putBoolean(key, newValue as Boolean).commit()
+                preferences.edit().putBoolean(key, newValue as Boolean).apply()
+                true
             }
             summary = "Will note display full path of episode."
         }.also(screen::addPreference)
