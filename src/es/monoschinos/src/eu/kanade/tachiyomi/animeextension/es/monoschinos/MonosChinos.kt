@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.animeextension.es.monoschinos
 
 import android.util.Base64
+import android.util.Log
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceScreen
 import aniyomi.lib.doodextractor.DoodExtractor
@@ -199,7 +200,8 @@ abstract class MonosChinos :
 
             val json = try {
                 client.newCall(request).execute().parseAs<EpisodesDto>()
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.e("MonosChinos", "Failed to load the episode page $currentPage", e)
                 break
             }
 
