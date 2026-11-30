@@ -410,7 +410,7 @@ abstract class Kayoanime :
                         }
                     }
                 }
-            }
+        }
 
         return episodeList.reversed()
     }
