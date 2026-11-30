@@ -2,11 +2,12 @@ package eu.kanade.tachiyomi.animeextension.es.veranime
 
 import eu.kanade.tachiyomi.animesource.model.Video
 import keiyoushi.utils.decodeHex
+import keiyoushi.utils.parseAs
 import keiyoushi.utils.unescapeUnicode
+import kotlinx.serialization.Serializable
 import okhttp3.Headers
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import org.json.JSONObject
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -168,33 +169,21 @@ class UnsBioExtractor(private val client: OkHttpClient, private val headers: Hea
             val decryptedBytes = cipher.doFinal(ciphertext)
             val decrypted = String(decryptedBytes, Charsets.UTF_8)
 
-            val json = JSONObject(decrypted)
+            val json = decrypted.parseAs<UnsBioVideo>()
             val streams = mutableListOf<Video>()
 
-            // Try to extract Tiktok
-            if (json.has("hlsVideoTiktok") && !json.isNull("hlsVideoTiktok")) {
-                val ttUrl = json.getString("hlsVideoTiktok")
-                if (ttUrl.isNotEmpty()) {
-                    val vParam = "1766826492"
-                    val absoluteUrl = "https://animeav1.uns.bio$ttUrl?v=$vParam"
-                    streams.add(Video(absoluteUrl, "$prefix Tiktok HLS", absoluteUrl, headers))
-                }
+            json.hlsVideoTiktok?.takeIf { it.isNotEmpty() }?.let { ttUrl ->
+                val vParam = "1766826492"
+                val absoluteUrl = "https://animeav1.uns.bio$ttUrl?v=$vParam"
+                streams.add(Video(absoluteUrl, "$prefix Tiktok HLS", absoluteUrl, headers))
             }
 
-            // Try to extract Cloudflare
-            if (json.has("cf") && !json.isNull("cf")) {
-                val cfUrl = json.getString("cf")
-                if (cfUrl.isNotEmpty()) {
-                    streams.add(Video(cfUrl, "$prefix Cloudflare HLS", cfUrl, headers))
-                }
+            json.cf?.takeIf { it.isNotEmpty() }?.let { cfUrl ->
+                streams.add(Video(cfUrl, "$prefix Cloudflare HLS", cfUrl, headers))
             }
 
-            // Try to extract In-House
-            if (json.has("source") && !json.isNull("source")) {
-                val sourceUrl = json.getString("source")
-                if (sourceUrl.isNotEmpty()) {
-                    streams.add(Video(sourceUrl, "$prefix In-House HLS", sourceUrl, headers))
-                }
+            json.source?.takeIf { it.isNotEmpty() }?.let { sourceUrl ->
+                streams.add(Video(sourceUrl, "$prefix In-House HLS", sourceUrl, headers))
             }
 
             streams
@@ -203,3 +192,10 @@ class UnsBioExtractor(private val client: OkHttpClient, private val headers: Hea
         }
     }
 }
+
+@Serializable
+private data class UnsBioVideo(
+    val hlsVideoTiktok: String? = null,
+    val cf: String? = null,
+    val source: String? = null,
+)

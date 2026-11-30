@@ -20,12 +20,12 @@ import keiyoushi.annotation.Source
 import keiyoushi.utils.ParsedAnimeHttpLegacySource
 import keiyoushi.utils.applicationContext
 import keiyoushi.utils.getPreferencesLazy
+import keiyoushi.utils.parseAs
 import okhttp3.FormBody
 import okhttp3.Headers
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import okhttp3.Response
-import org.json.JSONObject
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import tryParse
@@ -296,23 +296,17 @@ abstract class NewGrounds :
 
         val response = client.newCall(request).execute()
 
-        val jsonObject = JSONObject(response.body.string())
+        val jsonObject = response.body.string().parseAs<VisualLinksResponse>()
         val episodes = mutableListOf<SEpisode>()
 
-        val simples = jsonObject.getJSONObject("simples")
         var index = 1
-        for (key in simples.keys()) {
-            val subObject = simples.getJSONObject(key)
-
-            for (episodeKey in subObject.keys()) {
-                val episodeData = subObject.getJSONObject(episodeKey)
-                val uploaderData = episodeData.getJSONObject("user")
-
+        for (subObject in jsonObject.simples.values) {
+            for (episodeData in subObject.values) {
                 val episode = SEpisode.create().apply {
                     episode_number = index.toFloat()
-                    name = episodeData.getString("title")
-                    scanlator = uploaderData.getString("user_name")
-                    setUrlWithoutDomain("$baseUrl/portal/video/${episodeData.getString("id")}")
+                    name = episodeData.title
+                    scanlator = episodeData.user.userName
+                    setUrlWithoutDomain("$baseUrl/portal/video/${episodeData.id}")
                 }
 
                 episodes.add(episode)
@@ -326,23 +320,17 @@ abstract class NewGrounds :
     override fun videoListRequest(episode: SEpisode): Request = GET("$baseUrl${episode.url}", videoListHeaders)
 
     override fun videoListParse(response: Response): List<Video> {
-        val responseBody = response.body.string()
-        val json = JSONObject(responseBody)
-        val sources = json.getJSONObject("sources")
+        val sources = response.body.string().parseAs<VideoSourcesResponse>().sources
 
         val videos = mutableListOf<Video>()
 
-        for (quality in sources.keys()) {
-            val qualityArray = sources.getJSONArray(quality)
-            for (i in 0 until qualityArray.length()) {
-                val videoObject = qualityArray.getJSONObject(i)
-                val videoUrl = videoObject.getString("src")
-
+        for ((quality, qualityEntries) in sources) {
+            for (videoObject in qualityEntries) {
                 videos.add(
                     Video(
-                        url = videoUrl,
+                        url = videoObject.src,
                         quality = quality,
-                        videoUrl = videoUrl,
+                        videoUrl = videoObject.src,
                         headers = headers,
                     ),
                 )

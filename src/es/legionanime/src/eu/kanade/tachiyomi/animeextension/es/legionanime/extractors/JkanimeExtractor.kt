@@ -5,12 +5,13 @@ import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.POST
 import eu.kanade.tachiyomi.network.awaitSuccess
 import keiyoushi.utils.bodyString
+import keiyoushi.utils.parseAs
 import keiyoushi.utils.useAsJsoup
+import kotlinx.serialization.Serializable
 import okhttp3.Headers
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONObject
 
 class JkanimeExtractor(
     private val client: OkHttpClient,
@@ -30,7 +31,7 @@ class JkanimeExtractor(
         val nozomiBody = "v=$postKey".toRequestBody("application/x-www-form-urlencoded".toMediaTypeOrNull())
         val nozomiResponse = client.newCall(POST("https://jkanime.net/gsplay/api.php", body = nozomiBody))
             .awaitSuccess().bodyString()
-        val nozomiUrl = JSONObject(nozomiResponse).getString("file")
+        val nozomiUrl = nozomiResponse.parseAs<NozomiResponse>().file
         if (nozomiUrl.isNotBlank()) {
             return Video(nozomiUrl, "${prefix}Nozomi", nozomiUrl)
         }
@@ -59,3 +60,8 @@ class JkanimeExtractor(
         }
     }
 }
+
+@Serializable
+private data class NozomiResponse(
+    val file: String,
+)
