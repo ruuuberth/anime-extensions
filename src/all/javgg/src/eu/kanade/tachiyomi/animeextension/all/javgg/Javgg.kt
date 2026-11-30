@@ -89,10 +89,12 @@ abstract class Javgg :
         val document = response.asJsoup()
         val elements = document.select("article[id*=post-]")
         val nextPage = document.select("#nextpagination").any()
-        val animeList = elements.map { element ->
+        val animeList = elements.mapNotNull { element ->
+            val anchor = element.selectFirst("a") ?: return@mapNotNull null
+            val title = element.selectFirst(".data h3")?.text() ?: return@mapNotNull null
             SAnime.create().apply {
-                setUrlWithoutDomain(element.selectFirst("a")!!.attr("abs:href"))
-                title = element.selectFirst(".data h3")!!.text()
+                setUrlWithoutDomain(anchor.attr("abs:href"))
+                this.title = title
                 thumbnail_url = element.selectFirst(".poster")?.getImageUrl()
             }
         }
@@ -112,10 +114,12 @@ abstract class Javgg :
         val document = response.asJsoup()
         val elements = document.select(".result-item article")
         val nextPage = document.select("#nextpagination").any()
-        val animeList = elements.map { element ->
+        val animeList = elements.mapNotNull { element ->
+            val anchor = element.selectFirst("a") ?: return@mapNotNull null
+            val title = element.selectFirst(".details .title")?.text() ?: return@mapNotNull null
             SAnime.create().apply {
-                setUrlWithoutDomain(element.selectFirst("a")!!.attr("abs:href"))
-                title = element.selectFirst(".details .title")!!.text()
+                setUrlWithoutDomain(anchor.attr("abs:href"))
+                this.title = title
                 thumbnail_url = element.selectFirst(".image")?.getImageUrl()
             }
         }

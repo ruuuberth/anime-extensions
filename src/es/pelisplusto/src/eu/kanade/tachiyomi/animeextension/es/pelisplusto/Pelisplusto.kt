@@ -42,8 +42,8 @@ abstract class Pelisplusto : PelisPlus() {
 
     override fun animeDetailsParse(document: Document): SAnime {
         val anime = SAnime.create()
-        anime.title = document.selectFirst(".home__slider_content div h1.slugh1")!!.text()
-        anime.description = document.selectFirst(".home__slider_content .description")!!.text()
+        anime.title = document.selectFirst(".home__slider_content div h1.slugh1")?.text().orEmpty()
+        anime.description = document.selectFirst(".home__slider_content .description")?.text().orEmpty()
         anime.genre = document.select(".home__slider_content div:nth-child(5) > a").joinToString { it.text() }
         anime.artist = document.selectFirst(".home__slider_content div:nth-child(7) > a")?.text()
         anime.status = SAnime.COMPLETED

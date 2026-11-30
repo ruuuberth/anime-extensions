@@ -85,7 +85,8 @@ abstract class AnimeYTES :
     override fun latestUpdatesParse(response: Response): AnimesPage = animeListParse(response)
 
     override fun searchAnimeRequest(page: Int, query: String, filters: AnimeFilterList): Request {
-        val url = "$baseUrl/".toHttpUrlOrNull()!!.newBuilder()
+        val base = "$baseUrl/".toHttpUrlOrNull() ?: return GET(baseUrl, headers)
+        val url = base.newBuilder()
             .apply {
                 if (page > 1) addPathSegment("page").addPathSegment(page.toString())
                 addQueryParameter("s", query.trim())
@@ -169,7 +170,8 @@ abstract class AnimeYTES :
     }
 
     private fun fetchEpisodeBlock(animeId: String, block: Int): List<SEpisode> {
-        val url = "$baseUrl/wp-json/aniyt/v1/anime-episode-browser".toHttpUrlOrNull()!!.newBuilder()
+        val base = "$baseUrl/wp-json/aniyt/v1/anime-episode-browser".toHttpUrlOrNull() ?: return emptyList()
+        val url = base.newBuilder()
             .addQueryParameter("anime_id", animeId)
             .addQueryParameter("block", block.toString())
             .build()

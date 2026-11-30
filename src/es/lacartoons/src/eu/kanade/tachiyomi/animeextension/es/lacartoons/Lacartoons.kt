@@ -71,11 +71,12 @@ abstract class Lacartoons :
         val document = response.asJsoup()
         val elements = document.select(".conjuntos-series a")
         val nextPage = document.select(".pagination a[rel=next]").any()
-        val animeList = elements.map { element ->
+        val animeList = elements.mapNotNull { element ->
+            val title = element.selectFirst(".serie .informacion-serie .nombre-serie")?.text() ?: return@mapNotNull null
             SAnime.create().apply {
                 setUrlWithoutDomain(element.attr("abs:href"))
-                title = element.selectFirst(".serie .informacion-serie .nombre-serie")!!.text()
-                thumbnail_url = element.selectFirst(".serie img")!!.attr("abs:src")
+                this.title = title
+                thumbnail_url = element.selectFirst(".serie img")?.attr("abs:src").orEmpty()
             }
         }
         return AnimesPage(animeList, nextPage)

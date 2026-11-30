@@ -82,7 +82,7 @@ abstract class PTorrent :
         val document = response.asJsoup()
         val anime = animeDetailsParse(document).apply {
             url = path
-            title = document.selectFirst("h1")!!.text()
+            title = document.selectFirst("h1")?.text().orEmpty()
             thumbnail_url = document.selectFirst("div.categories ~ img")?.absUrl("src")?.toListingThumbnail()
         }
         return AnimesPage(listOf(anime), false)
