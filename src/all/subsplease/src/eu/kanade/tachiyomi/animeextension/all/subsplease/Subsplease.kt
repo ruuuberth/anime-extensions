@@ -179,10 +179,9 @@ abstract class Subsplease :
     }
 
     private fun debrid(magnet: String): String {
-        val regex = Regex("xt=urn:btih:([A-Fa-f0-9]{40}|[A-Za-z0-9]{32})|dn=([^&]+)")
         var infohash = ""
         var title = ""
-        regex.findAll(magnet).forEach { match ->
+        MAGNET_REGEX.findAll(magnet).forEach { match ->
             match.groups[1]?.value?.let { infohash = it }
             match.groups[2]?.value?.let { title = it }
         }
@@ -305,6 +304,8 @@ abstract class Subsplease :
     }
 
     companion object {
+        private val MAGNET_REGEX = Regex("xt=urn:btih:([A-Fa-f0-9]{40}|[A-Za-z0-9]{32})|dn=([^&]+)")
+
         private const val PREF_QUALITY_KEY = "preferred_quality"
         private val PREF_QUALITY_ENTRIES = listOf("1080p", "720p", "480p")
         private val PREF_QUALITY_VALUES = listOf("1080", "720", "480")
