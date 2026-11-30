@@ -24,6 +24,7 @@ import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.POST
 import eu.kanade.tachiyomi.util.asJsoup
 import keiyoushi.annotation.Source
+import keiyoushi.network.rateLimit
 import keiyoushi.utils.AnimeHttpLegacySource
 import keiyoushi.utils.addListPreference
 import keiyoushi.utils.bodyString
@@ -41,6 +42,7 @@ import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import java.text.SimpleDateFormat
 import java.util.Locale
+import kotlin.time.Duration.Companion.seconds
 
 @Source
 abstract class Jkanime :
@@ -79,6 +81,7 @@ abstract class Jkanime :
         }.build()
 
     override val client = network.client.newBuilder()
+        .rateLimit(10, 10.seconds) { it.encodedPath.startsWith("/ajax/episodes/") }
         .addInterceptor { chain ->
             val request = chain.request()
             if (request.url.pathSegments.first() == "buscar") {
@@ -331,10 +334,6 @@ abstract class Jkanime :
             }
         } else {
             for (currentPage in 2..episodesPage.lastPage) {
-                if (currentPage % 10 == 0) {
-                    Thread.sleep(1000)
-                }
-
                 runCatching {
                     fetchAnimeEpisodes(animeId, currentPage, cookieHeaders, formData)
                 }.getOrNull()
