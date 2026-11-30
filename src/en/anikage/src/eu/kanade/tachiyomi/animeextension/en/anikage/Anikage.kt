@@ -156,9 +156,9 @@ abstract class Anikage :
         val info = response.parseAs<AnimeInfoResponse>().anime
 
         val titleName = if (preferences.titleStyle == "english") {
-            info.title.english ?: info.title.romaji!!
+            info.title.english ?: info.title.romaji ?: info.title.native.orEmpty()
         } else {
-            info.title.romaji!!
+            info.title.romaji ?: info.title.english ?: info.title.native.orEmpty()
         }
         val studioNames = info.studios
             .filter { it.isAnimationStudio }
@@ -413,9 +413,9 @@ abstract class Anikage :
             val id = it.slug
             val titleFormat = preferences.titleStyle
             val titleName = if (titleFormat == "english") {
-                it.title.english ?: it.title.romaji!!
+                it.title.english ?: it.title.romaji ?: it.title.native.orEmpty()
             } else {
-                it.title.romaji!!
+                it.title.romaji ?: it.title.english ?: it.title.native.orEmpty()
             }
             val coverUrl = it.coverImage?.let { c -> c.extraLarge ?: c.large ?: c.medium }
 
@@ -523,22 +523,22 @@ abstract class Anikage :
     }
 
     private val SharedPreferences.titleStyle
-        get() = getString(PREF_SITE_TITLE_FORMAT, PREF_SITE_TITLE_DEFAULT)!!
+        get() = getString(PREF_SITE_TITLE_FORMAT, PREF_SITE_TITLE_DEFAULT) ?: PREF_SITE_TITLE_DEFAULT
 
     private val SharedPreferences.isAdult
         get() = getBoolean(PREF_ADULT_KEY, PREF_ADULT_DEFAULT)
 
     private val SharedPreferences.subOrDub
-        get() = getString(PREF_ISSUBORDUB_SOURCE, PREF_ISSUBORDUB_DEFAULT)!!
+        get() = getString(PREF_ISSUBORDUB_SOURCE, PREF_ISSUBORDUB_DEFAULT) ?: PREF_ISSUBORDUB_DEFAULT
 
     private val SharedPreferences.subSource
-        get() = getString(PREF_SUB_SOURCE, PREF_SUB_DEFAULT)!!
+        get() = getString(PREF_SUB_SOURCE, PREF_SUB_DEFAULT) ?: PREF_SUB_DEFAULT
 
     private val SharedPreferences.dubSource
-        get() = getString(PREF_DUB_SOURCE, PREF_DUB_DEFAULT)!!
+        get() = getString(PREF_DUB_SOURCE, PREF_DUB_DEFAULT) ?: PREF_DUB_DEFAULT
 
     private val SharedPreferences.quality
-        get() = getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT)!!
+        get() = getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT) ?: PREF_QUALITY_DEFAULT
 
     private val SharedPreferences.excludedServers
         get() = getStringSet(PREF_EXCLUDE_SERVERS_KEY, emptySet()).orEmpty()
