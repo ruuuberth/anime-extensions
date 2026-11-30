@@ -1,9 +1,13 @@
 package eu.kanade.tachiyomi.animeextension.es.tiodonghua
 
+import android.content.SharedPreferences
+import androidx.preference.ListPreference
+import androidx.preference.PreferenceScreen
 import aniyomi.lib.filemoonextractor.FilemoonExtractor
 import aniyomi.lib.universalextractor.UniversalExtractor
 import aniyomi.lib.vidhideextractor.VidHideExtractor
 import aniyomi.lib.voeextractor.VoeExtractor
+import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.AnimesPage
 import eu.kanade.tachiyomi.animesource.model.Hoster
@@ -13,6 +17,7 @@ import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.network.GET
 import keiyoushi.annotation.Source
+import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.tryParse
 import keiyoushi.utils.useAsJsoup
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -29,9 +34,13 @@ import java.util.Locale
  * all seasons and the episode sources are available in the RSC payload.
  */
 @Source
-abstract class Tiodonghua : AnimeHttpSource() {
+abstract class Tiodonghua :
+    AnimeHttpSource(),
+    ConfigurableAnimeSource {
 
     override val supportsLatest = true
+
+    private val preferences: SharedPreferences by getPreferencesLazy()
 
     override fun popularAnimeRequest(page: Int): Request = GET("$baseUrl/explorar?sort=popular", headers)
 
@@ -137,10 +146,31 @@ abstract class Tiodonghua : AnimeHttpSource() {
             "morencius" in host || "vidhide" in host -> vidHideExtractor.videosFromUrl(url) { "$name - $it" }
             "voe." in host -> voeExtractor.videosFromUrl(url, "$name ")
             else -> universalExtractor.videosFromUrl(url, headers, prefix = "$name ")
-        }
+        }.sortVideos()
+    }
+
+    override fun List<Video>.sortVideos(): List<Video> {
+        val quality = preferences.getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT)!!
+        return VideoQuality.sort(this, quality)
+    }
+
+    override fun setupPreferenceScreen(screen: PreferenceScreen) {
+        ListPreference(screen.context).apply {
+            key = PREF_QUALITY_KEY
+            title = "Calidad preferida"
+            entries = QUALITY_ENTRIES
+            entryValues = QUALITY_VALUES
+            setDefaultValue(PREF_QUALITY_DEFAULT)
+            summary = "%s"
+        }.also(screen::addPreference)
     }
 
     companion object {
+        private const val PREF_QUALITY_KEY = "preferred_quality"
+        private const val PREF_QUALITY_DEFAULT = "1080"
+        private val QUALITY_ENTRIES = arrayOf("1080p", "720p", "480p", "360p")
+        private val QUALITY_VALUES = arrayOf("1080", "720", "480", "360")
+
         private val DATE_FORMAT = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.ROOT)
         private val EPISODE_REGEX = Regex("""Capítulo\s+(\d+(?:\.\d+)?)""")
 
