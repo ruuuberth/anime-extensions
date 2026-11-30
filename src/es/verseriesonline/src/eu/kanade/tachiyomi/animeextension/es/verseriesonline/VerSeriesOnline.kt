@@ -24,6 +24,7 @@ import keiyoushi.utils.bodyString
 import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.parallelCatchingFlatMapBlocking
 import keiyoushi.utils.useAsJsoup
+import kotlinx.coroutines.delay
 import okhttp3.Cookie
 import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -239,7 +240,7 @@ abstract class VerSeriesOnline :
                         .addHeader("Sec-Fetch-Site", "same-origin")
                         .build()
 
-                    Thread.sleep(1000)
+                    delay(1000)
 
                     val responseBody = client.newCall(request).awaitSuccess().bodyString()
                     val jsonResponse = JSONObject(responseBody)
