@@ -586,14 +586,12 @@ abstract class MhdFlix :
         .apply { page?.let { tag(Int::class.javaObjectType, it) } }
         .build()
 
-    private fun apiPost(url: String, page: Int, body: RequestBody): Request {
-        return Request.Builder()
-            .url(url)
-            .headers(headers)
-            .post(body)
-            .tag(Int::class.javaObjectType, page)
-            .build()
-    }
+    private fun apiPost(url: String, page: Int, body: RequestBody): Request = Request.Builder()
+        .url(url)
+        .headers(headers)
+        .post(body)
+        .tag(Int::class.javaObjectType, page)
+        .build()
 
     private val Request.page: Int
         get() = tag(Int::class.javaObjectType) ?: url.queryParameter("page")?.toIntOrNull() ?: 1
