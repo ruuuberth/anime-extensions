@@ -910,7 +910,7 @@ abstract class AnimePahe :
         get() {
             val stored = preferences.getString(PREF_CF_UA_KEY, PREF_CF_UA_DEFAULT)
             return if (stored.isNullOrBlank()) {
-                PREF_CF_UA_DEFAULT
+                network.defaultUserAgentProvider()
             } else {
                 stored.trim()
             }
@@ -956,12 +956,11 @@ abstract class AnimePahe :
         private const val PREF_SHOW_SITE_NUMBER_DEFAULT = false
         private const val PREF_SHOW_SITE_NUMBER_SUMMARY = "Show the actual episode number from the site in the episode title"
 
-        const val UA = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Mobile Safari/537.36"
         private const val PREF_CF_UA_KEY = "cf_bypass_ua"
         private const val PREF_CF_UA_TITLE = "Custom User-Agent"
-        private const val PREF_CF_UA_DEFAULT = UA
+        private const val PREF_CF_UA_DEFAULT = ""
         private val PREF_CF_UA_SUMMARY = """Custom User-Agent string for the Cloudflare WebView bypass.
-            |Leave blank to revert to the default.
+            |Leave blank to use the app user agent.
         """.trimMargin()
     }
 }

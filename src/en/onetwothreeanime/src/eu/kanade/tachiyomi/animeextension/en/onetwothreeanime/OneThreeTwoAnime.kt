@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.network.GET
 import keiyoushi.annotation.Source
 import keiyoushi.utils.AnimeHttpLegacySource
+import keiyoushi.utils.addEditTextPreference
 import keiyoushi.utils.addListPreference
 import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.parseAs
@@ -32,8 +33,13 @@ abstract class OneThreeTwoAnime :
 
     private val preferences by getPreferencesLazy()
 
+    private val userAgent: String
+        get() = preferences.getString(PREF_USER_AGENT_KEY, PREF_USER_AGENT_DEFAULT)
+            .orEmpty()
+            .ifBlank { network.defaultUserAgentProvider() }
+
     private val extractor: OneThreeTwoAnimeExtractor
-        get() = OneThreeTwoAnimeExtractor(client, headers, baseUrl)
+        get() = OneThreeTwoAnimeExtractor(client, headers, baseUrl, userAgent)
 
     // ==================================================================
     //  Sub/Dub preference helper
@@ -236,6 +242,13 @@ abstract class OneThreeTwoAnime :
             default = PREF_LATEST_TAB_DEFAULT,
             summary = "Which sub-tab to show in Latest when Sub+Dub mode is active: %s",
         )
+        screen.addEditTextPreference(
+            key = PREF_USER_AGENT_KEY,
+            title = "User-Agent",
+            default = PREF_USER_AGENT_DEFAULT,
+            summary = "Leave blank to use the app user agent. Restart the app after changing it.",
+            restartRequired = true,
+        )
     }
 
     // ==================================================================
@@ -284,6 +297,9 @@ abstract class OneThreeTwoAnime :
     // ==================================================================
 
     companion object {
+        private const val PREF_USER_AGENT_KEY = "preferred_user_agent"
+        private const val PREF_USER_AGENT_DEFAULT = ""
+
         // Sub/Dub preference
         private const val PREF_SUB_DUB_KEY = "pref_sub_dub"
         private const val SUB_DUB_BOTH = "both"

@@ -26,17 +26,12 @@ import javax.crypto.spec.SecretKeySpec
  *
  * Port of lib:filemoonextractor's challenge without embed/details.
  */
-class ByseExtractor(private val client: OkHttpClient) {
+class ByseExtractor(
+    private val client: OkHttpClient,
+    private val userAgent: String,
+) {
 
     class ByseSource(val url: String, val label: String?, val subtitles: List<Track>)
-
-    companion object {
-        /**
-         * Byse hates Android user agents, so yeah
-         */
-        const val USER_AGENT =
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
-    }
 
     suspend fun extract(embedUrl: String, embedParent: String, embedOrigin: String): List<ByseSource> {
         val origin = "https://${embedUrl.toHttpUrl().host}"
@@ -162,7 +157,7 @@ class ByseExtractor(private val client: OkHttpClient) {
         add("Accept-Language", "en-US,en;q=0.9")
         add("Cache-Control", "no-cache")
         add("Pragma", "no-cache")
-        add("User-Agent", USER_AGENT)
+        add("User-Agent", userAgent)
         if (extra != null) for ((name, value) in extra) add(name, value)
     }.build()
 
@@ -208,7 +203,7 @@ class ByseExtractor(private val client: OkHttpClient) {
     private fun encodeBase64Url(bytes: ByteArray): String = Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
 
     private fun buildFingerprint() = ClientFingerprint(
-        userAgent = USER_AGENT,
+        userAgent = userAgent,
         pixelRatio = 1,
         screenWidth = 1920,
         screenHeight = 1080,

@@ -51,7 +51,7 @@ abstract class Katanime :
 
     private val preferences by getPreferencesLazy()
 
-    private val SharedPreferences.userAgent by preferences.delegate(PREF_USER_AGENT, DEFAULT_USER_AGENT)
+    private val SharedPreferences.userAgent by preferences.delegate(PREF_USER_AGENT, PREF_USER_AGENT_DEFAULT)
 
     override fun headersBuilder() = super.headersBuilder()
         .set("User-Agent", preferences.userAgent.ifBlank { network.defaultUserAgentProvider() })
@@ -82,8 +82,7 @@ abstract class Katanime :
         }
 
         private const val PREF_USER_AGENT = "preferred_user_agent"
-        private const val DEFAULT_USER_AGENT =
-            "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Mobile Safari/537.36"
+        private const val PREF_USER_AGENT_DEFAULT = ""
     }
 
     override fun animeDetailsParse(response: Response): SAnime {
@@ -285,7 +284,7 @@ abstract class Katanime :
         screen.addEditTextPreference(
             key = PREF_USER_AGENT,
             title = "User-Agent",
-            default = DEFAULT_USER_AGENT,
+            default = PREF_USER_AGENT_DEFAULT,
             summary = "Leave blank to use the default app user agent.",
             restartRequired = true,
         )

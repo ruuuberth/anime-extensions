@@ -354,7 +354,6 @@ abstract class Mapple :
         .add("Origin", baseUrl)
         .add("Accept", "*/*")
         .add("Accept-Language", "en-US,en;q=0.9")
-        .add("User-Agent", DEFAULT_USER_AGENT)
         .build()
 
     // ============================ Video Links =============================
@@ -764,8 +763,6 @@ abstract class Mapple :
 
         private const val PREF_WYZIE_KEY_KEY = "pref_wyzie_key"
         private const val PREF_WYZIE_KEY_DEFAULT = ""
-        private const val DEFAULT_USER_AGENT =
-            "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Mobile Safari/537.36"
         private class HosterEntry(val name: String, val key: String)
         private val HOSTERS = listOf(
             HosterEntry("Zeus", "mapple"),

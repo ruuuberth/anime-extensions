@@ -16,12 +16,12 @@ class SessionWarmUpInterceptor : Interceptor {
             synchronized(this) {
                 if (!hasWarmedUp) {
                     try {
-                        val ua = request.header("User-Agent") ?: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0"
+                        val ua = request.header("User-Agent")
                         for (endpoint in listOf("https://animetoki.com", "https://cloud.animetoki.com", "https://drive.animetoki.com/")) {
                             try {
                                 val req = Request.Builder()
                                     .url(endpoint)
-                                    .header("User-Agent", ua)
+                                    .apply { if (ua != null) header("User-Agent", ua) }
                                     .build()
                                 chain.proceed(req).close()
                             } catch (_: Exception) {
