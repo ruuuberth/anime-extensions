@@ -346,8 +346,7 @@ abstract class AnimeLatinoHD :
 
     private fun externalOrInternalImg(url: String) = if (url.contains("https")) url else "$baseUrl/$url"
 
-    private fun JsonObject.pagePropsData(): JsonObject? =
-        this["props"]?.jsonObject?.get("pageProps")?.jsonObject?.get("data")?.jsonObject
+    private fun JsonObject.pagePropsData(): JsonObject? = this["props"]?.jsonObject?.get("pageProps")?.jsonObject?.get("data")?.jsonObject
 
     private fun JsonObject.stringValue(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
 
