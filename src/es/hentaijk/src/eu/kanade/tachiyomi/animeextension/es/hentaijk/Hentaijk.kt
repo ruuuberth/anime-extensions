@@ -436,7 +436,8 @@ abstract class Hentaijk :
                 val selected = newValue as String
                 val index = findIndexOfValue(selected)
                 val entry = entryValues[index] as String
-                preferences.edit().putString(key, entry).commit()
+                preferences.edit().putString(key, entry).apply()
+                true
             }
         }
         screen.addPreference(videoQualityPref)
