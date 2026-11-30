@@ -579,7 +579,7 @@ abstract class Kartoons :
                 "4. Paste it here"
             setOnPreferenceChangeListener { preference, newValue ->
                 val str = (newValue as String).trim()
-                preferences.edit().putString(key, str).commit()
+                preferences.edit().putString(key, str).apply()
                 preference.summary = if (str.isNotBlank()) "Token set (length: ${str.length})" else "Tap to enter token"
                 true
             }
