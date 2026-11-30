@@ -38,6 +38,7 @@ import keiyoushi.utils.toJsonRequestBody
 import keiyoushi.utils.useAsJsoup
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -123,16 +124,17 @@ abstract class Doramasflix :
 
         document.select("script").forEach { el ->
             if (el.data().contains("{\"props\":{\"pageProps\":{")) {
-                val apolloState = json.decodeFromString<JsonObject>(el.data()).jsonObject["props"]!!.jsonObject["pageProps"]!!.jsonObject["apolloState"]!!.jsonObject
-                val dorama = apolloState.entries.firstOrNull { (key, _) -> Regex("\\b(?:Movie|Dorama):[a-zA-Z0-9]+").matches(key) }!!.value.jsonObject
+                val apolloState = json.decodeFromString<JsonObject>(el.data()).apolloState() ?: return@forEach
+                val dorama = apolloState.entries.firstOrNull { (key, _) -> Regex("\\b(?:Movie|Dorama):[a-zA-Z0-9]+").matches(key) }?.value?.jsonObject
+                    ?: return@forEach
 
                 val genres = try {
-                    apolloState.entries.filter { x -> x.key.contains("genres") }.joinToString { it.value.jsonObject["name"]!!.jsonPrimitive.content }
+                    apolloState.entries.filter { x -> x.key.contains("genres") }.joinToString { it.value.jsonObject.stringValue("name").orEmpty() }
                 } catch (_: Exception) {
                     ""
                 }
                 val network = try {
-                    apolloState.entries.firstOrNull { x -> x.key.contains("networks") }?.value?.jsonObject?.get("name")!!.jsonPrimitive.content
+                    apolloState.entries.firstOrNull { x -> x.key.contains("networks") }?.value?.jsonObject?.stringValue("name").orEmpty()
                 } catch (_: Exception) {
                     ""
                 }
@@ -141,23 +143,12 @@ abstract class Doramasflix :
                 } catch (_: Exception) {
                     ""
                 }
-                val type = try {
-                    dorama["__typename"]!!.jsonPrimitive.content.lowercase()
-                } catch (_: Exception) {
-                    ""
-                }
-                val poster = try {
-                    dorama["poster_path"]!!.jsonPrimitive.content
-                } catch (_: Exception) {
-                    ""
-                }
-                val urlImg = try {
-                    poster.ifEmpty { dorama["poster"]!!.jsonPrimitive.content }
-                } catch (_: Exception) {
-                    ""
-                }
+                val typeName = dorama.stringValue("__typename").orEmpty()
+                val type = typeName.lowercase()
+                val poster = dorama.stringValue("poster_path").orEmpty()
+                val urlImg = poster.ifEmpty { dorama.stringValue("poster").orEmpty() }
 
-                val id = dorama["_id"]!!.jsonPrimitive.content
+                val id = dorama.stringValue("_id") ?: return@forEach
                 anime.title = "${dorama["name"]?.jsonPrimitive?.content} (${dorama["name_es"]?.jsonPrimitive?.content})"
                 anime.description = dorama["overview"]?.jsonPrimitive?.content?.trim() ?: ""
                 if (genres.isNotEmpty()) anime.genre = genres
@@ -165,7 +156,8 @@ abstract class Doramasflix :
                 if (artist != null) anime.artist = artist
                 if (type.isNotEmpty()) anime.status = if (type == "movie") SAnime.COMPLETED else SAnime.UNKNOWN
                 if (urlImg.isNotEmpty()) anime.thumbnail_url = externalOrInternalImg(urlImg)
-                anime.setUrlWithoutDomain(urlSolverByType(dorama["__typename"]!!.jsonPrimitive.content, dorama["slug"]!!.jsonPrimitive.content, id))
+                val slug = dorama.stringValue("slug") ?: return@forEach
+                anime.setUrlWithoutDomain(urlSolverByType(typeName, slug, id))
             }
         }
         return anime
@@ -427,6 +419,10 @@ abstract class Doramasflix :
             ),
         )
 
+    private fun JsonObject.apolloState(): JsonObject? = this["props"]?.jsonObject?.get("pageProps")?.jsonObject?.get("apolloState")?.jsonObject
+
+    private fun JsonObject.stringValue(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
+
     private open class UriPartFilter(displayName: String, val vals: Array<Pair<String, String>>) : AnimeFilter.Select<String>(displayName, vals.map { it.first }.toTypedArray()) {
         fun toUriPart() = vals[state].second
     }
@@ -435,8 +431,8 @@ abstract class Doramasflix :
 
     override fun videoListParse(response: Response): List<Video> {
         val document = response.asJsoup()
-        val jsonData = document.selectFirst("script:containsData({\"props\":{\"pageProps\":{)")!!.data()
-        val apolloState = json.decodeFromString<JsonObject>(jsonData).jsonObject["props"]!!.jsonObject["pageProps"]!!.jsonObject["apolloState"]!!.jsonObject
+        val jsonData = document.selectFirst("script:containsData({\"props\":{\"pageProps\":{)")?.data() ?: return emptyList()
+        val apolloState = json.decodeFromString<JsonObject>(jsonData).apolloState() ?: return emptyList()
         val episodeItem = apolloState.entries.firstOrNull { x -> x.key.contains("Episode:") }
 
         val episode = episodeItem?.value?.jsonObject
@@ -451,7 +447,7 @@ abstract class Doramasflix :
         }
 
         return linksOnline?.parallelCatchingFlatMapBlocking {
-            val link = it.jsonObject["link"]!!.jsonPrimitive.content
+            val link = it.jsonObject.stringValue("link") ?: return@parallelCatchingFlatMapBlocking emptyList()
             val lang = it.jsonObject["lang"]?.jsonPrimitive?.content?.getLang() ?: ""
             serverVideoResolver(link, lang)
         } ?: apolloState.entries.filter { x -> x.key.contains("ROOT_QUERY.listProblems(") }
@@ -507,7 +503,7 @@ abstract class Doramasflix :
             "mp4upload" in embedUrl -> Mp4uploadExtractor(client).videosFromUrl(url, prefix = "$prefix ", headers = headers)
 
             "doodstream" in embedUrl || "dood." in embedUrl ->
-                listOf(DoodExtractor(client).videoFromUrl(url.replace("https://doodstream.com/e/", "https://dood.to/e/"), "$prefix DoodStream")!!)
+                DoodExtractor(client).videoFromUrl(url.replace("https://doodstream.com/e/", "https://dood.to/e/"), "$prefix DoodStream")?.let(::listOf).orEmpty()
 
             "streamlare" in embedUrl -> StreamlareExtractor(client).videosFromUrl(url, prefix = prefix)
 
@@ -527,7 +523,7 @@ abstract class Doramasflix :
 
             "upstream" in embedUrl -> UpstreamExtractor(client).videosFromUrl(url, prefix = "$prefix ")
 
-            "streamtape" in embedUrl || "stp" in embedUrl || "stape" in embedUrl -> listOf(StreamTapeExtractor(client).videoFromUrl(url, quality = "$prefix StreamTape")!!)
+            "streamtape" in embedUrl || "stp" in embedUrl || "stape" in embedUrl -> StreamTapeExtractor(client).videoFromUrl(url, quality = "$prefix StreamTape")?.let(::listOf).orEmpty()
 
             "ahvsh" in embedUrl || "streamhide" in embedUrl -> VidHideExtractor(client, headers).videosFromUrl(url, videoNameGen = { "$prefix StreamHide:$it" })
 
@@ -540,9 +536,9 @@ abstract class Doramasflix :
     }
 
     override fun List<Video>.sortVideos(): List<Video> {
-        val quality = preferences.getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT)!!
-        val server = preferences.getString(PREF_SERVER_KEY, PREF_SERVER_DEFAULT)!!
-        val lang = preferences.getString(PREF_LANGUAGE_KEY, PREF_LANGUAGE_DEFAULT)!!
+        val quality = preferences.getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT) ?: PREF_QUALITY_DEFAULT
+        val server = preferences.getString(PREF_SERVER_KEY, PREF_SERVER_DEFAULT) ?: PREF_SERVER_DEFAULT
+        val lang = preferences.getString(PREF_LANGUAGE_KEY, PREF_LANGUAGE_DEFAULT) ?: PREF_LANGUAGE_DEFAULT
         return this.sortedWith(
             compareBy(
                 { it.videoTitle.contains(lang) },

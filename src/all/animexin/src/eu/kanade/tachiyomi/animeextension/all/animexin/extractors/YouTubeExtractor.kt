@@ -86,7 +86,10 @@ class YouTubeExtractor(private val client: OkHttpClient) {
 
         // Get Audio
         val audioTracks = formats.filter { it.mimeType.startsWith("audio/webm") }
-            .map { Track(it.url, it.audioQuality!! + " (${formatBits(it.averageBitrate!!)}ps)") }
+            .map { format ->
+                val bitrate = format.averageBitrate?.let { " (${formatBits(it)}ps)" }.orEmpty()
+                Track(format.url, format.audioQuality.orEmpty() + bitrate)
+            }
 
         // Get Subtitles
         val subs = ytResponse.captions?.renderer?.captionTracks?.map {
