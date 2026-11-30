@@ -71,7 +71,7 @@ abstract class Movy :
             addQueryParameter("language", "en-US")
             addQueryParameter("page", page.toString())
         }.build()
-        return GET(url)
+        return GET(url, headers)
     }
 
     override fun popularAnimeParse(response: Response): AnimesPage = parseMediaPage(response)
@@ -106,7 +106,7 @@ abstract class Movy :
             addQueryParameter("vote_count.gte", "50")
             addQueryParameter(dateField, today())
         }.build()
-        return GET(url)
+        return GET(url, headers)
     }
 
     override fun latestUpdatesParse(response: Response): AnimesPage = parseMediaPage(response)
@@ -197,7 +197,7 @@ abstract class Movy :
             addQueryParameter("page", page.toString())
             addQueryParameter("query", query)
         }.build()
-        return GET(url)
+        return GET(url, headers)
     }
 
     private fun discoverRequest(
@@ -264,7 +264,7 @@ abstract class Movy :
                 }
             }
         }.build()
-        return GET(url)
+        return GET(url, headers)
     }
 
     private fun today(): String = synchronized(DATE_FORMATTER) {
@@ -302,7 +302,7 @@ abstract class Movy :
             addPathSegment(id)
             addQueryParameter("append_to_response", "external_ids")
         }.build()
-        return GET(url)
+        return GET(url, headers)
     }
 
     override fun animeDetailsParse(response: Response): SAnime = try {
