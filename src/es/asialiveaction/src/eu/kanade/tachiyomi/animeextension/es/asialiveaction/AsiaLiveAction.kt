@@ -20,11 +20,14 @@ import keiyoushi.annotation.Source
 import keiyoushi.utils.ParsedAnimeHttpLegacySource
 import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.parallelCatchingFlatMapBlocking
+import keiyoushi.utils.parseAs
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import keiyoushi.utils.useAsJsoup
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import okhttp3.Response
-import org.json.JSONObject
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 
@@ -146,12 +149,10 @@ abstract class AsiaLiveAction :
                 ?: return@let emptyList()
 
             buildList {
-                val jsonObject = JSONObject(allVideosJson)
-                jsonObject.keys().forEach { key ->
-                    val videosArray = jsonObject.optJSONArray(key) ?: return@forEach
-                    for (index in 0 until videosArray.length()) {
-                        val videoEntry = videosArray.optJSONArray(index) ?: continue
-                        val url = videoEntry.optString(1)
+                val servers = allVideosJson.parseAs<Map<String, List<List<JsonElement>>>>()
+                servers.values.forEach { videosArray ->
+                    for (videoEntry in videosArray) {
+                        val url = (videoEntry.getOrNull(1) as? JsonPrimitive)?.contentOrNull.orEmpty()
                         if (url.isNotBlank()) add(url)
                     }
                 }
