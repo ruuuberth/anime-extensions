@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.animeextension.all.animeonsen
 
-import eu.kanade.tachiyomi.animeextension.all.animeonsen.AnimeOnsen.Companion.AO_USER_AGENT
 import eu.kanade.tachiyomi.network.POST
 import keiyoushi.utils.bodyString
 import keiyoushi.utils.parseAs
@@ -13,7 +12,7 @@ import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Response
 
-class AOAPIInterceptor(private val client: OkHttpClient, apiUrl: String, private val siteUrl: String) : Interceptor {
+class AOAPIInterceptor(private val client: OkHttpClient, apiUrl: String, private val siteUrl: String, private val userAgent: String) : Interceptor {
 
     private var token: String? = null
 
@@ -37,7 +36,7 @@ class AOAPIInterceptor(private val client: OkHttpClient, apiUrl: String, private
 
             val headers = Headers.headersOf(
                 "User-Agent",
-                AO_USER_AGENT,
+                userAgent,
                 "Accept",
                 "application/json",
                 "Origin",
