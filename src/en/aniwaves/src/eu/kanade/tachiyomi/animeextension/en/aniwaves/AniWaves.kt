@@ -1,6 +1,7 @@
 ﻿package eu.kanade.tachiyomi.animeextension.en.aniwaves
 
 import android.util.Log
+import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.MultiSelectListPreference
 import androidx.preference.PreferenceScreen
@@ -50,10 +51,16 @@ abstract class AniWaves :
      * Byse thing. See [ByseExtractor] for more info.
      */
     override fun headersBuilder(): Headers.Builder = super.headersBuilder().apply {
-        set("User-Agent", ByseExtractor.USER_AGENT)
+        set("User-Agent", userAgent)
     }
 
     private val preferences by getPreferencesLazy()
+
+    private val userAgent: String
+        get() = preferences.getString(PREF_USER_AGENT_KEY, PREF_USER_AGENT_DEFAULT)
+            .orEmpty()
+            .ifBlank { network.defaultUserAgentProvider() }
+
     private val vrf = VrfCodec()
     private val doodExtractor by lazy { DoodExtractor(client) }
 
@@ -64,7 +71,7 @@ abstract class AniWaves :
             .build()
     }
     private val playlistServer by lazy { PlaylistServer(http1Client) }
-    private val byseExtractor by lazy { ByseExtractor(http1Client) }
+    private val byseExtractor by lazy { ByseExtractor(http1Client, userAgent) }
 
     private val useEnglish get() = preferences.getString(PREF_TITLE_LANG_KEY, PREF_TITLE_LANG_DEFAULT) == "English"
     private val preferredQuality get() = preferences.getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT) ?: PREF_QUALITY_DEFAULT
@@ -519,7 +526,7 @@ abstract class AniWaves :
         val videoReferer = "https://${httpUrl.host}/"
         val videoHeaders = okHeaders(
             "Referer" to videoReferer,
-            "User-Agent" to ByseExtractor.USER_AGENT,
+            "User-Agent" to userAgent,
         )
         val subtitles = data.subtitles()
 
@@ -569,7 +576,7 @@ abstract class AniWaves :
         val fetchHeaders = okHeaders(
             "Accept" to "*/*",
             "Referer" to referer,
-            "User-Agent" to ByseExtractor.USER_AGENT,
+            "User-Agent" to userAgent,
         )
 
         suspend fun fetchPlaylistText(url: String): String = client.get(url, fetchHeaders).use {
@@ -585,7 +592,7 @@ abstract class AniWaves :
         }
         val videoHeaders = okHeaders(
             "Referer" to referer,
-            "User-Agent" to ByseExtractor.USER_AGENT,
+            "User-Agent" to userAgent,
         )
 
         val variants = buildList {
@@ -641,10 +648,10 @@ abstract class AniWaves :
         when {
             t.startsWith("#EXT-X-KEY") || t.startsWith("#EXT-X-MAP") ->
                 t.replace(URI_ATTRIBUTE_REGEX) { m ->
-                    "URI=\"" + playlistServer.segmentProxyUrl(m.groupValues[1], referer, ByseExtractor.USER_AGENT) + "\""
+                    "URI=\"" + playlistServer.segmentProxyUrl(m.groupValues[1], referer, userAgent) + "\""
                 }
             t.isEmpty() || t.startsWith("#") -> line
-            else -> playlistServer.segmentProxyUrl(t, referer, ByseExtractor.USER_AGENT)
+            else -> playlistServer.segmentProxyUrl(t, referer, userAgent)
         }
     }
 
@@ -825,6 +832,9 @@ abstract class AniWaves :
 
         private val META_EXCLUDED_LABELS = listOf("Genres", "Status", "Studios", "Producers", "Scores")
 
+        private const val PREF_USER_AGENT_KEY = "preferred_user_agent"
+        private const val PREF_USER_AGENT_DEFAULT = ""
+
         private const val PREF_TITLE_LANG_KEY = "preferred_title_lang"
         private const val PREF_TITLE_LANG_DEFAULT = "English"
         private val PREF_TITLE_LANG_LIST = arrayOf("English", "Japanese")
@@ -871,6 +881,13 @@ abstract class AniWaves :
 
     // ============================== Settings ==============================
     override fun setupPreferenceScreen(screen: PreferenceScreen) {
+        EditTextPreference(screen.context).apply {
+            key = PREF_USER_AGENT_KEY
+            title = "User-Agent"
+            setDefaultValue(PREF_USER_AGENT_DEFAULT)
+            summary = "Leave blank to use the app user agent. Restart the app after changing it."
+        }.also(screen::addPreference)
+
         ListPreference(screen.context).apply {
             key = PREF_TITLE_LANG_KEY
             title = "Preferred Title Language"

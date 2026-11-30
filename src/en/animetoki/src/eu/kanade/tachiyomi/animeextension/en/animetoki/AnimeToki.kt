@@ -42,9 +42,6 @@ abstract class AnimeToki : AnimeHttpSource() {
         .readTimeout(60.seconds)
         .build()
 
-    override fun headersBuilder(): okhttp3.Headers.Builder = okhttp3.Headers.Builder()
-        .add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0")
-
     private val cloudExtractor by lazy { CloudExtractor(client, headers) }
 
     // Bounds concurrent worker-folder fetches (folder trees are walked in parallel).

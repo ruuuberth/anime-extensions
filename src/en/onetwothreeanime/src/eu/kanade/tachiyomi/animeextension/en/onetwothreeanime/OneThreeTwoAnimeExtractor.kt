@@ -22,6 +22,7 @@ class OneThreeTwoAnimeExtractor(
     private val client: OkHttpClient,
     private val headers: Headers,
     private val baseUrl: String,
+    private val userAgent: String,
 ) {
 
     // ------------------------------------------------------------------ //
@@ -154,7 +155,7 @@ class OneThreeTwoAnimeExtractor(
         val fetchHeaders = headers.newBuilder()
             .set("Accept", "*/*")
             .set("Referer", referer)
-            .set("User-Agent", PLAYER_USER_AGENT)
+            .set("User-Agent", userAgent)
             .build()
 
         suspend fun fetchPlaylistText(url: String): String = decodeNumericHls(client.newCall(GET(url, fetchHeaders)).awaitSuccess().bodyString())
@@ -218,10 +219,10 @@ class OneThreeTwoAnimeExtractor(
         when {
             t.startsWith("#EXT-X-KEY") || t.startsWith("#EXT-X-MAP") ->
                 t.replace(URI_ATTRIBUTE_REGEX) { m ->
-                    "URI=\"" + playlistServer(client).segmentProxyUrl(m.groupValues[1], referer, PLAYER_USER_AGENT) + "\""
+                    "URI=\"" + playlistServer(client).segmentProxyUrl(m.groupValues[1], referer, userAgent) + "\""
                 }
             t.isEmpty() || t.startsWith("#") -> line
-            else -> playlistServer(client).segmentProxyUrl(t, referer, PLAYER_USER_AGENT)
+            else -> playlistServer(client).segmentProxyUrl(t, referer, userAgent)
         }
     }
 
@@ -385,10 +386,7 @@ class OneThreeTwoAnimeExtractor(
     private fun hlsHeaders(embedReferer: String): Headers = headers.newBuilder()
         .set("Referer", embedReferer)
         .set("Origin", embedReferer.toHttpBaseOrNull() ?: "")
-        // Explicit browser UA so playback does not depend on the app's
-        // user-configurable default (can be empty or non-browser), which
-        // Cloudflare-fronted stream hosts are known to treat differently.
-        .set("User-Agent", PLAYER_USER_AGENT)
+        .set("User-Agent", userAgent)
         .build()
 
     // ------------------------------------------------------------------ //
@@ -439,10 +437,6 @@ class OneThreeTwoAnimeExtractor(
 
     companion object {
         private const val TAG = "OneThreeTwoAnime"
-
-        // Sent on every Video so the player requests look browser-made.
-        private const val PLAYER_USER_AGENT =
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 
         /**
          * One server per process: the source recreates this extractor per
