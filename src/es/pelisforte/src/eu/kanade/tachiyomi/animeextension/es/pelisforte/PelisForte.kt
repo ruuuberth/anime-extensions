@@ -151,7 +151,8 @@ abstract class PelisForte :
             val idTab = document.selectFirst("[href=\"#$id\"]")?.closest(".lrt")?.attr("id")
             val lang = document.select("[tab=$idTab]").text()
             val src = iframe.attr("src").ifEmpty { iframe.attr("data-src") }
-            val key = src.substringAfter("/?h=")
+            val key = src.substringAfter("/?h=", "").takeIf { it.isNotBlank() }
+                ?: return@parallelCatchingFlatMapBlocking emptyList()
             val player = "https://${src.toHttpUrl().host}/r.php?h=$key"
 
             val prefix = when {
