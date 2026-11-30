@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.animeextension.en.animekhor
 
+import android.util.Log
 import aniyomi.lib.dailymotionextractor.DailymotionExtractor
 import aniyomi.lib.doodextractor.DoodExtractor
 import aniyomi.lib.mp4uploadextractor.Mp4uploadExtractor
@@ -69,7 +70,8 @@ abstract class AnimeKhor : AnimeStream() {
 
     override suspend fun getHosterUrl(encodedData: String): String = try {
         super.getHosterUrl(encodedData)
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        Log.e("AnimeKhor", "Failed to resolve hoster data", e)
         ""
     }
 
