@@ -118,8 +118,7 @@ abstract class Azanimex : ParsedAnimeHttpLegacySource() {
     }
 
     private fun parseEpisodeNumber(filename: String): Float {
-        val regex = Regex("""-(\d+)\s*\[""")
-        return regex.find(filename)?.groupValues?.get(1)?.toFloatOrNull() ?: 0f
+        return EPISODE_NUMBER_REGEX.find(filename)?.groupValues?.get(1)?.toFloatOrNull() ?: 0f
     }
 
     private fun updateDomainInUrl(url: String): String = when {
@@ -233,5 +232,6 @@ abstract class Azanimex : ParsedAnimeHttpLegacySource() {
 
     companion object {
         const val PREFIX_SEARCH = "id:"
+        private val EPISODE_NUMBER_REGEX = Regex("""-(\d+)\s*\[""")
     }
 }

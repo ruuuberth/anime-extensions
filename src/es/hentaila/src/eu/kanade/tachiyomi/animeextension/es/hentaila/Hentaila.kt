@@ -57,6 +57,9 @@ abstract class Hentaila :
     }
 
     companion object {
+        private val QUALITY_REGEX = Regex("""(\d+)p""")
+        private val ANIME_ID_REGEX = Regex("""media/([^/?#]+)""")
+
         private const val CDN_BASE_URL = "https://cdn.hentaila.com"
         private const val PREF_QUALITY_KEY = "preferred_quality"
         private const val PREF_QUALITY_DEFAULT = "1080"
@@ -197,7 +200,7 @@ abstract class Hentaila :
 
     override fun episodeListParse(response: Response): List<SEpisode> {
         val episodes = mutableListOf<SEpisode>()
-        val animeId = Regex("""media/([^/?#]+)""")
+        val animeId = ANIME_ID_REGEX
             .find(response.request.url.toString())?.groupValues?.get(1)?.lowercase() ?: ""
         val jsoup = response.asJsoup()
 
@@ -314,7 +317,7 @@ abstract class Hentaila :
         return sortedWith(
             compareBy<Video> { it.videoTitle.contains(server, ignoreCase = true) }
                 .thenBy { it.videoTitle.contains(quality) }
-                .thenBy { Regex("""(\d+)p""").find(it.videoTitle)?.groupValues?.get(1)?.toIntOrNull() ?: 0 },
+                .thenBy { QUALITY_REGEX.find(it.videoTitle)?.groupValues?.get(1)?.toIntOrNull() ?: 0 },
         ).reversed()
     }
 
