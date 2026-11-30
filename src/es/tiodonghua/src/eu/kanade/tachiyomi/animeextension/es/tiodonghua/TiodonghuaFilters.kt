@@ -21,10 +21,11 @@ internal object TiodonghuaFilters {
 
     class GenreCheckBox(name: String, val slug: String) : AnimeFilter.CheckBox(name)
 
-    class GenresFilter : AnimeFilter.Group<GenreCheckBox>(
-        "Géneros",
-        GENRES.map { (name, slug) -> GenreCheckBox(name, slug) },
-    )
+    class GenresFilter :
+        AnimeFilter.Group<GenreCheckBox>(
+            "Géneros",
+            GENRES.map { (name, slug) -> GenreCheckBox(name, slug) },
+        )
 
     val FILTER_LIST: AnimeFilterList
         get() = AnimeFilterList(
