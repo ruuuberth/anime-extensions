@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.animeextension.all.torrentioanime.dto.AioMetaResponse
 import eu.kanade.tachiyomi.animeextension.all.torrentioanime.dto.AnilistMeta
 import eu.kanade.tachiyomi.animeextension.all.torrentioanime.dto.AnilistMetaLatest
 import eu.kanade.tachiyomi.animeextension.all.torrentioanime.dto.AnilistRelationsDto
+import eu.kanade.tachiyomi.animeextension.all.torrentioanime.dto.AnilistVariables
 import eu.kanade.tachiyomi.animeextension.all.torrentioanime.dto.BackUpEpisodeResponse
 import eu.kanade.tachiyomi.animeextension.all.torrentioanime.dto.BackUpEpisodeVideo
 import eu.kanade.tachiyomi.animeextension.all.torrentioanime.dto.StreamDataTorrent
@@ -30,10 +31,8 @@ import keiyoushi.utils.applicationContext
 import keiyoushi.utils.bodyString
 import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.parseAs
-import kotlinx.serialization.json.add
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import okhttp3.FormBody
 import okhttp3.Headers
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -59,11 +58,16 @@ abstract class Torrentio :
 
     private val aioMetadataurl = "https://aiometadata.elfhosted.com/stremio/dd765d97-5443-49a9-b733-3f5ac44bbb72"
 
+    private val variablesJson = Json {
+        encodeDefaults = false
+        explicitNulls = false
+    }
+
     // ============================== Anilist API Request ===================
-    private fun makeGraphQLRequest(query: String, variables: String): Request {
+    private fun makeGraphQLRequest(query: String, variables: AnilistVariables): Request {
         val requestBody = FormBody.Builder()
             .add("query", query)
-            .add("variables", variables)
+            .add("variables", variablesJson.encodeToString(variables))
             .build()
 
         val headers = Headers.Builder()
@@ -124,15 +128,12 @@ abstract class Torrentio :
     // ============================== Popular ================================
 
     override fun popularAnimeRequest(page: Int): Request {
-        val variables = buildJsonObject {
-            put("page", page)
-            put("perPage", ANILIST_PER_PAGE)
-            putJsonArray("sort") { add("POPULARITY_DESC") }
-            putJsonArray("status") {
-                add("FINISHED")
-                add("RELEASING")
-            }
-        }.toString()
+        val variables = AnilistVariables(
+            page = page,
+            perPage = ANILIST_PER_PAGE,
+            sort = listOf("POPULARITY_DESC"),
+            status = listOf("FINISHED", "RELEASING"),
+        )
 
         return makeGraphQLRequest(anilistQuery(), variables)
     }
@@ -142,11 +143,11 @@ abstract class Torrentio :
     // ============================== Latest =================================
 
     override fun latestUpdatesRequest(page: Int): Request {
-        val variables = buildJsonObject {
-            put("page", page)
-            put("perPage", ANILIST_PER_PAGE)
-            putJsonArray("sort") { add("TIME_DESC") }
-        }.toString()
+        val variables = AnilistVariables(
+            page = page,
+            perPage = ANILIST_PER_PAGE,
+            sort = listOf("TIME_DESC"),
+        )
 
         return makeGraphQLRequest(anilistLatestQuery(), variables)
     }
@@ -157,40 +158,24 @@ abstract class Torrentio :
 
     override fun searchAnimeRequest(page: Int, query: String, filters: AnimeFilterList): Request {
         val params = AniListFilters.getSearchParameters(filters)
-        val variables = buildJsonObject {
-            put("page", page)
-            put("perPage", ANILIST_PER_PAGE)
+        if (params.season.isNotBlank() && params.year.isBlank()) {
+            throw Exception("Year cannot be blank if season is set")
+        }
 
-            val sort = params.sort.ifBlank { if (query.isNotBlank()) "SEARCH_MATCH" else "POPULARITY_DESC" }
-            putJsonArray("sort") { add(sort) }
-
-            if (query.isNotBlank()) put("search", query)
-
-            if (params.genres.isNotEmpty()) {
-                putJsonArray("genres") { params.genres.forEach { add(it) } }
-            }
-
-            if (params.format.isNotEmpty()) {
-                putJsonArray("format") { params.format.forEach { add(it) } }
-            }
-
-            if (params.season.isBlank() && params.year.isNotBlank()) {
-                put("year", "${params.year}%")
-            }
-
-            if (params.season.isNotBlank() && params.year.isBlank()) {
-                throw Exception("Year cannot be blank if season is set")
-            }
-
-            if (params.season.isNotBlank() && params.year.isNotBlank()) {
-                put("season", params.season)
-                params.year.toIntOrNull()?.let { put("seasonYear", it) }
-            }
-
-            if (params.status.isNotBlank()) {
-                putJsonArray("status") { add(params.status) }
-            }
-        }.toString()
+        val seasonWithYear = params.season.isNotBlank() && params.year.isNotBlank()
+        val sort = params.sort.ifBlank { if (query.isNotBlank()) "SEARCH_MATCH" else "POPULARITY_DESC" }
+        val variables = AnilistVariables(
+            page = page,
+            perPage = ANILIST_PER_PAGE,
+            sort = listOf(sort),
+            search = query.takeIf { it.isNotBlank() },
+            genres = params.genres.takeIf { it.isNotEmpty() },
+            format = params.format.takeIf { it.isNotEmpty() },
+            year = if (params.season.isBlank()) params.year.takeIf { it.isNotBlank() }?.plus("%") else null,
+            season = params.season.takeIf { seasonWithYear },
+            seasonYear = params.year.toIntOrNull().takeIf { seasonWithYear },
+            status = params.status.takeIf { it.isNotBlank() }?.let { listOf(it) },
+        )
 
         return makeGraphQLRequest(anilistQuery(), variables)
     }
@@ -272,9 +257,7 @@ abstract class Torrentio :
     // ============================== Related Anime  ==========================
 
     override fun relatedAnimeListRequest(anime: SAnime): Request {
-        val variables = buildJsonObject {
-            put("id", anime.url.toIntOrNull() ?: 0)
-        }.toString()
+        val variables = AnilistVariables(id = anime.url.toIntOrNull() ?: 0)
 
         return makeGraphQLRequest(anilistRelationsQuery(), variables)
     }
