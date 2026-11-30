@@ -29,10 +29,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{env.LOCAL_BRANCH}}
-          token: ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: false
 
       - name: Add remote repository
-        run: git remote add upstream ${{env.UPSTREAM_URL}}
+        run: git remote add upstream "$UPSTREAM_URL"
 
       - name: Fetch upstream changes
         run: git fetch upstream
@@ -42,10 +42,12 @@ jobs:
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           git config --global user.name "github-actions[bot]"
 
-          git merge upstream/${{env.UPSTREAM_BRANCH}}
+          git merge "upstream/$UPSTREAM_BRANCH"
 
       - name: Push changes to repository
-        run: git push origin ${{env.LOCAL_BRANCH}}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: git push "https://x-access-token:$GH_TOKEN@github.com/${GITHUB_REPOSITORY}.git" "HEAD:$LOCAL_BRANCH"
 
       # - name: Checkout repository
       #   uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
