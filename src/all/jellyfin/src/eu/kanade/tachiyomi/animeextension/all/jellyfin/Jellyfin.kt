@@ -245,8 +245,9 @@ class Jellyfin(private val suffix: String) :
         ),
         UrlFilter {
         override fun addToUrl(url: HttpUrl.Builder) {
-            val value = sortList[state!!.index].second
-            val order = if (state!!.ascending) "Ascending" else "Descending"
+            val selection = state ?: return
+            val value = sortList[selection.index].second
+            val order = if (selection.ascending) "Ascending" else "Descending"
 
             url.addQueryParameter("SortBy", value)
             url.addQueryParameter("SortOrder", order)
@@ -432,7 +433,7 @@ class Jellyfin(private val suffix: String) :
     override suspend fun getSeasonList(anime: SAnime): List<SAnime> {
         val httpUrl = anime.url.toHttpUrl()
         val itemId = httpUrl.pathSegments.last()
-        val fragment = httpUrl.fragment!!
+        val fragment = httpUrl.fragment.orEmpty()
 
         val url = when {
             fragment.startsWith("boxSet") -> {
@@ -468,7 +469,7 @@ class Jellyfin(private val suffix: String) :
 
     override suspend fun getEpisodeList(anime: SAnime): List<SEpisode> {
         val url = anime.url.toHttpUrl()
-        val fragment = url.fragment!!
+        val fragment = url.fragment.orEmpty()
         val itemList = if (fragment == "movie") {
             listOf(client.get(url).parseAs<ItemDto>(json))
         } else if (fragment.startsWith("boxSet")) {
@@ -511,15 +512,15 @@ class Jellyfin(private val suffix: String) :
     override suspend fun getHosterList(episode: SEpisode): List<Hoster> {
         val item = client.get(episode.url).parseAs<ItemDto>(json)
         val mediaSources = item.mediaSources.orEmpty().filter { !it.id.isNullOrBlank() }
-        return mediaSources.mapIndexed { index, source ->
+        return mediaSources.mapIndexedNotNull { index, source ->
+            val sourceId = source.id ?: return@mapIndexedNotNull null
             Hoster(
-                // Without alternate versions, the media source is just named after the item
                 hosterName = when {
                     mediaSources.size == 1 -> "Source"
                     else -> source.name?.takeIf(String::isNotBlank) ?: "Version ${index + 1}"
                 },
                 hosterUrl = episode.url,
-                internalData = source.id!!,
+                internalData = sourceId,
             )
         }
     }
@@ -528,6 +529,7 @@ class Jellyfin(private val suffix: String) :
         val item = client.get(hoster.hosterUrl).parseAs<ItemDto>(json)
         val mediaSource = item.mediaSources?.firstOrNull { it.id == hoster.internalData }
             ?: return emptyList()
+        val mediaSourceId = mediaSource.id ?: return emptyList()
         val itemId = item.id
 
         val videoList = mutableListOf<Video>()
@@ -549,17 +551,18 @@ class Jellyfin(private val suffix: String) :
                         val subtitleUrl = baseUrl.toHttpUrl().newBuilder().apply {
                             addPathSegment("Videos")
                             addPathSegment(itemId)
-                            addPathSegment(mediaSource.id!!)
+                            addPathSegment(mediaSourceId)
                             addPathSegment("Subtitles")
                             addPathSegment(media.index.toString())
                             addPathSegment("0")
                             addPathSegment("Stream.${media.codec}")
                         }.build().toString()
 
+                        val subtitleTitle = media.displayTitle ?: "Subtitle ${media.index}"
                         if (media.isExternal) {
-                            externalSubtitleList.add(Track(subtitleUrl, media.displayTitle!!))
+                            externalSubtitleList.add(Track(subtitleUrl, subtitleTitle))
                         }
-                        subtitleList.add(Track(subtitleUrl, media.displayTitle!!))
+                        subtitleList.add(Track(subtitleUrl, subtitleTitle))
                     }
                     if (media.language == preferences.subLang) {
                         subtitleTrackIndex = media.index
@@ -598,7 +601,7 @@ class Jellyfin(private val suffix: String) :
         val sessionData = getSessionData(
             videoBitrate = Int.MAX_VALUE,
             audioBitrate = Int.MAX_VALUE,
-            mediaId = mediaSource.id!!,
+            mediaId = mediaSourceId,
             itemId = itemId,
             audioStreamIndex = audioTrackIndex?.toString(),
             subtitleStreamIndex = subtitleTrackIndex?.toString(),
@@ -730,8 +733,9 @@ class Jellyfin(private val suffix: String) :
         val masterPlaylist = client.get(transcodingUrl, videoHeaders).use { it.body.string() }
         val mediaPlaylist = masterPlaylist.lineSequence()
             .map(String::trim)
-            .first { it.isNotEmpty() && !it.startsWith("#") }
-        val mediaPlaylistUrl = transcodingUrl.toHttpUrl().resolve(mediaPlaylist)!!.toString()
+            .firstOrNull { it.isNotEmpty() && !it.startsWith("#") }
+            ?: return null
+        val mediaPlaylistUrl = transcodingUrl.toHttpUrl().resolve(mediaPlaylist)?.toString() ?: return null
 
         return video.copy(
             videoUrl = HlsDashServer.register(client, videoHeaders, mediaPlaylistUrl, null),
@@ -739,7 +743,7 @@ class Jellyfin(private val suffix: String) :
     }
 
     override fun List<Video>.sortVideos(): List<Video> = sortedWith(
-        compareBy { it.bitrate!! },
+        compareBy { it.bitrate ?: 0 },
     ).reversed()
 
     // =============================== Login ================================
@@ -929,7 +933,7 @@ class Jellyfin(private val suffix: String) :
 
     // Updating `name` requires a restart, so there's no point in using a delegate for this
     private val SharedPreferences.displayName
-        get() = getString(PREF_CUSTOM_LABEL_KEY, PREF_CUSTOM_LABEL_DEFAULT)!!
+        get() = getString(PREF_CUSTOM_LABEL_KEY, PREF_CUSTOM_LABEL_DEFAULT) ?: PREF_CUSTOM_LABEL_DEFAULT
 
     private var SharedPreferences.libraryList by preferences.delegate(LIBRARY_LIST_KEY, "[]")
     private var SharedPreferences.userId by preferences.delegate(USERID_KEY, "")
