@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.util.asJsoup
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -60,12 +61,12 @@ class VidstreamingExtractor(private val client: OkHttpClient) {
                     ),
                 ),
             ).execute().body.string()
-            val data = json.decodeFromString<JsonObject>(jsonResponse)["data"]!!.jsonPrimitive.content
+            val data = json.decodeFromString<JsonObject>(jsonResponse)["data"]?.jsonPrimitive?.contentOrNull ?: return emptyList()
             val decryptedData = cryptoHandler(data, iv, decryptionKey, false)
             val videoList = mutableListOf<Video>()
             val autoList = mutableListOf<Video>()
-            val array = json.decodeFromString<JsonObject>(decryptedData)["source"]!!.jsonArray
-            if (array.size == 1 && array[0].jsonObject["type"]!!.jsonPrimitive.content == "hls") {
+            val array = json.decodeFromString<JsonObject>(decryptedData)["source"]?.jsonArray ?: return emptyList()
+            if (array.size == 1 && array[0].jsonObject["type"]?.jsonPrimitive?.contentOrNull == "hls") {
                 val fileURL = array[0].jsonObject["file"].toString().trim('"')
                 val masterPlaylist = client.newCall(GET(fileURL)).execute().body.string()
                 masterPlaylist.substringAfter("#EXT-X-STREAM-INF:")
