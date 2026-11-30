@@ -57,33 +57,24 @@ abstract class AnimeSogo :
     // =================== Video Server List Override ======================
 
     override fun parseServerListData(document: Document): List<VideoData> {
-        val typeElements = document.select("div.type")
+        val servers = document.select("div.type").flatMap { elem ->
+            val label = resolveTypeLabel(elem)
+            elem.select("a.server").mapNotNull { serverElem ->
+                val rawName = serverElem.selectFirst("span")?.text()?.trim()?.takeIf(String::isNotBlank)
+                    ?: return@mapNotNull null
+                VideoData(label, serverElem.attr("data-link-id"), getServerDisplayName(rawName))
+            }
+        }
 
-        typeElements.flatMap { elem ->
-            elem.select("a.server")
-                .mapNotNull { it.selectFirst("span")?.text()?.trim()?.takeIf(String::isNotBlank) }
-                .map { getServerDisplayName(it) }
-        }.also { updateDiscoveredServers(it, isMapper = false) }
+        updateDiscoveredServers(servers.map { it.serverName }, isMapper = false)
 
         val effectiveTypeToggle = typeToggle
         val effectiveHostToggle = hostToggle
 
-        return typeElements.flatMap { elem ->
-            val label = resolveTypeLabel(elem)
-
-            if (!isTypeEnabled(label, effectiveTypeToggle)) return@flatMap emptyList()
-
-            elem.select("a.server").mapNotNull { serverElem ->
-                val serverId = serverElem.attr("data-link-id")
-                if (serverId.isBlank()) return@mapNotNull null
-
-                val rawName = serverElem.selectFirst("span")?.text()?.trim() ?: return@mapNotNull null
-                val serverName = getServerDisplayName(rawName)
-
-                if (!effectiveHostToggle.contains(serverName, true)) return@mapNotNull null
-
-                VideoData(label, serverId, serverName)
-            }
+        return servers.filter { data ->
+            data.serverId.isNotBlank() &&
+                isTypeEnabled(data.type, effectiveTypeToggle) &&
+                effectiveHostToggle.contains(data.serverName, true)
         }
     }
 
