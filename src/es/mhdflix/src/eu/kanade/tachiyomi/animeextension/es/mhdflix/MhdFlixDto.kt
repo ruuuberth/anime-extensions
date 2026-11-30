@@ -5,6 +5,15 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
 @Serializable
+internal data class SearchRequestBody(
+    val query: String? = null,
+    val page: Int,
+    val type: String? = null,
+    val genre: String? = null,
+    val year: String? = null,
+)
+
+@Serializable
 internal data class SeoMediaListResponse(
     val status: Int? = null,
     val data: List<SeoMediaDto> = emptyList(),

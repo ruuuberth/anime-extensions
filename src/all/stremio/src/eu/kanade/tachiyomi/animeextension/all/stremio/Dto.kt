@@ -31,6 +31,29 @@ data class ResultDto<T>(
 )
 
 @Serializable
+data class DatastoreGetBody(
+    val all: Boolean,
+    val authKey: String,
+    val collection: String,
+    val ids: List<String>,
+)
+
+@Serializable
+data class LoginBody(
+    val email: String,
+    val facebook: Boolean,
+    val password: String,
+    val type: String,
+)
+
+@Serializable
+data class AddonCollectionGetBody(
+    val authKey: String,
+    val type: String,
+    val update: Boolean,
+)
+
+@Serializable
 data class LoginDto(
     val authKey: String,
 )
