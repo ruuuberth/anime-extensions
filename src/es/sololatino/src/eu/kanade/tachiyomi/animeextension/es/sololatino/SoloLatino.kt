@@ -22,11 +22,9 @@ import keiyoushi.annotation.Source
 import keiyoushi.lib.cryptoaes.CryptoAES
 import keiyoushi.utils.bodyString
 import keiyoushi.utils.parallelCatchingFlatMap
-import keiyoushi.utils.parallelCatchingFlatMapBlocking
 import keiyoushi.utils.parseAs
 import keiyoushi.utils.tryParse
 import keiyoushi.utils.useAsJsoup
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.contentOrNull
@@ -115,46 +113,35 @@ abstract class SoloLatino : DooPlay() {
     override val prefQualityTitle = "Calidad preferida"
 
     // ============================ Video Links =============================
-    override fun videoListParse(response: Response): List<Video> {
-        val path = response.use { it.request.url.toString() }
-        val links = mutableListOf<Pair<String, String>>()
+    override suspend fun getVideoList(episode: SEpisode): List<Video> {
+        val path = client.newCall(videoListRequest(episode)).awaitSuccess().use { it.request.url.toString() }
+        val links = getLinks(path)
 
-        runBlocking {
-            getLinks({ videoLinks -> links.addAll(videoLinks) }, { error ->
-                Log.e("SoloLatino", "Error al obtener los enlaces: $error")
-            }, path)
-        }
-
-        if (links.isEmpty()) {
-            return emptyList()
-        }
-
-        return links.filter { it.first.isNotBlank() }.parallelCatchingFlatMapBlocking { (link, languageCode) ->
+        return links.filter { it.first.isNotBlank() }.parallelCatchingFlatMap { (link, languageCode) ->
             extractVideos(link, languageCode)
         }
     }
 
-    private suspend fun getLinks(after: (List<Pair<String, String>>) -> Unit, onError: (Throwable) -> Unit, path: String) {
-        try {
-            val result = httpGet(path)
-            val links = mutableListOf<Pair<String, String>>()
+    private suspend fun getLinks(path: String): List<Pair<String, String>> = try {
+        val result = httpGet(path)
+        val links = mutableListOf<Pair<String, String>>()
 
-            val linkPages = Regex("""data-type=["'](.+?)["'] data-post=["'](.+?)["'] data-nume=["'](.+?)["']""")
-                .findAll(result)
-                .toList()
+        val linkPages = Regex("""data-type=["'](.+?)["'] data-post=["'](.+?)["'] data-nume=["'](.+?)["']""")
+            .findAll(result)
+            .toList()
 
-            linkPages.parallelCatchingFlatMap { matchResult ->
-                processLinkPage(matchResult, path)
-            }.let(links::addAll)
+        linkPages.parallelCatchingFlatMap { matchResult ->
+            processLinkPage(matchResult, path)
+        }.let(links::addAll)
 
-            if (links.isEmpty()) {
-                handleEmptyLinks(result, links, path)
-            }
-
-            after(links)
-        } catch (error: Throwable) {
-            onError(error)
+        if (links.isEmpty()) {
+            handleEmptyLinks(result, links, path)
         }
+
+        links
+    } catch (error: Throwable) {
+        Log.e("SoloLatino", "Error al obtener los enlaces: $error")
+        emptyList()
     }
 
     private suspend fun processLinkPage(matchResult: MatchResult, path: String): List<Pair<String, String>> = try {
