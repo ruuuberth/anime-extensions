@@ -105,9 +105,9 @@ class LocalProxy(private val client: OkHttpClient) {
             }
 
             var clientRange: String? = null
-            var line: String?
-            while (reader.readLine().also { line = it } != null) {
-                if (line!!.isEmpty()) break
+            while (true) {
+                val line = reader.readLine() ?: break
+                if (line.isEmpty()) break
                 val headerParts = line.split(":", limit = 2)
                 if (headerParts.size == 2) {
                     val name = headerParts[0].trim()

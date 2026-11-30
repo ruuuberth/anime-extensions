@@ -193,7 +193,8 @@ abstract class YFantasy : Source() {
             .filter { it["TYPE"] == "AUDIO" && it["URI"] != null }
 
         val originalLanguage = getSpeechLanguage(episode)
-        val audios = audioAttributes.map { attributes ->
+        val audios = audioAttributes.mapNotNull { attributes ->
+            val uri = attributes["URI"] ?: return@mapNotNull null
             val language = attributes["LANGUAGE"]?.primaryLanguage()
             val isOriginal = when {
                 originalLanguage != null -> language == originalLanguage
@@ -201,7 +202,7 @@ abstract class YFantasy : Source() {
             }
 
             Audio(
-                url = masterUrl.resolve(attributes["URI"]!!).toString(),
+                url = masterUrl.resolve(uri).toString(),
                 language = language,
                 name = language?.toLanguageName() ?: attributes["NAME"].orEmpty(),
                 isOriginal = isOriginal,

@@ -188,9 +188,10 @@ object UniqueStreamHlsServer : NanoHTTPD("127.0.0.1", 0) {
                 }
                 line.startsWith("#EXT-X-KEY:") -> {
                     val attributes = parseHlsAttributes(line)
-                    currentKey = if (attributes["METHOD"]?.uppercase() == "AES-128" && !attributes["URI"].isNullOrBlank()) {
+                    val keyUri = attributes["URI"]
+                    currentKey = if (attributes["METHOD"]?.uppercase() == "AES-128" && !keyUri.isNullOrBlank()) {
                         HlsKey(
-                            url = resolveHlsUrl(baseHttpUrl, attributes["URI"]!!),
+                            url = resolveHlsUrl(baseHttpUrl, keyUri),
                             iv = attributes["IV"]?.normalizeHlsIv(),
                         )
                     } else {
