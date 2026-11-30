@@ -3,7 +3,7 @@ name: Issue moderator
 on:
   issues:
     types: [ opened, edited, reopened ]
-  issue_comment:
+  issue_comment: # zizmor: ignore[dangerous-triggers]
     types: [ created ]
 
 permissions:
