@@ -200,7 +200,8 @@ abstract class PTorrent :
             title = "Only display filename"
             setDefaultValue(IS_FILENAME_DEFAULT)
             setOnPreferenceChangeListener { _, newValue ->
-                preferences.edit().putBoolean(key, newValue as Boolean).commit()
+                preferences.edit().putBoolean(key, newValue as Boolean).apply()
+                true
             }
             summary = "Will note display full path of episode."
         }.also(screen::addPreference)

@@ -199,7 +199,8 @@ abstract class HentaiTorrent :
             title = "Only display filename"
             setDefaultValue(IS_FILENAME_DEFAULT)
             setOnPreferenceChangeListener { _, newValue ->
-                preferences.edit().putBoolean(key, newValue as Boolean).commit()
+                preferences.edit().putBoolean(key, newValue as Boolean).apply()
+                true
             }
             summary = "Will note display full path of episode."
         }.also(screen::addPreference)
@@ -209,7 +210,8 @@ abstract class HentaiTorrent :
             title = "Display Images in episode list."
             setDefaultValue(IS_IMG_DEFAULT)
             setOnPreferenceChangeListener { _, newValue ->
-                preferences.edit().putBoolean(key, newValue as Boolean).commit()
+                preferences.edit().putBoolean(key, newValue as Boolean).apply()
+                true
             }
             summary = "Its an experimental option."
         }.also(screen::addPreference)
@@ -219,7 +221,8 @@ abstract class HentaiTorrent :
             title = "Display Audio in episode list."
             setDefaultValue(IS_AUDIO_DEFAULT)
             setOnPreferenceChangeListener { _, newValue ->
-                preferences.edit().putBoolean(key, newValue as Boolean).commit()
+                preferences.edit().putBoolean(key, newValue as Boolean).apply()
+                true
             }
             summary = "Its an experimental option."
         }.also(screen::addPreference)

@@ -393,7 +393,8 @@ abstract class NewGrounds :
 
             setOnPreferenceChangeListener { _, newValue ->
                 val selected = newValue as String
-                preferences.edit().putString(key, selected).commit()
+                preferences.edit().putString(key, selected).apply()
+                true
             }
         }.also(screen::addPreference)
 
@@ -407,7 +408,8 @@ abstract class NewGrounds :
 
             setOnPreferenceChangeListener { _, newValue ->
                 val selected = newValue as String
-                preferences.edit().putString(key, selected).commit()
+                preferences.edit().putString(key, selected).apply()
+                true
             }
         }.also(screen::addPreference)
 
