@@ -24,6 +24,12 @@ spotless {
     }
 }
 
+configurations.configureEach {
+    resolutionStrategy {
+        libs.bundles.build.pins.get().forEach { dependency -> force("${dependency.module}:${dependency.version}") }
+    }
+}
+
 dependencies {
     compileOnly(gradleKotlinDsl())
     compileOnly(libs.android.gradle)
@@ -37,14 +43,8 @@ dependencies {
     compileOnly(files(libs::class.java.superclass.protectionDomain.codeSource.location))
     compileOnly(files(kei::class.java.superclass.protectionDomain.codeSource.location))
 
-    implementation(platform("io.netty:netty-bom:4.1.137.Final"))
-    implementation("com.google.guava:guava:33.7.2-jre")
-    implementation("org.apache.commons:commons-lang3:3.20.0")
-    implementation("org.apache.httpcomponents:httpclient:4.5.14")
+    implementation(platform(libs.netty.bom))
     implementation("org.bitbucket.b_c:jose4j:0.9.6")
-    implementation("org.bouncycastle:bcprov-jdk18on:1.85")
-    implementation("org.bouncycastle:bcpkix-jdk18on:1.85")
-    implementation("org.bouncycastle:bcutil-jdk18on:1.85")
     implementation("org.jdom:jdom2:2.0.6.1")
     implementation("org.mozilla:rhino:1.7.14.1")
 }
