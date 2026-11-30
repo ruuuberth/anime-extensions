@@ -10,10 +10,10 @@ import androidx.preference.PreferenceScreen
 import androidx.preference.SwitchPreferenceCompat
 import eu.kanade.tachiyomi.animeextension.all.torrentioanime.dto.AioMeta
 import eu.kanade.tachiyomi.animeextension.all.torrentioanime.dto.AioMetaResponse
-import eu.kanade.tachiyomi.animeextension.all.torrentioanime.dto.AnilistVariables
 import eu.kanade.tachiyomi.animeextension.all.torrentioanime.dto.AnilistMeta
 import eu.kanade.tachiyomi.animeextension.all.torrentioanime.dto.AnilistMetaLatest
 import eu.kanade.tachiyomi.animeextension.all.torrentioanime.dto.AnilistRelationsDto
+import eu.kanade.tachiyomi.animeextension.all.torrentioanime.dto.AnilistVariables
 import eu.kanade.tachiyomi.animeextension.all.torrentioanime.dto.BackUpEpisodeResponse
 import eu.kanade.tachiyomi.animeextension.all.torrentioanime.dto.BackUpEpisodeVideo
 import eu.kanade.tachiyomi.animeextension.all.torrentioanime.dto.StreamDataTorrent
