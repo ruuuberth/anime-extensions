@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.animeextension.es.detodopeliculas
 
+import android.content.SharedPreferences
 import android.net.Uri
 import android.util.Base64
 import androidx.preference.ListPreference
@@ -17,6 +18,7 @@ import eu.kanade.tachiyomi.network.POST
 import eu.kanade.tachiyomi.network.awaitSuccess
 import keiyoushi.annotation.Source
 import keiyoushi.utils.bodyString
+import keiyoushi.utils.delegate
 import keiyoushi.utils.parallelCatchingFlatMapBlocking
 import keiyoushi.utils.useAsJsoup
 import okhttp3.FormBody
@@ -278,9 +280,9 @@ abstract class DeTodoPeliculas : DooPlay() {
 
 // ============================= Utilities ==============================
     override fun List<Video>.sortVideos(): List<Video> {
-        val quality = preferences.getString(prefQualityKey, prefQualityDefault)!!
-        val lang = preferences.getString(PREF_LANG_KEY, PREF_LANG_DEFAULT)!!
-        val server = preferences.getString(PREF_SERVER_KEY, PREF_SERVER_DEFAULT)!!
+        val quality = preferences.qualityPref
+        val lang = preferences.langPref
+        val server = preferences.serverPref
         return sortedWith(
             compareBy(
                 { it.videoTitle.contains(lang) },
@@ -292,6 +294,10 @@ abstract class DeTodoPeliculas : DooPlay() {
 
     override val prefQualityValues = arrayOf("480p", "720p", "1080p")
     override val prefQualityEntries = prefQualityValues
+
+    private val SharedPreferences.qualityPref by preferences.delegate(prefQualityKey, prefQualityDefault)
+    private val SharedPreferences.langPref by preferences.delegate(PREF_LANG_KEY, PREF_LANG_DEFAULT)
+    private val SharedPreferences.serverPref by preferences.delegate(PREF_SERVER_KEY, PREF_SERVER_DEFAULT)
 
     companion object {
         private const val PREF_LANG_KEY = "preferred_lang"
