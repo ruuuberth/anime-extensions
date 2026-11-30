@@ -116,7 +116,7 @@ abstract class Anichi :
         return SAnime.create().apply {
             setUrlWithoutDomain(newDocument.location())
             if (!animeId.isNullOrBlank()) url += "#$animeId"
-            title = getTitle(titleElement ?: newDocument.selectFirst("h1")!!)
+            title = (titleElement ?: newDocument.selectFirst("h1"))?.let(::getTitle).orEmpty()
             genre = newDocument.select(".series-genres .series-genre").joinToString { it.text() }
             author = newDocument.select(".series-fact:contains(Studios) .series-fact__value a").joinToString { it.text() }
             status = parseStatus(newDocument.select(".series-fact:contains(Status) .series-fact__value").text())

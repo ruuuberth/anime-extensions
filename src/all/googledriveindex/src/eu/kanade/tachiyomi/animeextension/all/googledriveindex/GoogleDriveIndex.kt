@@ -210,8 +210,8 @@ abstract class GoogleDriveIndex :
 
     private fun getDomains(): Array<Pair<String, String>> {
         if (preferences.domainList.isBlank()) return emptyArray()
-        return preferences.domainList.split(",").map {
-            val match = URL_REGEX.matchEntire(it)!!
+        return preferences.domainList.split(",").mapNotNull {
+            val match = URL_REGEX.matchEntire(it) ?: return@mapNotNull null
             val name = match.groups["name"]
                 ?.value?.substringAfter("[")?.substringBeforeLast("]")
             Pair(name ?: it.toHttpUrl().encodedPath, it.removeName())

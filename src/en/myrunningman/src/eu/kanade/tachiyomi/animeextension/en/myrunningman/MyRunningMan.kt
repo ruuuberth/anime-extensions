@@ -34,7 +34,7 @@ abstract class MyRunningMan : ParsedAnimeHttpLegacySource() {
     override fun popularAnimeSelector() = "table > tbody > tr"
 
     override fun popularAnimeFromElement(element: Element) = SAnime.create().apply {
-        element.selectFirst("p > strong > a")!!.run {
+        element.selectFirst("p > strong > a")?.run {
             title = text()
             setUrlWithoutDomain(attr("href"))
         }
@@ -113,14 +113,14 @@ abstract class MyRunningMan : ParsedAnimeHttpLegacySource() {
 
     // =========================== Anime Details ============================
     override fun animeDetailsParse(document: Document) = SAnime.create().apply {
-        title = document.selectFirst("div.container h1")!!.text()
+        title = document.selectFirst("div.container h1")?.text().orEmpty()
 
-        val row = document.selectFirst("div.row")!!
-        thumbnail_url = row.selectFirst("p > img")?.absUrl("src")
-        artist = row.select("li > a[href*=guest/]").eachText().joinToString().takeIf(String::isNotBlank)
-        genre = row.select("li > a[href*=tag/]").eachText().joinToString().takeIf(String::isNotBlank)
+        val row = document.selectFirst("div.row")
+        thumbnail_url = row?.selectFirst("p > img")?.absUrl("src")
+        artist = row?.select("li > a[href*=guest/]")?.eachText()?.joinToString()?.takeIf(String::isNotBlank)
+        genre = row?.select("li > a[href*=tag/]")?.eachText()?.joinToString()?.takeIf(String::isNotBlank)
 
-        description = row.select("p:has(i.fa)").eachText().joinToString("\n") {
+        description = row?.select("p:has(i.fa)")?.eachText()?.joinToString("\n") {
             when {
                 it.startsWith("Watches") || it.startsWith("Faves") -> it.substringBefore(" (")
                 else -> it
@@ -139,7 +139,7 @@ abstract class MyRunningMan : ParsedAnimeHttpLegacySource() {
         return listOf(
             SEpisode.create().apply {
                 setUrlWithoutDomain(doc.location())
-                name = doc.selectFirst("div.container h1")!!.text()
+                name = doc.selectFirst("div.container h1")?.text().orEmpty()
                 episode_number = doc.selectFirst("div#userepoptions")
                     ?.attr("data-ep")
                     ?.toFloatOrNull()

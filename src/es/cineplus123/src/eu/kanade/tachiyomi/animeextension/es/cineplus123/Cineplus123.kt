@@ -47,7 +47,7 @@ abstract class Cineplus123 : DooPlay() {
         val document = response.asJsoup()
         val players = document.select("ul#playeroptionsul li")
         return players.catchingFlatMapBlocking { player ->
-            val name = player.selectFirst("span.title")!!.text()
+            val name = player.selectFirst("span.title")?.text() ?: return@catchingFlatMapBlocking emptyList()
             val url = getPlayerUrl(player)
                 ?: return@catchingFlatMapBlocking emptyList()
             extractVideos(url, name)

@@ -28,6 +28,7 @@ import keiyoushi.utils.catchingFlatMapBlocking
 import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.parallelCatchingFlatMapBlocking
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import okhttp3.Response
 import org.jsoup.nodes.Document
@@ -51,9 +52,9 @@ abstract class Latanime :
     override fun popularAnimeFromElement(element: Element): SAnime {
         val anime = SAnime.create()
 
-        anime.setUrlWithoutDomain(element.selectFirst("a")!!.attr("href").toHttpUrl().encodedPath)
-        anime.title = element.selectFirst("div.seriedetails > h3")!!.text()
-        anime.thumbnail_url = element.selectFirst("img")!!.attr("src")
+        anime.setUrlWithoutDomain(element.selectFirst("a")?.attr("href")?.toHttpUrlOrNull()?.encodedPath.orEmpty())
+        anime.title = element.selectFirst("div.seriedetails > h3")?.text().orEmpty()
+        anime.thumbnail_url = element.selectFirst("img")?.attr("src").orEmpty()
 
         return anime
     }
@@ -254,7 +255,7 @@ abstract class Latanime :
         val anime = SAnime.create()
         anime.title = document.select("div.row > div > h2").text()
         anime.genre = document.select("div.row > div > a:has(div.btn)").eachText().joinToString(separator = ", ")
-        anime.description = document.selectFirst("div.row > div > p.my-2")!!.text()
+        anime.description = document.selectFirst("div.row > div > p.my-2")?.text().orEmpty()
         return anime
     }
 

@@ -50,15 +50,19 @@ abstract class AnimeTake :
     }
 
     private fun parseAnimesPage(document: Document): AnimesPage {
-        val animes = document.select(ANIME_LIST_SELECTOR).map(::animeFromElement)
+        val animes = document.select(ANIME_LIST_SELECTOR).mapNotNull(::animeFromElement)
         val hasNextPage = document.selectFirst(NEXT_PAGE_SELECTOR) != null
         return AnimesPage(animes, hasNextPage)
     }
 
-    private fun animeFromElement(element: Element): SAnime = SAnime.create().apply {
-        setUrlWithoutDomain(element.select("div.animeposter a").first()!!.attr("abs:href"))
-        thumbnail_url = element.select("div.animeposter img").attr("abs:data-src")
-        title = element.select("span.animename").text().ifEmpty { error("Anime title selector returned nothing") }
+    private fun animeFromElement(element: Element): SAnime? {
+        val anchor = element.selectFirst("div.animeposter a") ?: return null
+        val title = element.select("span.animename").text().takeIf { it.isNotEmpty() } ?: return null
+        return SAnime.create().apply {
+            setUrlWithoutDomain(anchor.attr("abs:href"))
+            thumbnail_url = element.select("div.animeposter img").attr("abs:data-src")
+            this.title = title
+        }
     }
 
     // =============================== Latest ===============================
@@ -125,7 +129,7 @@ abstract class AnimeTake :
         .reversed()
 
     private fun episodeFromElement(element: Element): SEpisode = SEpisode.create().apply {
-        setUrlWithoutDomain(element.select("a[href]").first()!!.attr("abs:href"))
+        setUrlWithoutDomain(element.selectFirst("a[href]")?.attr("abs:href").orEmpty())
         date_upload = DATE_FORMATTER.tryParse(element.select("span.badge.date").text())
         val epName = element.select("span.animename").text()
         val part = element.select("div.animetitle span").text()

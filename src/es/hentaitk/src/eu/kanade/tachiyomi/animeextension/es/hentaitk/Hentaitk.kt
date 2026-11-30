@@ -71,10 +71,11 @@ abstract class Hentaitk :
         val document = response.asJsoup()
         val elements = document.select(".video-section .item")
         val nextPage = document.select(".pagination .page-item .next").any()
-        val animeList = elements.map { element ->
+        val animeList = elements.mapNotNull { element ->
+            val title = element.selectFirst(".post-header .post-title a")?.text() ?: return@mapNotNull null
             SAnime.create().apply {
                 setUrlWithoutDomain(element.select(".post-header .post-title a").attr("abs:href"))
-                title = element.selectFirst(".post-header .post-title a")!!.text()
+                this.title = title
                 thumbnail_url = getImageLink(element.selectFirst(".item-img a img"))
             }
         }

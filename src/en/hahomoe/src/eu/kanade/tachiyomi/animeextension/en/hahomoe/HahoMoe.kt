@@ -77,7 +77,7 @@ abstract class HahoMoe :
         val document = response.asJsoup()
         setUrlWithoutDomain(response.request.url.toString())
         thumbnail_url = document.selectFirst("img.cover-image.img-thumbnail")?.absUrl("src")
-        title = document.selectFirst("li.breadcrumb-item.active")!!.text()
+        title = document.selectFirst("li.breadcrumb-item.active")?.text().orEmpty()
         genre = document.select("li.genre span.value, div.genre-tree ul > li > a").joinToString { it.text() }
         description = document.selectFirst("div.card-body")?.text()
         author = document.select("li.production span.value").joinToString { it.text() }
@@ -177,10 +177,11 @@ abstract class HahoMoe :
     // ============================= Utilities ==============================
     private fun parseAnimesPage(response: Response): AnimesPage {
         val document = response.asJsoup()
-        val animes = document.select("ul.anime-loop.loop > li > a").map { element ->
+        val animes = document.select("ul.anime-loop.loop > li > a").mapNotNull { element ->
+            val title = element.selectFirst("div.label > span, div span.thumb-title")?.text() ?: return@mapNotNull null
             SAnime.create().apply {
                 setUrlWithoutDomain(element.absUrl("href") + "?s=srt-d")
-                title = element.selectFirst("div.label > span, div span.thumb-title")!!.text()
+                this.title = title
                 thumbnail_url = element.selectFirst("img")?.absUrl("src")
             }
         }
