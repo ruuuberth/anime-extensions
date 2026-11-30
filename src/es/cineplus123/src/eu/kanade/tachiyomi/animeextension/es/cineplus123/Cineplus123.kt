@@ -147,7 +147,8 @@ abstract class Cineplus123 : DooPlay() {
                 val selected = newValue as String
                 val index = findIndexOfValue(selected)
                 val entry = entryValues[index] as String
-                preferences.edit().putString(key, entry).commit()
+                preferences.edit().putString(key, entry).apply()
+                true
             }
         }
         ListPreference(screen.context).apply {
@@ -162,7 +163,8 @@ abstract class Cineplus123 : DooPlay() {
                 val selected = newValue as String
                 val index = findIndexOfValue(selected)
                 val entry = entryValues[index] as String
-                preferences.edit().putString(key, entry).commit()
+                preferences.edit().putString(key, entry).apply()
+                true
             }
         }.also(screen::addPreference)
         screen.addPreference(langPref)
