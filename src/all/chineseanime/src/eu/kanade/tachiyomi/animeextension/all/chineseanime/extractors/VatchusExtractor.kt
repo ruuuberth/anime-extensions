@@ -28,12 +28,13 @@ class VatchusExtractor(private val client: OkHttpClient, private val headers: He
             .map { String(Base64.decode(it, Base64.DEFAULT)) }
             .mapNotNull { it.filter(Char::isDigit).toIntOrNull() }
 
-        val offset = numberList.first() - 60
+        val offset = numberList.firstOrNull()?.minus(60) ?: return emptyList()
         val decodedData = numberList.joinToString("") {
             Char(it - offset).toString()
         }.trim()
 
-        val playlistUrl = decodedData.substringAfter("file:'").substringBefore("'")
+        val playlistUrl = decodedData.substringAfter("file:'", "").substringBefore("'").takeIf(String::isNotBlank)
+            ?: return emptyList()
         val subs = decodedData.substringAfter("tracks:[").substringBefore("]")
             .split("{")
             .drop(1)
