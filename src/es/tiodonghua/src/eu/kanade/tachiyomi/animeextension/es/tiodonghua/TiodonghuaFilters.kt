@@ -35,7 +35,17 @@ internal object TiodonghuaFilters {
             GenresFilter(),
         )
 
-    fun getSearchParameters(query: String, filters: AnimeFilterList): CatalogQuery = CatalogQuery(text = query.trim())
+    fun getSearchParameters(query: String, filters: AnimeFilterList): CatalogQuery {
+        val status = filters.filterIsInstance<StatusFilter>().firstOrNull()?.value().orEmpty()
+        val year = filters.filterIsInstance<YearFilter>().firstOrNull()?.value().orEmpty()
+        val sort = filters.filterIsInstance<SortFilter>().firstOrNull()?.value() ?: "latest"
+        val genres = filters.filterIsInstance<GenresFilter>().firstOrNull()
+            ?.state
+            ?.filter { it.state }
+            ?.map { it.slug }
+            .orEmpty()
+        return CatalogQuery(query.trim(), status, year, sort, genres)
+    }
 
     private val STATUS = arrayOf(
         "Todos" to "",

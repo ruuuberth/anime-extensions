@@ -52,12 +52,15 @@ abstract class Tiodonghua :
 
     override fun searchAnimeRequest(page: Int, query: String, filters: AnimeFilterList): Request {
         val url = "$baseUrl/explorar".toHttpUrl().newBuilder()
-            .addQueryParameter("q", query.trim())
-            .build()
-        return GET(url.toString(), headers)
+        TiodonghuaFilters.getSearchParameters(query, filters).parameters().forEach { (name, value) ->
+            url.addQueryParameter(name, value)
+        }
+        return GET(url.build().toString(), headers)
     }
 
     override fun searchAnimeParse(response: Response): AnimesPage = animeListParse(response)
+
+    override fun getFilterList(): AnimeFilterList = TiodonghuaFilters.FILTER_LIST
 
     private fun animeListParse(response: Response): AnimesPage {
         val document = response.useAsJsoup()
