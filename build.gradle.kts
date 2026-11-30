@@ -1,6 +1,16 @@
 buildscript {
     dependencies {
         classpath(libs.kotlin.gradle)
+        classpath(platform(libs.netty.bom))
+        libs.bundles.build.pins.get().forEach { classpath(it) }
+    }
+}
+
+subprojects {
+    configurations.configureEach {
+        resolutionStrategy {
+            libs.bundles.build.pins.get().forEach { dependency -> force("${dependency.module}:${dependency.version}") }
+        }
     }
 }
 
