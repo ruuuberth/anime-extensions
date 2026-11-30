@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.animeextension.all.stremio.addon
 
+import eu.kanade.tachiyomi.animeextension.all.stremio.AddonCollectionGetBody
 import eu.kanade.tachiyomi.animeextension.all.stremio.ResultDto
 import eu.kanade.tachiyomi.animeextension.all.stremio.Stremio
 import eu.kanade.tachiyomi.animeextension.all.stremio.addon.dto.AddonDto
@@ -12,8 +13,6 @@ import keiyoushi.utils.parallelMapNotNull
 import keiyoushi.utils.parseAs
 import keiyoushi.utils.post
 import keiyoushi.utils.toJsonRequestBody
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 class AddonManager(
     addonDelegate: PreferenceDelegate<String>,
@@ -73,11 +72,11 @@ class AddonManager(
 
     context(source: Source)
     private suspend fun getFromUser(authKey: String): List<AddonDto> = with(source) {
-        val body = buildJsonObject {
-            put("authKey", authKey)
-            put("type", "AddonCollectionGet")
-            put("update", true)
-        }.toJsonRequestBody()
+        val body = AddonCollectionGetBody(
+            authKey = authKey,
+            type = "AddonCollectionGet",
+            update = true,
+        ).toJsonRequestBody()
 
         client.post("${Stremio.API_URL}/api/addonCollectionGet", body = body)
             .parseAs<ResultDto<AddonResultDto>>().result.addons

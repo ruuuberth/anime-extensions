@@ -32,7 +32,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import okhttp3.Response
@@ -77,14 +76,14 @@ abstract class AniZone :
             resetAnimeListState(slug = "/anime")
             client.newCall(GET("$baseUrl/anime?sort=title-asc", headers)).awaitSuccess()
         } else {
-            newLivewireCall(ANIME_SNAPSHOT_KEY, buildJsonObject { }, buildLoadPageCalls(nextCursor), currentSlug)
+            newLivewireCall(ANIME_SNAPSHOT_KEY, JsonObject(emptyMap()), buildLoadPageCalls(nextCursor), currentSlug)
         }
         return parseAnimesPage(response)
     }
     private fun parseAnimesPage(response: Response): AnimesPage {
         val res = response.retryOn419 { req ->
             if (req.url.encodedPath.contains(livewireUpdateUrl)) {
-                newLivewireCall(ANIME_SNAPSHOT_KEY, buildJsonObject { }, buildLoadPageCalls(nextCursor), currentSlug)
+                newLivewireCall(ANIME_SNAPSHOT_KEY, JsonObject(emptyMap()), buildLoadPageCalls(nextCursor), currentSlug)
             } else {
                 client.newCall(req).execute()
             }
@@ -209,7 +208,7 @@ abstract class AniZone :
             resetAnimeListState(slug = "/")
             GET("$baseUrl/", headers)
         } else {
-            createLivewireReq(ANIME_SNAPSHOT_KEY, buildJsonObject { }, buildLoadPageCalls(nextCursor), currentSlug)
+            createLivewireReq(ANIME_SNAPSHOT_KEY, JsonObject(emptyMap()), buildLoadPageCalls(nextCursor), currentSlug)
         }
 
         return parseAnimesPage(fetchAnimesResponse(request))
@@ -217,7 +216,7 @@ abstract class AniZone :
 
     private fun fetchAnimesResponse(request: Request): Response = client.newCall(request).execute().retryOn419 { req ->
         if (req.url.encodedPath.contains(livewireUpdateUrl)) {
-            newLivewireCall(ANIME_SNAPSHOT_KEY, buildJsonObject { }, buildLoadPageCalls(nextCursor), currentSlug)
+            newLivewireCall(ANIME_SNAPSHOT_KEY, JsonObject(emptyMap()), buildLoadPageCalls(nextCursor), currentSlug)
         } else {
             client.newCall(req).execute()
         }
@@ -237,7 +236,7 @@ abstract class AniZone :
             resetAnimeListState(slug = url.encodedPath + "?" + url.encodedQuery)
             GET(url, headers)
         } else {
-            createLivewireReq(ANIME_SNAPSHOT_KEY, buildJsonObject { }, buildLoadPageCalls(nextCursor), currentSlug)
+            createLivewireReq(ANIME_SNAPSHOT_KEY, JsonObject(emptyMap()), buildLoadPageCalls(nextCursor), currentSlug)
         }
 
         return parseAnimesPage(fetchAnimesResponse(request))
@@ -345,7 +344,7 @@ abstract class AniZone :
             ?: NEXT_CURSOR_REGEX.find(xData)?.groupValues?.get(1)
             ?: ""
 
-        val updates = buildJsonObject { }
+        val updates = JsonObject(emptyMap())
 
         var iterations = 0
         while (hasMore && cursor.isNotBlank()) {
@@ -536,7 +535,7 @@ abstract class AniZone :
                 LivewireCall(method = "setVideo", params = listOf(JsonPrimitive(videoId.toIntOrNull() ?: 0))),
             )
 
-            val resp = newLivewireCall(VIDEO_SNAPSHOT_KEY, buildJsonObject { }, calls, res.request.url.encodedPath)
+            val resp = newLivewireCall(VIDEO_SNAPSHOT_KEY, JsonObject(emptyMap()), calls, res.request.url.encodedPath)
             resp.parseAs<LivewireDto>().getHtml(VIDEO_SNAPSHOT_KEY)
         }
 

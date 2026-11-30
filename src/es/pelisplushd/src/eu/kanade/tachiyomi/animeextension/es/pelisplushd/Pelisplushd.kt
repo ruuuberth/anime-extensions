@@ -20,9 +20,6 @@ import keiyoushi.utils.toJsonRequestBody
 import keiyoushi.utils.useAsJsoup
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.add
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.putJsonArray
 import okhttp3.Request
 import okhttp3.Response
 import org.jsoup.nodes.Document
@@ -85,12 +82,7 @@ abstract class Pelisplushd : PelisPlus() {
                         val sortEmbeds = data.sortedEmbeds
                         val links = sortEmbeds.mapNotNull { it?.link }
 
-                        val postBody = buildJsonObject {
-                            putJsonArray("links") {
-                                links.forEach { add(it) }
-                            }
-                        }
-                        val payload = postBody.toJsonRequestBody()
+                        val payload = DecryptBody(links).toJsonRequestBody()
 
                         val decryptedLinks = client.newCall(POST("https://embed69.org/api/decrypt", body = payload))
                             .awaitSuccess()
@@ -178,6 +170,11 @@ abstract class Pelisplushd : PelisPlus() {
     private class Tags(name: String) : AnimeFilter.Text(name)
 
     infix fun <A, B> Pair<A, B>.to(c: String): Triple<A, B, String> = Triple(this.first, this.second, c)
+
+    @Serializable
+    data class DecryptBody(
+        val links: List<String>,
+    )
 
     @Serializable
     data class DataLinkDto(

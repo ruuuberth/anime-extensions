@@ -36,9 +36,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.apache.commons.text.StringSubstitutor
@@ -302,12 +299,12 @@ abstract class Stremio : Source() {
             filterAttempts++
 
             try {
-                val body = buildJsonObject {
-                    put("all", true)
-                    put("authKey", preferences.authKey)
-                    put("collection", "libraryItem")
-                    putJsonArray("ids") {}
-                }.toJsonRequestBody()
+                val body = DatastoreGetBody(
+                    all = true,
+                    authKey = preferences.authKey,
+                    collection = "libraryItem",
+                    ids = emptyList(),
+                ).toJsonRequestBody()
 
                 libraryItems = client.post(
                     "$API_URL/api/datastoreGet",
@@ -866,12 +863,12 @@ abstract class Stremio : Source() {
             loginJob?.cancel()
             loginJob = scope.launch {
                 try {
-                    val body = buildJsonObject {
-                        put("email", preferences.email)
-                        put("facebook", false)
-                        put("password", preferences.password)
-                        put("type", "Login")
-                    }.toJsonRequestBody()
+                    val body = LoginBody(
+                        email = preferences.email,
+                        facebook = false,
+                        password = preferences.password,
+                        type = "Login",
+                    ).toJsonRequestBody()
 
                     val loginDto = client.post("$API_URL/api/login", body = body).parseAs<ResultDto<LoginDto>>()
                     val authKey = loginDto.result.authKey

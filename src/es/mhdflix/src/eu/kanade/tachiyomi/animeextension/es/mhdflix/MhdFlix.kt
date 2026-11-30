@@ -28,12 +28,11 @@ import keiyoushi.utils.toJsonRequestBody
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
-import kotlinx.serialization.json.put
 import okhttp3.Headers
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.Response
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -186,26 +185,12 @@ abstract class MhdFlix :
                 .build()
         }
 
+        val type = params.type?.takeIf { it.isNotBlank() }
         val body = when {
-            query.isNotBlank() -> buildJsonObject {
-                put("query", query)
-                put("page", page)
-                params.type?.takeIf { it.isNotBlank() }?.let { put("type", it) }
-            }
-            params.genre != null -> buildJsonObject {
-                put("genre", params.genre)
-                put("page", page)
-                params.type?.takeIf { it.isNotBlank() }?.let { put("type", it) }
-            }
-            params.year != null -> buildJsonObject {
-                put("year", params.year)
-                put("page", page)
-                params.type?.takeIf { it.isNotBlank() }?.let { put("type", it) }
-            }
-            else -> buildJsonObject {
-                put("query", "")
-                put("page", page)
-            }
+            query.isNotBlank() -> SearchRequestBody(query = query, page = page, type = type)
+            params.genre != null -> SearchRequestBody(page = page, genre = params.genre, type = type)
+            params.year != null -> SearchRequestBody(page = page, year = params.year, type = type)
+            else -> SearchRequestBody(query = "", page = page)
         }
         val endpoint = when {
             query.isNotBlank() -> "$apiUrl/api/search/query"
@@ -214,7 +199,7 @@ abstract class MhdFlix :
             else -> "$apiUrl/api/search/query"
         }
 
-        return apiPost(endpoint, page, body)
+        return apiPost(endpoint, page, body.toJsonRequestBody(searchBodyJson))
     }
 
     override fun searchAnimeParse(response: Response): AnimesPage {
@@ -589,6 +574,11 @@ abstract class MhdFlix :
         return type to id
     }
 
+    private val searchBodyJson = Json {
+        encodeDefaults = false
+        explicitNulls = false
+    }
+
     private fun apiGet(url: String, page: Int? = null): Request = Request.Builder()
         .url(url)
         .headers(headers)
@@ -596,8 +586,7 @@ abstract class MhdFlix :
         .apply { page?.let { tag(Int::class.javaObjectType, it) } }
         .build()
 
-    private fun apiPost(url: String, page: Int, obj: JsonObject): Request {
-        val body = obj.toJsonRequestBody()
+    private fun apiPost(url: String, page: Int, body: RequestBody): Request {
         return Request.Builder()
             .url(url)
             .headers(headers)
