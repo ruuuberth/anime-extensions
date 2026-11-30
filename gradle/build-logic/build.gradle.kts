@@ -37,16 +37,16 @@ dependencies {
     compileOnly(files(libs::class.java.superclass.protectionDomain.codeSource.location))
     compileOnly(files(kei::class.java.superclass.protectionDomain.codeSource.location))
 
-    runtimeOnly(platform("io.netty:netty-bom:4.1.137.Final"))
-    runtimeOnly("com.google.guava:guava:33.7.2-jre")
-    runtimeOnly("org.apache.commons:commons-lang3:3.20.0")
-    runtimeOnly("org.apache.httpcomponents:httpclient:4.5.14")
-    runtimeOnly("org.bitbucket.b_c:jose4j:0.9.6")
-    runtimeOnly("org.bouncycastle:bcprov-jdk18on:1.85")
-    runtimeOnly("org.bouncycastle:bcpkix-jdk18on:1.85")
-    runtimeOnly("org.bouncycastle:bcutil-jdk18on:1.85")
-    runtimeOnly("org.jdom:jdom2:2.0.6.1")
-    runtimeOnly("org.mozilla:rhino:1.7.14.1")
+    implementation(platform("io.netty:netty-bom:4.1.137.Final"))
+    implementation("com.google.guava:guava:33.7.2-jre")
+    implementation("org.apache.commons:commons-lang3:3.20.0")
+    implementation("org.apache.httpcomponents:httpclient:4.5.14")
+    implementation("org.bitbucket.b_c:jose4j:0.9.6")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.85")
+    implementation("org.bouncycastle:bcpkix-jdk18on:1.85")
+    implementation("org.bouncycastle:bcutil-jdk18on:1.85")
+    implementation("org.jdom:jdom2:2.0.6.1")
+    implementation("org.mozilla:rhino:1.7.14.1")
 }
 
 samWithReceiver {
