@@ -211,11 +211,9 @@ abstract class SamatoDenVideos : AnimeHttpLegacySource() {
         return mediaThumb?.substringBefore("=s72")
     }
 
-    private fun extractCategories(entry: BloggerEntry): List<String> =
-        entry.category.mapNotNull { it.term?.takeIf(String::isNotBlank) }
+    private fun extractCategories(entry: BloggerEntry): List<String> = entry.category.mapNotNull { it.term?.takeIf(String::isNotBlank) }
 
-    private fun linkHref(entry: BloggerEntry, rel: String): String? =
-        entry.link.firstOrNull { it.rel == rel }?.href
+    private fun linkHref(entry: BloggerEntry, rel: String): String? = entry.link.firstOrNull { it.rel == rel }?.href
 
     private fun normalizePostFeedUrl(url: String): String = if (url.contains("alt=json")) url else "$url${if (url.contains("?")) "&" else "?"}alt=json"
 
