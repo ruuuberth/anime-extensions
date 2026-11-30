@@ -31,7 +31,7 @@ fun getAuthHeader(deviceInfo: Jellyfin.DeviceInfo, token: String? = null): Strin
             separator = ", ",
             prefix = "MediaBrowser ",
             transform = { (key, value) ->
-                val value = value!!
+                val value = value.orEmpty()
                     .trim()
                     .replace(NEWLINE_REGEX, " ")
                     .let { URLEncoder.encode(it, StandardCharsets.UTF_8.name()) }

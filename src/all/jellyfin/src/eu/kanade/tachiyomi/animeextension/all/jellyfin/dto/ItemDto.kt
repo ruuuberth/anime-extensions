@@ -225,7 +225,7 @@ class ItemDto(
     }
 
     private fun parseDateTime(date: String) = try {
-        FORMATTER_DATE_TIME.parse(date.removeSuffix("Z"))!!.time
+        FORMATTER_DATE_TIME.parse(date.removeSuffix("Z"))?.time ?: 0L
     } catch (_: ParseException) {
         0L
     }
