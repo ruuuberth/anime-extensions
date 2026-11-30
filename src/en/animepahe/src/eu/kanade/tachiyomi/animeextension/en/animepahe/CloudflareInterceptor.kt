@@ -7,7 +7,7 @@ import okhttp3.Response
 
 class CloudflareInterceptor(
     private val client: OkHttpClient,
-    private val cfBypassUserAgentProvider: () -> String = { AnimePahe.UA },
+    private val cfBypassUserAgentProvider: () -> String,
 ) : Interceptor {
 
     // Shared lock to serialize WebView bypass attempts across concurrent requests
@@ -32,7 +32,7 @@ class CloudflareInterceptor(
             val bypassResult = synchronized(bypassLock) {
                 CloudflareBypass().getCookies(
                     pageUrl = originalRequest.url.toString(),
-                    customUserAgent = customUA,
+                    userAgentToUse = customUA,
                 )
             }
 

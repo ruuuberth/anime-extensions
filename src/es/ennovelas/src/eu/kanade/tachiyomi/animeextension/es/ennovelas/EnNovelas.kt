@@ -69,7 +69,6 @@ abstract class EnNovelas :
                         .add("sec-fetch-dest", "empty")
                         .add("sec-fetch-mode", "cors")
                         .add("sec-fetch-site", "same-origin")
-                        .add("user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36")
                         .add("x-requested-with", "XMLHttpRequest")
                         .build()
                     val season = getNumberFromEpsString(it.text())

@@ -7,7 +7,6 @@ import android.os.Looper
 import android.webkit.CookieManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import eu.kanade.tachiyomi.animeextension.en.animepahe.AnimePahe.Companion.UA
 import keiyoushi.utils.applicationContext
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -22,7 +21,7 @@ class CloudflareBypass {
 
     @SuppressLint("SetJavaScriptEnabled")
     @Synchronized
-    fun getCookies(pageUrl: String, customUserAgent: String? = null): CloudFlareBypassResult? {
+    fun getCookies(pageUrl: String, userAgentToUse: String): CloudFlareBypassResult? {
         // Only clear cookies for the target domain instead of hardcoding unrelated domains.
         clearCookiesForUrl(pageUrl)
 
@@ -30,8 +29,6 @@ class CloudflareBypass {
         var result: CloudFlareBypassResult? = null
         var webView: WebView? = null
         val cancelled = AtomicBoolean(false)
-
-        val userAgentToUse = customUserAgent ?: UA
 
         // We MUST jump to the Main Thread because WebView is UI-bound
         Handler(Looper.getMainLooper()).post {

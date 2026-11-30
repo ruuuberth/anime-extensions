@@ -46,7 +46,7 @@ abstract class AnimeOnsen :
 
     override val client by lazy {
         network.client.newBuilder()
-            .addInterceptor(AOAPIInterceptor(network.client, apiUrl, baseUrl))
+            .addInterceptor(AOAPIInterceptor(network.client, apiUrl, baseUrl, network.defaultUserAgentProvider()))
             .addInterceptor(SearchInterceptor(network.client, baseUrl, searchUrl))
             .build()
     }
@@ -54,7 +54,7 @@ abstract class AnimeOnsen :
     private val preferences by getPreferencesLazy()
 
     override fun headersBuilder() = Headers.Builder()
-        .add("User-Agent", AO_USER_AGENT)
+        .add("User-Agent", network.defaultUserAgentProvider())
         .add("Accept", "application/json, text/plain, */*")
         .add("Accept-Language", "en-US,en;q=0.9")
         .add("Referer", "$baseUrl/")
@@ -267,8 +267,6 @@ abstract class AnimeOnsen :
     }
 
     companion object {
-        const val AO_USER_AGENT = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.3"
-
         // Title and episode name preferences
         private const val PREF_TITLE_KEY = "preferred_title"
         private const val PREF_TITLE_TITLE = "Preferred Title Language"

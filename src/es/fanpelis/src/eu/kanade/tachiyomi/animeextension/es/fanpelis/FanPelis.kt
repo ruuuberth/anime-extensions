@@ -258,10 +258,6 @@ abstract class FanPelis :
                         .add("sec-fetch-dest", "empty")
                         .add("sec-fetch-mode", "cors")
                         .add("sec-fetch-site", "cross-site")
-                        .add(
-                            "user-agent",
-                            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/),108.0.0.0 Safari/537.36",
-                        )
                         .add("Accept-Encoding", "gzip, deflate, br")
                         .add("accept", "*/*")
                         .add(
