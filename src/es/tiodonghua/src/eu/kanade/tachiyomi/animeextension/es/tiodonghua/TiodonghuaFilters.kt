@@ -7,12 +7,12 @@ internal object TiodonghuaFilters {
 
     open class QueryPartFilter(
         displayName: String,
-        private val values: Array<Pair<String, String>>,
+        private val options: Array<Pair<String, String>>,
     ) : AnimeFilter.Select<String>(
         displayName,
-        values.map { it.first }.toTypedArray(),
+        options.map { it.first }.toTypedArray(),
     ) {
-        fun value(): String = values[state].second
+        fun value(): String = options[state].second
     }
 
     class StatusFilter : QueryPartFilter("Estado", STATUS)
