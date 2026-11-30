@@ -117,9 +117,7 @@ abstract class Azanimex : ParsedAnimeHttpLegacySource() {
         }
     }
 
-    private fun parseEpisodeNumber(filename: String): Float {
-        return EPISODE_NUMBER_REGEX.find(filename)?.groupValues?.get(1)?.toFloatOrNull() ?: 0f
-    }
+    private fun parseEpisodeNumber(filename: String): Float = EPISODE_NUMBER_REGEX.find(filename)?.groupValues?.get(1)?.toFloatOrNull() ?: 0f
 
     private fun updateDomainInUrl(url: String): String = when {
         url.contains("series-am") -> url.replace("series-am", "series-am2")
