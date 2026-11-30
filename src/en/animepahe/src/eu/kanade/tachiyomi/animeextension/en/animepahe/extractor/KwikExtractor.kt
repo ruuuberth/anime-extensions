@@ -47,7 +47,7 @@ private data class HlsStream(val url: String, val referer: String)
 class KwikExtractor(
     private val client: OkHttpClient,
     private val headers: Headers,
-    private val cfBypassUserAgent: String? = null, // Added custom User-Agent parameter
+    private val cfBypassUserAgent: String,
 ) {
     private val kwikParamsRegex by lazy { Regex("""\("(\w+)",\d+,"(\w+)",(\d+),(\d+),\d+\)""") }
     private val kwikDUrl by lazy { Regex("action=\"([^\"]+)\"") }

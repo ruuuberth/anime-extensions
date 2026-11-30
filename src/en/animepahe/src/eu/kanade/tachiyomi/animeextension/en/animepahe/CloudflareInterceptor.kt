@@ -32,7 +32,7 @@ class CloudflareInterceptor(
             val bypassResult = synchronized(bypassLock) {
                 CloudflareBypass().getCookies(
                     pageUrl = originalRequest.url.toString(),
-                    customUserAgent = customUA,
+                    userAgentToUse = customUA,
                 )
             }
 
