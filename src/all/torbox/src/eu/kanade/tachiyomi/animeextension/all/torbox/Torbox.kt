@@ -190,7 +190,10 @@ abstract class Torbox :
         SortType.entries.map { it.displayName }.toTypedArray(),
         Selection(SortType.entries.indexOfFirst { it == sortType }, ascending),
     ) {
-        fun getSelection(): Pair<SortType, Boolean> = SortType.entries[state!!.index] to state!!.ascending
+        fun getSelection(): Pair<SortType, Boolean> {
+            val selection = state ?: return SortType.Default to true
+            return SortType.entries.getOrElse(selection.index) { SortType.Default } to selection.ascending
+        }
     }
 
     enum class SortType(val displayName: String) {
