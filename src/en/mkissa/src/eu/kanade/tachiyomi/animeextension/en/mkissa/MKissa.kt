@@ -28,6 +28,7 @@ import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.graphQLBody
 import keiyoushi.utils.parseAs
 import keiyoushi.utils.toJsonString
+import keiyoushi.utils.tryParse
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -35,6 +36,9 @@ import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.Response
 import org.jsoup.Jsoup
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 import kotlin.time.Duration.Companion.seconds
 
 @Source
@@ -222,17 +226,41 @@ abstract class MKissa :
             show.availableEpisodesDetail.sub
         } else {
             show.availableEpisodesDetail.dub
-        }
+        }.orEmpty()
 
-        return episodes.orEmpty().map { ep ->
-            val numName = ep.toIntOrNull() ?: (ep.toFloatOrNull() ?: "1")
+        val uploadDates = fetchUploadDates(show.id, episodes, subPref == "sub")
+
+        return episodes.map { ep ->
+            val episodeNumber = ep.toFloatOrNull()
+            val numName = ep.toIntOrNull() ?: (episodeNumber?.toString() ?: "1")
+            val uploadDate = episodeNumber?.let { uploadDates[it] }
 
             SEpisode.create().apply {
-                episode_number = ep.toFloatOrNull() ?: 0F
+                episode_number = episodeNumber ?: 0F
+                date_upload = uploadDate?.let { EPISODE_DATE_FORMAT.tryParse(it) } ?: 0L
                 name = "Episode $numName ($subPref)"
                 url = EpisodeVariables(EpisodeVariables.Variables(show.id, subPref, ep)).toJsonString()
             }
         }
+    }
+
+    // `availableEpisodesDetail` only carries episode numbers, so dates come from `episodeInfos`.
+    // Range by the episode numbers returned above to keep this to one bulk request per list.
+    private suspend fun fetchUploadDates(showId: String, episodes: List<String>, isSub: Boolean): Map<Float, String> {
+        val episodeNumbers = episodes.mapNotNull { it.toFloatOrNull() }
+        if (episodeNumbers.isEmpty()) return emptyMap()
+
+        val variables = EpisodeDatesVariables(
+            id = showId,
+            episodeNumStart = episodeNumbers.min(),
+            episodeNumEnd = episodeNumbers.max(),
+        )
+        val dates = graphQL(EPISODE_DATES_QUERY, variables).parseResult<EpisodeDatesResult>().data
+
+        return dates.mapNotNull { date ->
+            val uploadDate = if (isSub) date.uploadDates.sub else date.uploadDates.dub
+            uploadDate?.let { date.episodeIdNum to it }
+        }.toMap()
     }
 
     override fun getEpisodeUrl(episode: SEpisode): String {
@@ -462,6 +490,9 @@ abstract class MKissa :
 
     companion object {
         private const val PAGE_SIZE = 26
+        private val EPISODE_DATE_FORMAT = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
         private const val GRAPHQL_ORIGIN = "https://youtu-chan.com"
         private const val URL_SEPARATOR = "<&sep>"
 
