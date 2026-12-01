@@ -98,6 +98,23 @@ class SeriesResult(
 }
 
 @Serializable
+class EpisodeDatesResult(
+    val data: List<EpisodeDate>,
+) {
+    @Serializable
+    class EpisodeDate(
+        val episodeIdNum: Float,
+        val uploadDates: UploadDates,
+    ) {
+        @Serializable
+        class UploadDates(
+            val sub: String? = null,
+            val dub: String? = null,
+        )
+    }
+}
+
+@Serializable
 class SourceUrl(
     val sourceUrl: String,
     val type: String,
@@ -164,6 +181,13 @@ class SearchInput(
 @Serializable
 class ShowIdVariables(
     @SerialName("_id") private val id: String,
+)
+
+@Serializable
+class EpisodeDatesVariables(
+    @SerialName("_id") private val id: String,
+    private val episodeNumStart: Float,
+    private val episodeNumEnd: Float,
 )
 
 // ============================== Hosters ===============================
