@@ -32,3 +32,12 @@ Each extension is an independent published artifact with its own version code, s
 looks repo-wide is usually a change to one module. Before editing a second module, confirm it is
 actually in scope — a stray edit there means an unwanted version bump and an unrelated APK rebuild
 in CI.
+
+## Commands (all require the Android SDK — unavailable locally; CI verifies)
+
+- Compile one module: `./gradlew :src:<lang>:<source>:compileDebugKotlin`
+- Debug APK: `./gradlew :src:<lang>:<source>:assembleDebug`
+- Format: `./gradlew :<module>:spotlessApply`
+- Unit tests: `./gradlew --continue :core:testDebugUnitTest :lib:unpacker:testDebugUnitTest :lib:megaextractor:testDebugUnitTest`
+- New extension: `python ext-bootstrap.py -n "My Source" -l en -u https://mysource.com`
+- Load a subset: comment out `loadAllIndividualExtensions()` in `settings.gradle.kts` (never commit)
