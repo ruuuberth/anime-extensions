@@ -97,3 +97,24 @@ val EPISODES_QUERY = buildQuery {
         }
     """
 }
+
+// The episode list only exposes numbers. This root query returns upload dates in bulk, so the
+// episode list can set date_upload without issuing one request per episode.
+val EPISODE_DATES_QUERY = buildQuery {
+    """
+        query (
+            %_id: String!
+            %episodeNumStart: Float!
+            %episodeNumEnd: Float!
+        ) {
+            episodeInfos(
+                showId: %_id
+                episodeNumStart: %episodeNumStart
+                episodeNumEnd: %episodeNumEnd
+            ) {
+                episodeIdNum
+                uploadDates
+            }
+        }
+    """
+}
