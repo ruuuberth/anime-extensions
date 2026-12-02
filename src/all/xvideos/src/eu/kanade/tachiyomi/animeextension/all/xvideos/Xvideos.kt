@@ -13,10 +13,28 @@ import eu.kanade.tachiyomi.util.asJsoup
 import keiyoushi.annotation.Source
 import keiyoushi.utils.ParsedAnimeHttpLegacySource
 import keiyoushi.utils.getPreferencesLazy
+import keiyoushi.utils.parseAs
+import keiyoushi.utils.tryParse
+import kotlinx.serialization.Serializable
 import okhttp3.Request
 import okhttp3.Response
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
+import java.text.SimpleDateFormat
+import java.util.Locale
+
+private val DATE_FORMAT = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.ROOT)
+private val DATE_FORMAT_MILLIS = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.ROOT)
+
+// SimpleDateFormat has no optional pattern parts, so fractional seconds need a second format.
+private fun parseIsoDate(value: String?): Long = DATE_FORMAT.tryParse(value)
+    .takeIf { it != 0L }
+    ?: DATE_FORMAT_MILLIS.tryParse(value)
+
+@Serializable
+private class VideoLdJson(
+    val uploadDate: String? = null,
+)
 
 @Source
 abstract class Xvideos :
@@ -44,14 +62,18 @@ abstract class Xvideos :
     override fun popularAnimeNextPageSelector(): String = "a.no-page.next-page"
 
     override fun episodeListParse(response: Response): List<SEpisode> {
-        val episodes = mutableListOf<SEpisode>()
+        val document = response.asJsoup()
+        val uploadDate = document.selectFirst("script[type=application/ld+json]")
+            ?.data()
+            ?.let { runCatching { it.parseAs<VideoLdJson>().uploadDate }.getOrNull() }
+
         val episode = SEpisode.create().apply {
             name = "Video"
             setUrlWithoutDomain(response.request.url.toString())
+            date_upload = parseIsoDate(uploadDate)
         }
-        episodes.add(episode)
 
-        return episodes
+        return listOf(episode)
     }
 
     override fun episodeListSelector() = throw Exception("not used")

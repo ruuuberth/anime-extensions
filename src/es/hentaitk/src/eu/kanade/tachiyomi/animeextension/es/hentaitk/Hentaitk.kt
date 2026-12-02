@@ -23,9 +23,33 @@ import keiyoushi.annotation.Source
 import keiyoushi.utils.AnimeHttpLegacySource
 import keiyoushi.utils.catchingFlatMapBlocking
 import keiyoushi.utils.getPreferencesLazy
+import keiyoushi.utils.parseAs
+import keiyoushi.utils.tryParse
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import okhttp3.Request
 import okhttp3.Response
 import org.jsoup.nodes.Element
+import java.text.SimpleDateFormat
+import java.util.Locale
+
+private val DATE_FORMAT = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.ROOT)
+private val DATE_FORMAT_MILLIS = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.ROOT)
+
+// SimpleDateFormat has no optional pattern parts, so fractional seconds need a second format.
+private fun parseIsoDate(value: String?): Long = DATE_FORMAT.tryParse(value)
+    .takeIf { it != 0L }
+    ?: DATE_FORMAT_MILLIS.tryParse(value)
+
+@Serializable
+private class HentaiTkLdJson(
+    @SerialName("@graph") val graph: List<GraphNode> = emptyList(),
+) {
+    @Serializable
+    class GraphNode(
+        val datePublished: String? = null,
+    )
+}
 
 @Source
 abstract class Hentaitk :
@@ -103,11 +127,18 @@ abstract class Hentaitk :
 
     override fun episodeListParse(response: Response): List<SEpisode> {
         val document = response.asJsoup()
+        val publishDate = document.selectFirst("script[type=application/ld+json]")
+            ?.data()
+            ?.let { runCatching { it.parseAs<HentaiTkLdJson>() }.getOrNull() }
+            ?.graph
+            ?.firstNotNullOfOrNull { it.datePublished }
+
         return listOf(
             SEpisode.create().apply {
                 episode_number = 1F
                 name = "Episode"
                 setUrlWithoutDomain(document.location())
+                date_upload = parseIsoDate(publishDate)
             },
         )
     }
