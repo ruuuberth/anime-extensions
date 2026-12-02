@@ -23,6 +23,36 @@ import okhttp3.Request
 import okhttp3.Response
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
+import java.util.Calendar
+import java.util.Locale
+
+private val RELATIVE_DATE_REGEX = Regex(
+    """^Hace\s+(\d+)\s+(segundo|minuto|hora|dia|día|semana|mes|ano|año)(?:s|es)?$""",
+    RegexOption.IGNORE_CASE,
+)
+
+/**
+ * Converts TioAnime's relative publication ages ("Hace 5 dias") into epoch millis.
+ * Returns 0L when the label is missing or not understood, so unknown stays unknown.
+ */
+private fun parseRelativeDate(value: String, nowMillis: Long): Long {
+    val match = RELATIVE_DATE_REGEX.find(value.trim()) ?: return 0L
+    val amount = match.groupValues[1].toIntOrNull() ?: return 0L
+    val field = when (match.groupValues[2].lowercase(Locale.ROOT)) {
+        "segundo" -> Calendar.SECOND
+        "minuto" -> Calendar.MINUTE
+        "hora" -> Calendar.HOUR_OF_DAY
+        "dia", "día" -> Calendar.DAY_OF_YEAR
+        "semana" -> Calendar.WEEK_OF_YEAR
+        "mes" -> Calendar.MONTH
+        "ano", "año" -> Calendar.YEAR
+        else -> return 0L
+    }
+    return Calendar.getInstance().apply {
+        timeInMillis = nowMillis
+        add(field, -amount)
+    }.timeInMillis
+}
 
 @Source
 abstract class TioanimeH :
@@ -77,11 +107,25 @@ abstract class TioanimeH :
         val epNumList = epInfoScript.substringAfter("episodes = [").substringBefore("];").split(",")
         val epSlug = epInfoScript.substringAfter("anime_info = [").substringBefore("];").replace("\"", "").split(",")[1]
 
-        return epNumList.map {
+        // `episodes_details` is index-aligned with `episodes`: the site's JS reverses both arrays
+        // together when the user toggles order, so the server-rendered indices always match.
+        // Do not filter blanks here: that would shift the alignment. tiohentai.com has no such
+        // array at all, so its episodes keep date_upload = 0L.
+        val epDates = epInfoScript
+            .takeIf { "episodes_details = [" in it }
+            ?.substringAfter("episodes_details = [")
+            ?.substringBefore("];")
+            .orEmpty()
+            .split(",")
+            .map { it.trim().removeSurrounding("\"") }
+        val nowMillis = System.currentTimeMillis()
+
+        return epNumList.mapIndexed { index, epNum ->
             SEpisode.create().apply {
-                name = "Episodio $it"
-                url = "/ver/$epSlug-$it"
-                episode_number = it.toFloat()
+                name = "Episodio $epNum"
+                url = "/ver/$epSlug-$epNum"
+                episode_number = epNum.toFloat()
+                date_upload = epDates.getOrNull(index)?.let { parseRelativeDate(it, nowMillis) } ?: 0L
             }
         }
     }
