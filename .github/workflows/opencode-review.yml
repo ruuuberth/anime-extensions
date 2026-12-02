@@ -27,14 +27,27 @@ name: OpenCode Review
 # tampoco hace checkout del head ni tiene ningún step que ejecute código del PR.
 
 on:
+  # zizmor: ignore[dangerous-triggers]
+  # `pull_request_target` es el trigger correcto aquí: da acceso a los secrets
+  # también en PRs desde forks. No es inseguro en este workflow porque no hay
+  # checkout del head ni ningún step que ejecute código del PR: el único job
+  # delega en el workflow reutilizable, que hace checkout de la rama BASE.
   pull_request_target:
     types: [opened, synchronize, reopened]
+  # zizmor: ignore[dangerous-triggers]
+  # `issue_comment` solo llega al workflow cuando el gate de autoría del
+  # reusable (OWNER/MEMBER/COLLABORATOR) lo permite; el reusable no usa el
+  # contenido del comentario como código.
   issue_comment:
     types: [created]
 
 jobs:
   review:
     name: OpenCode Review
+    # Sin `OCR_LLM_MODEL` la revisión no puede arrancar (input obligatorio del
+    # reusable). Se salta el job en vez de fallar, para no dejar en rojo todos
+    # los PRs mientras el repo no tenga la configuración de secrets/variables.
+    if: ${{ vars.OCR_LLM_MODEL != '' }}
     uses: ruuuberth/engineering-standards/.github/workflows/opencode-review.yml@3a225aa0c10b8b50353014824b679e60bd589ff3 # v1.0.0
     permissions:
       contents: read
