@@ -1,0 +1,50 @@
+name: OpenCode Review
+
+# Revisión de código con LLM (OpenCode Review, "OCR") para este catálogo.
+#
+# Este repo no aloja la lógica de revisión: solo consume el workflow reutilizable
+# de ruuuberth/engineering-standards
+# (.github/workflows/opencode-review.yml). La implementación vive allí para que
+# los repos puedan actualizar la versión de OCR sin tocar cada consumidor.
+#
+# Configuración requerida en Settings → Secrets and variables → Actions del repo:
+#
+#   secret OCR_LLM_URL         endpoint del proveedor LLM
+#   secret OCR_LLM_AUTH_TOKEN  token de autenticación del LLM
+#                              (la acción lo mapea a OCR_LLM_TOKEN)
+#   variable OCR_LLM_MODEL     nombre del modelo (input obligatorio del callee)
+#   variable OCR_LLM_USE_ANTHROPIC  opcional: 'true' para proveedor Anthropic;
+#                              si no existe se usa 'false' (OpenAI-compatible)
+#
+# Dispara en cada PR y, además, cuando un OWNER/MEMBER/COLLABORATOR comenta con
+# el prefijo `/open-code-review`. El gate de autoría y el prefijo se resuelven
+# dentro del workflow reutilizable.
+#
+# Seguridad: se usa `pull_request_target` en lugar de `pull_request` para que
+# los secrets estén disponibles también en PRs desde forks. Es seguro porque la
+# acción oficial de OCR hace checkout de la rama BASE y lee los blobs del head
+# como objetos git: no materializa ni ejecuta código del PR. Este workflow
+# tampoco hace checkout del head ni tiene ningún step que ejecute código del PR.
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+  issue_comment:
+    types: [created]
+
+jobs:
+  review:
+    name: OpenCode Review
+    uses: ruuuberth/engineering-standards/.github/workflows/opencode-review.yml@3a225aa0c10b8b50353014824b679e60bd589ff3 # v1.0.0
+    permissions:
+      contents: read
+      pull-requests: write
+    with:
+      # Inputs obligatorios del callee: la revisión no arranca sin el modelo.
+      llm-model: ${{ vars.OCR_LLM_MODEL }}
+      # Vacío selecciona Anthropic en la acción, por eso el valor por defecto
+      # explícito: evita activar Anthropic por olvidar la variable.
+      llm-use-anthropic: ${{ vars.OCR_LLM_USE_ANTHROPIC || 'false' }}
+    secrets:
+      OCR_LLM_URL: ${{ secrets.OCR_LLM_URL }}
+      OCR_LLM_AUTH_TOKEN: ${{ secrets.OCR_LLM_AUTH_TOKEN }}
