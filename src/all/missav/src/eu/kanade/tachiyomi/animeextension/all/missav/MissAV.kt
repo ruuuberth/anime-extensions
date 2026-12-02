@@ -17,19 +17,32 @@ import eu.kanade.tachiyomi.network.POST
 import eu.kanade.tachiyomi.util.asJsoup
 import keiyoushi.annotation.Source
 import keiyoushi.lib.unpacker.Unpacker
+import keiyoushi.network.get
 import keiyoushi.utils.AnimeHttpLegacySource
 import keiyoushi.utils.addListPreference
 import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.parseAs
 import keiyoushi.utils.toJsonBody
+import keiyoushi.utils.tryParse
 import okhttp3.Headers
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import okhttp3.Response
+import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
+import java.text.SimpleDateFormat
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+
+private val DATE_FORMAT = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.ROOT)
+private val DATE_FORMAT_MILLIS = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.ROOT)
+
+// SimpleDateFormat has no optional pattern parts, so fractional seconds need a second format.
+private fun parseIsoDate(value: String?): Long = DATE_FORMAT.tryParse(value)
+    .takeIf { it != 0L }
+    ?: DATE_FORMAT_MILLIS.tryParse(value)
 
 @Source
 abstract class MissAV :
@@ -213,12 +226,17 @@ abstract class MissAV :
         .joinToString()
         .takeIf(String::isNotBlank)
 
-    override suspend fun getEpisodeList(anime: SAnime): List<SEpisode> = listOf(
-        SEpisode.create().apply {
-            url = anime.url
-            name = "Episode"
-        },
-    )
+    override suspend fun getEpisodeList(anime: SAnime): List<SEpisode> {
+        val releaseDate = client.get(baseUrl + anime.url, headers).use { it.asJsoup() }.releaseDate()
+
+        return listOf(
+            SEpisode.create().apply {
+                url = anime.url
+                name = "Episode"
+                date_upload = parseIsoDate(releaseDate)
+            },
+        )
+    }
 
     override fun videoListParse(response: Response): List<Video> {
         val document = response.asJsoup()
@@ -258,6 +276,11 @@ abstract class MissAV :
     override fun episodeListParse(response: Response): List<SEpisode> = throw UnsupportedOperationException()
 
     private inline fun <reified T> List<*>.firstInstanceOrNull(): T? = filterIsInstance<T>().firstOrNull()
+
+    // The item page shows the release date as "<span>Release date:</span> <time datetime=…>".
+    private fun Document.releaseDate(): String? = selectFirst(
+        "div.text-secondary:has(> span:containsOwn(Release date:)) > time",
+    )?.attr("datetime")
 
     private fun getUuid(): String = preferences.getString(PREF_UUID_KEY, null) ?: synchronized(this) {
         // Double-check pattern to avoid generating UUID if another thread already did
