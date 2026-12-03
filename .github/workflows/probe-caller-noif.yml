@@ -1,0 +1,22 @@
+name: Probe caller noif
+
+# Copia del caller real (opencode-review.yml) con el trigger cambiado a
+# pull_request, para usar el fichero de la rama del PR y aislar el fallo.
+# El `if` del job del reusable es falso con pull_request: el job se salta.
+
+on:
+  pull_request:
+
+jobs:
+  probe:
+    name: Probe caller noif
+    uses: ruuuberth/engineering-standards/.github/workflows/opencode-review.yml@3a225aa0c10b8b50353014824b679e60bd589ff3
+    permissions:
+      contents: read
+      pull-requests: write
+    with:
+      llm-model: ${{ vars.OCR_LLM_MODEL }}
+      llm-use-anthropic: ${{ vars.OCR_LLM_USE_ANTHROPIC || 'false' }}
+    secrets:
+      OCR_LLM_URL: ${{ secrets.OCR_LLM_URL }}
+      OCR_LLM_AUTH_TOKEN: ${{ secrets.OCR_LLM_AUTH_TOKEN }}
