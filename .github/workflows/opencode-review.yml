@@ -9,31 +9,36 @@ name: OpenCode Review
 #
 # Configuración requerida en Settings → Secrets and variables → Actions del repo:
 #
-#   secret OCR_LLM_URL         endpoint del proveedor LLM
+#   secret OCR_LLM_URL         endpoint del proveedor LLM (p. ej. https://api.mi-proveedor/v1)
 #   secret OCR_LLM_AUTH_TOKEN  token de autenticación del LLM
 #                              (la acción lo mapea a OCR_LLM_TOKEN)
 #   variable OCR_LLM_MODEL     nombre del modelo (input obligatorio del callee)
 #   variable OCR_LLM_USE_ANTHROPIC  opcional: 'true' para proveedor Anthropic;
 #                              si no existe se usa 'false' (OpenAI-compatible)
 #
-# Dispara en cada PR y, además, cuando un OWNER/MEMBER/COLLABORATOR comenta con
-# el prefijo `/open-code-review`. El gate de autoría y el prefijo se resuelven
-# dentro del workflow reutilizable.
+# Dispara de dos formas:
 #
-# Seguridad: se usa `pull_request_target` en lugar de `pull_request` para que
-# los secrets estén disponibles también en PRs desde forks. Es seguro porque la
-# acción oficial de OCR hace checkout de la rama BASE y lee los blobs del head
-# como objetos git: no materializa ni ejecuta código del PR. Este workflow
-# tampoco hace checkout del head ni tiene ningún step que ejecute código del PR.
+#   - `workflow_run`: revisión automática cuando termina el "PR check" de un PR.
+#   - `issue_comment`: relanzamiento manual con `/open-code-review`, por
+#     OWNER/MEMBER/COLLABORATOR (el gate de autoría está en el reusable).
+#
+# No se usa `pull_request_target`: GitHub no resuelve un workflow reutilizable de
+# OTRO repositorio bajo ese evento (la llamada falla con `startup_failure` y
+# `referenced_workflows` vacío). `workflow_run` sí lo resuelve y además da acceso
+# a los secrets, así que es la vía equivalente para el disparo automático.
+#
+# Seguridad: este workflow no hace checkout del head del PR ni tiene ningún step
+# que ejecute código del PR; el único job delega en el workflow reutilizable, que
+# hace checkout de la rama BASE y accede a los blobs del head como objetos git.
 
 on:
   # zizmor: ignore[dangerous-triggers]
-  # `pull_request_target` es el trigger correcto aquí: da acceso a los secrets
-  # también en PRs desde forks. No es inseguro en este workflow porque no hay
-  # checkout del head ni ningún step que ejecute código del PR: el único job
-  # delega en el workflow reutilizable, que hace checkout de la rama BASE.
-  pull_request_target:
-    types: [opened, synchronize, reopened]
+  # `workflow_run` se dispara cuando termina otro workflow. Es seguro aquí porque
+  # el job no ejecuta código del PR: solo llama al reusable, que ya hace checkout
+  # de la rama base y lee los blobs del head como objetos git.
+  workflow_run:
+    workflows: ["PR check"]
+    types: [completed]
   # zizmor: ignore[dangerous-triggers]
   # `issue_comment` solo llega al workflow cuando el gate de autoría del
   # reusable (OWNER/MEMBER/COLLABORATOR) lo permite; el reusable no usa el
@@ -48,7 +53,7 @@ jobs:
     # reusable). Se salta el job en vez de fallar, para no dejar en rojo todos
     # los PRs mientras el repo no tenga la configuración de secrets/variables.
     if: ${{ vars.OCR_LLM_MODEL != '' }}
-    uses: ruuuberth/engineering-standards/.github/workflows/opencode-review.yml@3a225aa0c10b8b50353014824b679e60bd589ff3 # v1.0.0
+    uses: ruuuberth/engineering-standards/.github/workflows/opencode-review.yml@209b0c7b09d8a3340aaef2da5311322c70efc226 # v1.0.1
     permissions:
       contents: read
       pull-requests: write
