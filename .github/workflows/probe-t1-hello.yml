@@ -1,0 +1,16 @@
+name: Probe T1 hello
+
+# T1: pull_request_target + reusable trivial del repo de estandares.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  probe:
+    name: Probe T1 hello
+    uses: ruuuberth/engineering-standards/.github/workflows/probe-hello.yml@main
+    permissions:
+      contents: read
+      pull-requests: write
+    with:
+      who: t1
