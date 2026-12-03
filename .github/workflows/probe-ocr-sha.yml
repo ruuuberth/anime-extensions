@@ -1,0 +1,22 @@
+name: Probe OCR sha
+
+# Probe temporal para aislar el startup_failure del caller de OpenCode Review.
+# Se dispara con pull_request (no pull_request_target) para que el `if` del job
+# del reusable sea falso: el job se salta y no gasta tokens ni publica comentarios.
+# Solo interesa si GitHub resuelve la llamada (startup) o no.
+
+on:
+  pull_request:
+
+jobs:
+  probe:
+    name: Probe OCR sha
+    uses: ruuuberth/engineering-standards/.github/workflows/opencode-review.yml@3a225aa0c10b8b50353014824b679e60bd589ff3
+    permissions:
+      contents: read
+      pull-requests: write
+    with:
+      llm-model: ${{ vars.OCR_LLM_MODEL }}
+    secrets:
+      OCR_LLM_URL: ${{ secrets.OCR_LLM_URL }}
+      OCR_LLM_AUTH_TOKEN: ${{ secrets.OCR_LLM_AUTH_TOKEN }}
