@@ -1,6 +1,6 @@
 ---
 name: cherrypick-log
-description: Update and review cherrypick_log.md, the todo list of upstream commits not yet cherry-picked into this repo's master. The upstreams are set in config.json (main yuzono/main, the manga extensions repo; additional @secozzi/master, Secozzi's anime extensions). Use when asked to refresh/update the cherry-pick log, list new upstream commits, resolve '?' (uncertain) entries by checking whether an upstream change is already in master, or sort the repo-wide yuzono commits that are kept although they only change src/ or lib-multisrc/.
+description: Update and review cherrypick_log.md, the todo list of upstream commits not yet cherry-picked into this repo's main. The upstreams are set in config.json (main yuzono/main, the manga extensions repo; additional @secozzi/master, Secozzi's anime extensions). Use when asked to refresh/update the cherry-pick log, list new upstream commits, resolve '?' (uncertain) entries by checking whether an upstream change is already in main, or sort the repo-wide yuzono commits that are kept although they only change src/ or lib-multisrc/.
 ---
 
 # Cherry-pick log: update + AI review
@@ -38,12 +38,12 @@ an `AI checked` note or a status set by hand (see README "Revert chains"). The A
 P=.claude/skills/cherrypick-log/update_cherrypick_log.py
 python3 $P                     # fetch + regenerate
 python3 $P update --no-fetch   # offline
-python3 $P --target merge update   # check against another branch than config.json's target_branch (master)
+python3 $P --target merge update   # check against another branch than config.json's target_branch (main)
 ```
 
 When the user names a branch (e.g. "on branch merge"), pass `--target <branch>` to every `update` of the run. The
 header line `checked against` shows which branch the statuses came from. `O` and `X` stay when a later run checks
-`master` again.
+`main` again.
 
 Report the summary line (commits / new / status changes / gone), the summary table at the top
 of `cherrypick_log.md`, and how many `repo-wide:` rows are not reviewed yet (the row count of the section 2 listing).
@@ -68,7 +68,7 @@ log, before section 3, and when the user asks for it.
    - **Repo-wide:** moving to a shared helper or API (`keiyoushi.utils` / `keiyoushi.network` helpers, rate limit,
      preferences, `network.client` / `cloudflareClient`), removing an unsafe or deprecated usage (OkHttp internals,
      regex named groups), Kotlin or lint cleanups (`TimeUnit` to `Duration`), or a `build.gradle.kts` convention that this
-     repo's extensions also use (check with `git grep -n '<field>' master -- 'src/*/*/build.gradle.kts' | head`).
+     repo's extensions also use (check with `git grep -n '<field>' main -- 'src/*/*/build.gradle.kts' | head`).
    - **Not repo-wide:** changes to particular manga sources or themes, however many: removing dead or broken sources,
      adding sources, domain or package updates, moving sources between themes, migrating a theme or a batch of
      sources to a new ext-lib or build DSL. The shared part of such a migration (`gradle/`, `core/`, `lib/`) is its own
@@ -102,28 +102,28 @@ pair cancels out and this repo has neither side, since dropping the pair (X) is 
 For upstream commit `H` (already fetched locally):
 
 1. `git show --stat --format=fuller H` and then the diff (`git show H -- <path>`) for the main files.
-2. If Details names target commits (``master `abc` [title]``, `[pr only …]`), inspect them:
+2. If Details names target commits (``main `abc` [title]``, `[pr only …]`), inspect them:
    `git show --stat abc`, then compare the hunks with the upstream change.
    - `hash of … (partial: N of M files not picked)`: commits here cite `H`, but left out some of its files (README
      "Partial picks"). Compare `git show --name-status --format= H` with the files of every commit citing it
-     (`git log master --format=%h -i --grep=<first 7 characters of H>`: a citation can use a short hash, and the
+     (`git log main --format=%h -i --grep=<first 7 characters of H>`: a citation can use a short hash, and the
      prefix can also match another commit, so check each hit), then check each left-out file as in step 3. **O**
-     when the left-out changes reached `master` another way, or don't apply here (manga-only code, a dependency this
+     when the left-out changes reached `main` another way, or don't apply here (manga-only code, a dependency this
      repo doesn't use; say which in the note). Otherwise keep **?** with a note naming what is missing.
-3. Otherwise, search `master` for the change itself:
-   - A yuzono `(#N)` is a keiyoushi PR. `master` often records picks as `keiyoushi/extensions-source#N`, sometimes
-     inside a squashed commit: `git log master --oneline --grep='extensions-source#<N>'`.
-   - `git grep -n -F '<distinctive added line>' master -- <path>`. Shared code keeps yuzono's paths (`core/`, `lib/`,
+3. Otherwise, search `main` for the change itself:
+   - A yuzono `(#N)` is a keiyoushi PR. `main` often records picks as `keiyoushi/extensions-source#N`, sometimes
+     inside a squashed commit: `git log main --oneline --grep='extensions-source#<N>'`.
+   - `git grep -n -F '<distinctive added line>' main -- <path>`. Shared code keeps yuzono's paths (`core/`, `lib/`,
      `gradle/`, `.github/`), but code that deals with sources is adapted to anime: `SManga` / `SChapter` /
      `MangasPage` / `HttpSource` become `SAnime` / `SEpisode` / `AnimesPage` / `AnimeHttpSource`, chapters become
      episodes, and the package `eu.kanade.tachiyomi.extension` becomes `eu.kanade.tachiyomi.animeextension`.
      Search for the adapted line when the literal one is not there.
    - A @secozzi change lives under the same extension folder here (`src/all/jellyfin`, `src/all/stremio`,
      `src/all/torbox`).
-   - `git log master --oneline -S'<distinctive snippet>' --since=<upstream date - 6 months>`.
-   - For removals, check that the removed code is gone from `master`.
+   - `git log main --oneline -S'<distinctive snippet>' --since=<upstream date - 6 months>`.
+   - For removals, check that the removed code is gone from `main`.
 4. Decide:
-   - **O**: the change is in `master` (cherry-picked, squashed into another commit, or re-implemented).
+   - **O**: the change is in `main` (cherry-picked, squashed into another commit, or re-implemented).
    - **?**: partly present, conflicts with a rework in this repo, or you can't tell.
    - **empty**: not present.
    Never set **X** here. That is the maintainer's "won't pick" decision. The only exception is
@@ -132,7 +132,7 @@ For upstream commit `H` (already fetched locally):
 ## 5. Record the verdict (never hand-edit the table)
 
 ```bash
-python3 $P mark <hash> --status O    --note "AI checked YYYY-MM-DD: present in master <hash or file> - <why>"
+python3 $P mark <hash> --status O    --note "AI checked YYYY-MM-DD: present in main <hash or file> - <why>"
 python3 $P mark <hash> --status '?'  --note "AI checked YYYY-MM-DD: partial - <what is missing>"
 python3 $P mark <hash> --status none --note "AI checked YYYY-MM-DD: not found - <what you searched>"
 ```
@@ -148,7 +148,7 @@ python3 $P mark <hash> --status none --note "AI checked YYYY-MM-DD: not found - 
    applies the script's revert-chain flags.
 2. Report to the user how many rows you reviewed, how many became O / stayed ? / empty / X (and how many
    repo-wide rows were kept or marked X), and any rows that need a human decision (big reworks, likely X candidates).
-3. Do not commit unless asked. If asked, follow the git rules in `AGENTS.md` and `CLAUDE.md` (feature branch, never `master`).
+3. Do not commit unless asked. If asked, follow the git rules in `AGENTS.md` and `CLAUDE.md` (feature branch, never `main`).
 
 ## Large batches
 
