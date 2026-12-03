@@ -1,0 +1,15 @@
+name: Probe SC and-false
+
+# Test de semántica de cortocircuito y de acceso a propiedades inexistentes.
+on:
+  pull_request:
+
+jobs:
+  probe:
+    name: Probe SC and-false
+    runs-on: ubuntu-latest
+    concurrency:
+      group: ${{ false && startsWith(github.event.comment.body, 'x') }}
+      cancel-in-progress: false
+    steps:
+      - run: echo "grupo evaluado: ${{ github.run_id }}"
