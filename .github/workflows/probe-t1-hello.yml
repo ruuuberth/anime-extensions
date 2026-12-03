@@ -1,6 +1,7 @@
 name: Probe T1 hello
 
-# T1: pull_request_target + reusable trivial del repo de estandares.
+# T1: pull_request_target + reusable trivial del repo de estandares, con un ref
+# donde el fichero existe (probe-hello.yml solo vive en probe-simple-reusable).
 on:
   pull_request_target:
     types: [opened, synchronize, reopened]
@@ -8,7 +9,7 @@ on:
 jobs:
   probe:
     name: Probe T1 hello
-    uses: ruuuberth/engineering-standards/.github/workflows/probe-hello.yml@main
+    uses: ruuuberth/engineering-standards/.github/workflows/probe-hello.yml@probe-simple-reusable
     permissions:
       contents: read
       pull-requests: write
