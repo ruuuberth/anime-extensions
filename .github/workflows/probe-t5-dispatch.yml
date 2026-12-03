@@ -1,0 +1,18 @@
+name: Probe T5 workflow_dispatch
+
+# T5: reusable OCR llamado desde workflow_dispatch.
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    name: Probe T5 dispatch
+    uses: ruuuberth/engineering-standards/.github/workflows/opencode-review.yml@3a225aa0c10b8b50353014824b679e60bd589ff3
+    permissions:
+      contents: read
+      pull-requests: write
+    with:
+      llm-model: ${{ vars.OCR_LLM_MODEL }}
+    secrets:
+      OCR_LLM_URL: ${{ secrets.OCR_LLM_URL }}
+      OCR_LLM_AUTH_TOKEN: ${{ secrets.OCR_LLM_AUTH_TOKEN }}
