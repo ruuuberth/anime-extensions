@@ -12,4 +12,4 @@ jobs:
       group: ${{ true || startsWith(github.event.comment.body, 'x') }}
       cancel-in-progress: false
     steps:
-      - run: echo "grupo evaluado: ${{ github.run_id }}"
+      - run: echo "grupo evaluado {{ github.run_id }}"
