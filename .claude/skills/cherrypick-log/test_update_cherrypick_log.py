@@ -240,7 +240,7 @@ class ExcludeOnlyPathsTest(unittest.TestCase):
     def test_build_drops_path_only_commits(self):
         prim = m.Upstream("prim", "prim", "main", "o/prim", ["src"])
         sec = m.Upstream("sec", "sec", "main", "o/sec", ["src"])
-        cfg = m.Config("master", "2026-01-01", "out.md", "", prim, [sec])
+        cfg = m.Config("main", "2026-01-01", "out.md", "", prim, [sec])
         p_src = mk("1", "Fix a source", "2026-01-02", "prim")
         p_lib = mk("2", "Update a lib", "2026-01-03", "prim")
         s_pick = mk("3", f"Fix a source\n\n(cherry picked from commit {p_src.full})", "2026-01-04", "sec")
@@ -263,7 +263,7 @@ class ExcludeOnlyPathsTest(unittest.TestCase):
     def test_build_keeps_repo_wide_commits(self):
         prim = m.Upstream("prim", "prim", "main", "o/prim", ["src", "lib-multisrc"], repo_wide_min_modules=3)
         sec = m.Upstream("sec", "sec", "main", "o/sec")
-        cfg = m.Config("master", "2026-01-01", "out.md", "", prim, [sec])
+        cfg = m.Config("main", "2026-01-01", "out.md", "", prim, [sec])
         narrow = mk("1", "Fix two sources", "2026-01-02", "prim")
         wide = mk("2", "Refactor UrlActivities", "2026-01-03", "prim")
         changed = {
@@ -276,7 +276,7 @@ class ExcludeOnlyPathsTest(unittest.TestCase):
 
     def test_repo_wide_needs_a_threshold(self):
         prim = m.Upstream("prim", "prim", "main", "o/prim", ["src"])
-        cfg = m.Config("master", "2026-01-01", "out.md", "", prim, [m.Upstream("sec", "sec", "main", "o/sec")])
+        cfg = m.Config("main", "2026-01-01", "out.md", "", prim, [m.Upstream("sec", "sec", "main", "o/sec")])
         wide = mk("2", "Refactor everything", "2026-01-03", "prim")
         changed = {wide.full: [f"src/en/s{i}/src/S.kt" for i in range(50)]}
         self.assertEqual(fake_builder(cfg, {"prim": [wide], "sec": []}, changed).build(), [])
@@ -352,7 +352,7 @@ class PartialPickTest(unittest.TestCase):
     def test_load_files_skips_a_root_commits_parent(self):
         files = {"c^:core/A.kt", "c^:lib/y/B.kt"}
         with mock.patch.object(m, "git", side_effect=fake_target_git([], {}, files)) as g:
-            target = m.TargetIndex(Path("."), "master", [])
+            target = m.TargetIndex(Path("."), "main", [])
             target.load_files({"c^:core", "c^:lib/x", "root^:core"})
             target.load_files({"c^:core"})  # already read
         self.assertEqual(target.files["c^"], {"core/A.kt"})
@@ -363,7 +363,7 @@ class PartialPickTest(unittest.TestCase):
 
     def test_partial_pick_is_maybe_until_the_rest_is_picked(self):
         prim = m.Upstream("prim", "prim", "main", "o/prim", ["src"])
-        cfg = m.Config("master", "2026-01-01", "out.md", "", prim, [m.Upstream("sec", "sec", "main", "o/sec")])
+        cfg = m.Config("main", "2026-01-01", "out.md", "", prim, [m.Upstream("sec", "sec", "main", "o/sec")])
         up = mk("1", "Add support for the new lib", "2026-01-02", "prim")
         part = mk("a", f"Add support for the new lib\n\n(cherry picked from commit {up.full})", "2026-01-03", "t", 300)
         rest = mk("b", f"The rest of it\n\n(cherry picked from commit {up.full[:12]})", "2026-01-04", "t", 400)
@@ -383,14 +383,14 @@ class PartialPickTest(unittest.TestCase):
 
         e = detect([part])
         self.assertEqual(e.status, "?")  # the matching title doesn't make it O
-        self.assertEqual(e.details, [f"master `{part.short}` [hash of prim (partial: 1 of 2 files not picked), title+author]"])
+        self.assertEqual(e.details, [f"main `{part.short}` [hash of prim (partial: 1 of 2 files not picked), title+author]"])
         e = detect([part], done={up.full})  # a row already marked O isn't checked
         self.assertEqual(e.status, "O")
-        self.assertEqual(e.details, [f"master `{part.short}` [hash of prim, title+author]"])
+        self.assertEqual(e.details, [f"main `{part.short}` [hash of prim, title+author]"])
         e = detect([rest, part])
         self.assertEqual(e.status, "O")
         # the hash names the newest pick, even though it cites a short hash
-        self.assertEqual(e.details, [f"master `{rest.short}` [hash of prim]", f"master `{part.short}` [title+author]"])
+        self.assertEqual(e.details, [f"main `{rest.short}` [hash of prim]", f"main `{part.short}` [title+author]"])
 
 
 class OrderTest(unittest.TestCase):
@@ -402,7 +402,7 @@ class OrderTest(unittest.TestCase):
     def test_rows_are_ordered_by_time_across_upstreams(self):
         prim = m.Upstream("prim", "prim", "main", "o/prim")
         sec = m.Upstream("sec", "sec", "main", "o/sec")
-        cfg = m.Config("master", "2026-01-01", "out.md", "", prim, [sec])
+        cfg = m.Config("main", "2026-01-01", "out.md", "", prim, [sec])
         p_new = mk("1", "Newest main commit", "2026-01-05", "prim", time=500)
         p_old = mk("2", "Oldest main commit", "2026-01-01", "prim", time=100)
         s_tie = mk("3", "Secondary at the same time", "2026-01-05", "sec", time=500)

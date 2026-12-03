@@ -3,7 +3,10 @@ name: CI
 on:
   push:
     branches:
+      # `master` mientras la rama por defecto siga siendo esa; `main` tras el
+      # renombrado. Se listan ambas para no dejar ninguna ventana sin CI.
       - master
+      - main
     paths:
       - '**'
       - '!**.md'
@@ -95,7 +98,7 @@ jobs:
           safe_output: false
 
         # This step is going to commit, but this will not trigger another workflow.
-        # If any changes to lib/ caused on master branch, bump the extensions that uses the modified lib.
+        # If any changes to lib/ caused on the default branch, bump the extensions that uses the modified lib.
         # If any changes caused by the merge commit, skip this step because versions should already pumped with that merge.
         # But that should be avoided because our own extensions may not be bumped.
       - name: Bump extensions that use a modified lib

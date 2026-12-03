@@ -93,13 +93,14 @@ jobs:
         name: Generate build matrices
         env:
           SKIP_BUILD: ${{ steps.set-env.outputs.SKIP_BUILD }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           if [ "$SKIP_BUILD" = "true" ]; then
             echo "Skipping build: emitting empty matrices."
             echo 'matrix={"chunk":[]}' >> $GITHUB_OUTPUT
             echo 'delete=[]' >> $GITHUB_OUTPUT
           else
-            python ./.github/scripts/generate-build-matrices.py origin/master ${{ secrets.SIGNING_KEY != '' && 'Release' || 'Debug' }}
+            python ./.github/scripts/generate-build-matrices.py "origin/${DEFAULT_BRANCH}" ${{ secrets.SIGNING_KEY != '' && 'Release' || 'Debug' }}
           fi
 
   build:
