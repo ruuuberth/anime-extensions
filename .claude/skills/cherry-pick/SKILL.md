@@ -14,14 +14,14 @@ is the procedure. The upstreams and their remotes are in `.claude/skills/cherryp
 `yuzono` (`yuzono/main`, GitHub `yuzono/tachiyomi-extensions`, a copy of `keiyoushi/extensions-source` with its own
 hashes) and `@secozzi` (`@secozzi/master`, GitHub `Secozzi/aniyomi-extensions`).
 
-Never pick onto `master`, never push, and never fix a bug you find while picking: report it (step 7) and let the user
+Never pick onto `main`, never push, and never fix a bug you find while picking: report it (step 7) and let the user
 decide. Write temporary files (messages, test data, worktrees) to the scratchpad directory, not the repo. When you
 name a commit to the user, give its short hash and then its subject in parentheses, shortened and without a trailing
 `(#N)` (AGENTS.md "Referring to commits").
 
 ## 0. Preflight
 
-1. The current branch is not `master`. Otherwise stop and ask.
+1. The current branch is not `main`. Otherwise stop and ask.
 2. Resolve the hash: `git rev-parse --verify '<hash>^{commit}'`, then `git branch -r --contains <hash>` must list
    `yuzono/main` or `@secozzi/master`. If it isn't found, `git fetch yuzono` / `git fetch @secozzi` and retry. A
    keiyoushi hash is not in either branch: find yuzono's copy with `git log yuzono/main --format=%H --grep=<hash>`.
@@ -40,7 +40,7 @@ name a commit to the user, give its short hash and then its subject in parenthes
 4. Read the row's **Notes** whatever its status. They can hold a decision made earlier for this commit, such as
    "fold in `mtime=0` from …" or "don't pick just for …". Follow it as part of this pick and say that you did. If a
    note contradicts the request, ask.
-5. Not already on this branch: `git log --oneline --grep=<full-hash> master..HEAD` is empty.
+5. Not already on this branch: `git log --oneline --grep=<full-hash> main..HEAD` is empty.
 6. The pick commit holds only this upstream change (AGENTS.md, Porting upstream changes). If tracked files already
    have uncommitted changes, staged or not, list them and stash them with
    `git stash push -m "unrelated to <short-hash>"`. Pop the stash after step 4's commit, or as soon as you stop
@@ -166,7 +166,7 @@ CI doesn't run Spotless, and matching upstream keeps later picks applying. Chang
 - **CI:** mirror into `build_pull_request.yml`'s publish job any dependency or argument change made to `build_push.yml`.
 - **Publish target and branch:** `build_push.yml` publishes to `yuzono/aniyomi-repo`, and that repo's `sync.yml`
   copies it to `yuzono/anime-repo`. The PR check in `build_pull_request.yml` reads `yuzono/anime-repo`, and this
-  repo's default branch is `master`. Keep all of these when a pick changes repository targets or branch names, as
+  repo's default branch is `main`. Keep all of these when a pick changes repository targets or branch names, as
   `a31e0c9ddc` (Moving repo & rename to `main`) does.
 - **Torrent:** keep it, and carry it into any rewritten path: manifest meta-data, index `isTorrent`, and the legacy
   `torrent` field in `index.min.json`.
@@ -312,7 +312,7 @@ a separate commit or leave it.
 
 ## 8. Which PR it belongs in
 
-Decide whether the pick can ship in the same PR as the rest of the branch (`git log --oneline master..HEAD`), should
+Decide whether the pick can ship in the same PR as the rest of the branch (`git log --oneline main..HEAD`), should
 go in a PR of its own, or has to wait until earlier commits are merged and published. Give the verdict and the reason.
 
 **Needs earlier commits published first.** This applies when the commit reads something that only a publish creates:
@@ -321,7 +321,7 @@ the files on the `repo` branch of `yuzono/anime-repo` (`index.json`, `index.min.
 previous run.
 1. Fetch the live file from `raw.githubusercontent.com/yuzono/anime-repo/repo/` and check that it is already in the
    format the commit expects.
-2. If only an unpublished commit (one not on `master`, or on `master` before its `build_push.yml` run finished) writes
+2. If only an unpublished commit (one not on `main`, or on `main` before its `build_push.yml` run finished) writes
    that format, the PR checks and the publish both fail until it is published. For example, the pick of upstream
    `00a1b13893` (CI: use new index format for merging index files) reads the new-format `index.json`. Only this
    repo's `fb83cf789a` (Create index file in new format) writes it, so the pick had to wait for a publish that
@@ -341,12 +341,12 @@ Check the other direction too: if the commit changes what the published repo ser
 
 **Better in its own PR.** Check these:
 - **Independent:** the commit neither depends on the branch's other commits nor is needed by them. Test it with a
-  throwaway worktree from `master`: if the pick applies cleanly there and passes step 5's checks, it can ship alone,
+  throwaway worktree from `main`: if the pick applies cleanly there and passes step 5's checks, it can ship alone,
   and it shouldn't wait behind a branch that is held up, for example by a staged publish.
 - **Different area:** it touches an unrelated area, such as one @secozzi extension on a branch about CI or build logic.
   A separate PR keeps review and reverts simple.
 - **Version bump:** it bumps the `versionCode` or `baseVersionCode` of a module that the branch already bumps
-  (`git diff master...HEAD -- <module>/build.gradle.kts`). AGENTS.md allows one bump per module per PR, so either give
+  (`git diff main...HEAD -- <module>/build.gradle.kts`). AGENTS.md allows one bump per module per PR, so either give
   it its own PR or drop the second bump. Ask which.
 
 **Same PR.** Keep it here when it builds on, fixes, or is needed by the branch's commits, as with an upstream follow-up

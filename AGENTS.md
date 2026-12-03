@@ -18,7 +18,7 @@ extension catalogue, and both are developed together — a change in the app's A
 change in a scraper belongs here. The catalogue is also compatible with the [Anikku](https://github.com/komikku-app/anikku)
 and [Animiru](https://github.com/animiruorg/animiru) forks.
 
-- Default branch is **`master`**, not `main`. Upstream remotes `yuzono` and `@secozzi` are **not configured in this
+- Default branch is **`main`** (renamed from `master`). Upstream remotes `yuzono` and `@secozzi` are **not configured in this
   clone** – add them when a task needs them:
   ```bash
   git remote add yuzono https://github.com/yuzono/tachiyomi-extensions
@@ -267,12 +267,12 @@ From `.github/workflows/build_pull_request.yml` + `.github/scripts/`:
 
 ### What CI actually does in this fork
 
-- `build_push.yml` ("CI") triggers only on pushes to **`master`**; `build_pull_request.yml` ("PR check") runs on PRs.
-  **Pushing a feature branch alone runs no build** – open a PR (or push to `master`) to get a compilation check.
+- `build_push.yml` ("CI") triggers only on pushes to **`main`**; `build_pull_request.yml` ("PR check") runs on PRs.
+  **Pushing a feature branch alone runs no build** – open a PR (or push to `main`) to get a compilation check.
 - The PR check filters paths (`'**'`, `'!**.md'`, `'!.github/**'`): a PR that only touches `**.md` **never gets a
   run and reports no checks** – that is expected, not a broken workflow.
 - The PR check's job "Check extension repo" runs `publish-repo.py` **without pushing** (it ends in `git status`):
-  it only validates the publication script. The real publication happens in `build_push` after the merge to `master`.
+  it only validates the publication script. The real publication happens in `build_push` after the merge to `main`.
 - This fork **publishes to its own repository**, `ruuuberth/anime-repo` (branch `repo`): the upstream gates
   (`github.repository == 'yuzono/anime-extensions'`) were removed from the version-bump, APK-upload and publish jobs,
   and the publish job checks that repo out with `secrets.GITHUB_TOKEN`. The app adds the repository with

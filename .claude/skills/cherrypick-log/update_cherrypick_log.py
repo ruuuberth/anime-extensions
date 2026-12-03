@@ -12,7 +12,7 @@ How it works (full explanation in README.md next to this file):
   are paired with the primary's.
 * Only non-merge commits whose committer date is on/after ``since`` are listed. ``since`` is
   per repo: set it in ``config.json`` or override it with ``--since YYYY-MM-DD``. The target
-  branch (``target_branch``, default ``master``) can be overridden with ``--target BRANCH``.
+  branch (``target_branch``, default ``main``) can be overridden with ``--target BRANCH``.
   Commits whose author / committer / co-author matches ``exclude_identity_regex``
   (e.g. Renovate) are dropped, along with secondary copies of them. An upstream's
   ``exclude_only_paths`` drops its commits whose changed files are all under those paths
@@ -357,7 +357,7 @@ class Config:
         if len(set(names)) != len(names):
             sys.exit(f"config: upstream names must be unique: {names}")
         return Config(
-            target_branch=raw.get("target_branch", "master"),
+            target_branch=raw.get("target_branch", "main"),
             since=raw.get("since", ""),
             output=raw.get("output", "cherrypick_log.md"),
             exclude_identity_regex=raw.get("exclude_identity_regex", ""),

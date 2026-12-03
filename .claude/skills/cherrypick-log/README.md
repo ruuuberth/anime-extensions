@@ -48,7 +48,7 @@ unless you pass `--no-fetch`.
 
 All commands accept `--config PATH` (default: `config.json` next to the script), `--since YYYY-MM-DD`
 (overrides the config's start date for this run, e.g. `... --since 2024-01-01 update`) and `--target BRANCH` (overrides
-`target_branch` for this run, e.g. `... --target merge update` to check a branch that is not merged into `master` yet).
+`target_branch` for this run, e.g. `... --target merge update` to check a branch that is not merged into `main` yet).
 They go before the command. Quote `?` in zsh (`--status '?'`).
 
 ## Columns and statuses
@@ -127,7 +127,7 @@ upstream they come from. So yuzono and @secozzi commits are interleaved by time.
 - A @secozzi copy of a yuzono commit is listed at its own time, not next to its original. Its Details name the
   original (`pick of yuzono …`), and the two rows share one status.
 
-### Status detection (shown as Details ``master `abc` [method]``)
+### Status detection (shown as Details ``main `abc` [method]``)
 
 A yuzono commit and its @secozzi copies share one status, and evidence for any of them counts for all of them.
 
@@ -218,7 +218,7 @@ row that turns out to be a bulk change to yuzono's own manga sources, not a chan
 
 | Key | Meaning |
 |-----|---------|
-| `target_branch` | Branch to check for already-picked commits (`master`). The local branch is read, so keep it up to date; `--target` overrides it |
+| `target_branch` | Branch to check for already-picked commits (`main`). The local branch is read, so keep it up to date; `--target` overrides it |
 | `since` | First commit date to include, `YYYY-MM-DD` (committer date). Required, and specific to each repo (here: `2025-01-01`); `--since` overrides it |
 | `output` | Output Markdown path, relative to the repo root (or absolute) |
 | `exclude_identity_regex` | Case-insensitive regex matched against author, committer and co-authors (here: `renovate`). Empty = exclude nothing |
@@ -265,7 +265,7 @@ later pick carries the rest, and rows already `O` skipping the check). They need
   counts as carrying all of that file's change. A file left out on purpose (a dependency bump this repo doesn't want)
   still makes the row `?`, and the rest of a pick made by a commit that doesn't cite the hash isn't seen.
 - yuzono's `(#N)` refs are `keiyoushi/extensions-source` PR numbers, and its hashes differ from keiyoushi's. A pick that
-  `master` records as `keiyoushi/extensions-source#N`, or with a keiyoushi hash, is only found through its title, so it can
+  `main` records as `keiyoushi/extensions-source#N`, or with a keiyoushi hash, is only found through its title, so it can
   show `?` (e.g. `Docs: URL intent filter (#14330)`). Most such picks are still found through a yuzono hash or the title.
 - Repo-wide is a module count. A refactor that touches fewer than `repo_wide_min_modules` modules under the excluded
   paths is dropped (e.g. `fix gradle lint errors`, 3 modules), and many bulk source changes are kept for the AI to sort.

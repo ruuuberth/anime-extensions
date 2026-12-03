@@ -192,7 +192,7 @@ navigate and build. This will also reduce disk usage and network traffic.
    # update remotes
    git remote update
    # track master of upstream instead of fork
-   git branch master -u upstream/master
+   git branch main -u upstream/master
    ```
 
 4. Useful configurations. (optional)
@@ -200,15 +200,15 @@ navigate and build. This will also reduce disk usage and network traffic.
    ```bash
    # prune obsolete remote branches on fetch
    git config remote.origin.prune true
-   # fast-forward only when pulling master branch
+   # fast-forward only when pulling main branch
    git config pull.ff only
-   # Add an alias to sync master branch without fetching useless blobs.
+   # Add an alias to sync main branch without fetching useless blobs.
    # If you run `git pull` to fast-forward in a blobless clone like this,
    # all blobs (files) in the new commits are still fetched regardless of
    # sparse rules, which makes the local repo accumulate unused files.
-   # Use `git sync-master` to avoid this. Be careful if you have changes
-   # on master branch, which is bad practice.
-   git config alias.sync-master '!git switch master && git fetch upstream && git reset --keep FETCH_HEAD'
+   # Use `git sync-main` to avoid this. Be careful if you have changes
+   # on main branch, which is bad practice.
+   git config alias.sync-main '!git switch main && git fetch upstream && git reset --keep FETCH_HEAD'
    ```
 
 5. Later, if you change the sparse checkout filter, run `git sparse-checkout reapply`.
@@ -1775,7 +1775,7 @@ $ ./gradlew src:<lang>:<source>:assembleDebug
 
 ## Submitting the changes
 
-When you feel confident about your changes, submit a new Pull Request for review. We encourage following a [GitHub Standard Fork & Pull Request Workflow](https://gist.github.com/Chaser324/ce0505fbed06b947d962); avoid committing directly to `master` and always create a new branch for your changes.
+When you feel confident about your changes, submit a new Pull Request for review. We encourage following a [GitHub Standard Fork & Pull Request Workflow](https://gist.github.com/Chaser324/ce0505fbed06b947d962); avoid committing directly to `main` and always create a new branch for your changes.
 
 If you prefer using Git GUI-based tools, refer to [this guide](https://learntodroid.com/how-to-use-git-and-github-in-android-studio/)
 about Git integration in Android Studio. Specifically, check the "How to Contribute to an Existing
