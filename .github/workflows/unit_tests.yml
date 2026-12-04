@@ -10,9 +10,6 @@ on:
       - '.github/workflows/unit_tests.yml'
   push:
     branches:
-      # `master` mientras la rama por defecto siga siendo esa; `main` tras el
-      # renombrado. Se listan ambas para no dejar ninguna ventana sin CI.
-      - master
       - main
     paths:
       - 'src/**'
