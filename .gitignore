@@ -12,3 +12,5 @@ gen
 generated-src/
 .kotlin
 *.jks
+/AGENTS.md
+/CLAUDE.md
