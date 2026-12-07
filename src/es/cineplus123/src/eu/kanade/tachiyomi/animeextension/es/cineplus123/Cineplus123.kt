@@ -171,8 +171,6 @@ abstract class Cineplus123 : DooPlay() {
     }
 
     // ============================= Utilities ==============================
-    override fun String.toDate() = 0L
-
     override fun List<Video>.sortVideos(): List<Video> {
         val quality = preferences.getString(prefQualityKey, prefQualityDefault)!!
         val lang = preferences.getString(PREF_LANG_KEY, PREF_LANG_DEFAULT)!!
