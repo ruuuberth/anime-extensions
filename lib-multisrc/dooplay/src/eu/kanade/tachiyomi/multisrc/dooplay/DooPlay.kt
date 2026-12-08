@@ -467,9 +467,10 @@ abstract class DooPlay :
         ).reversed()
     }
 
-    protected open val dateFormatter by lazy {
-        SimpleDateFormat("MMMM. dd, yyyy", Locale.ENGLISH)
-    }
+    // SimpleDateFormat is not thread-safe: a shared instance corrupts its calendar
+    // when two episodes are parsed at once, silently turning dates into 0.
+    protected open val dateFormatter: SimpleDateFormat
+        get() = SimpleDateFormat("MMMM. dd, yyyy", Locale.ENGLISH)
 
     protected open fun String.toDate(): Long = runCatching { dateFormatter.parse(trim())?.time }
         .getOrNull() ?: 0L
