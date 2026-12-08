@@ -467,8 +467,7 @@ abstract class DooPlay :
         ).reversed()
     }
 
-    // SimpleDateFormat is not thread-safe: a shared instance corrupts its calendar
-    // when two episodes are parsed at once, silently turning dates into 0.
+    // Getter, not lazy: SimpleDateFormat is not thread-safe and parses run concurrently.
     protected open val dateFormatter: SimpleDateFormat
         get() = SimpleDateFormat("MMMM. dd, yyyy", Locale.ENGLISH)
 
