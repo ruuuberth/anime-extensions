@@ -467,7 +467,6 @@ abstract class DooPlay :
         ).reversed()
     }
 
-    // Getter, not lazy: SimpleDateFormat is not thread-safe and parses run concurrently.
     protected open val dateFormatter: SimpleDateFormat
         get() = SimpleDateFormat("MMMM. dd, yyyy", Locale.ENGLISH)
 
