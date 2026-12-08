@@ -467,9 +467,8 @@ abstract class DooPlay :
         ).reversed()
     }
 
-    protected open val dateFormatter by lazy {
-        SimpleDateFormat("MMMM. dd, yyyy", Locale.ENGLISH)
-    }
+    protected open val dateFormatter: SimpleDateFormat
+        get() = SimpleDateFormat("MMMM. dd, yyyy", Locale.ENGLISH)
 
     protected open fun String.toDate(): Long = runCatching { dateFormatter.parse(trim())?.time }
         .getOrNull() ?: 0L
