@@ -145,16 +145,13 @@ abstract class Javgg :
 
     override fun episodeListParse(response: Response): List<SEpisode> {
         val document = response.asJsoup()
-        return if (document.select(".dooplay_player_option").any()) {
-            listOf(
-                SEpisode.create().apply {
-                    name = "Episode 1"
-                    episode_number = 1F
-                    setUrlWithoutDomain(document.location())
-                },
-            )
-        } else {
-            emptyList()
+        return JavggParsing.episodes(document).map { info ->
+            SEpisode.create().apply {
+                name = "Episode 1"
+                episode_number = 1F
+                date_upload = info.dateUpload
+                setUrlWithoutDomain(info.url)
+            }
         }
     }
 
