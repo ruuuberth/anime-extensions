@@ -148,7 +148,6 @@ abstract class Javgg :
 
     override fun episodeListParse(response: Response): List<SEpisode> {
         val document = response.asJsoup()
-        // SimpleDateFormat is not thread-safe, so a fresh instance per call beats a shared one.
         val dateFormat = SimpleDateFormat("MMM. dd, yyyy", Locale.ENGLISH)
         val dateUpload = dateFormat.tryParse(
             document.selectFirst("span.date[itemprop=dateCreated]")?.text(),
