@@ -19,12 +19,9 @@ import keiyoushi.annotation.Source
 import keiyoushi.utils.AnimeHttpLegacySource
 import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.parallelCatchingFlatMapBlocking
-import keiyoushi.utils.tryParse
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import okhttp3.Response
-import java.text.SimpleDateFormat
-import java.util.Locale
 
 @Source
 abstract class Javgg :
@@ -148,21 +145,13 @@ abstract class Javgg :
 
     override fun episodeListParse(response: Response): List<SEpisode> {
         val document = response.asJsoup()
-        val dateFormat = SimpleDateFormat("MMM. dd, yyyy", Locale.ENGLISH)
-        val dateUpload = dateFormat.tryParse(
-            document.selectFirst("span.date[itemprop=dateCreated]")?.text(),
-        )
-        return if (document.select(".dooplay_player_option").any()) {
-            listOf(
-                SEpisode.create().apply {
-                    name = "Episode 1"
-                    episode_number = 1F
-                    date_upload = dateUpload
-                    setUrlWithoutDomain(document.location())
-                },
-            )
-        } else {
-            emptyList()
+        return JavggParsing.episodes(document).map { info ->
+            SEpisode.create().apply {
+                name = "Episode 1"
+                episode_number = 1F
+                date_upload = info.dateUpload
+                setUrlWithoutDomain(info.url)
+            }
         }
     }
 
