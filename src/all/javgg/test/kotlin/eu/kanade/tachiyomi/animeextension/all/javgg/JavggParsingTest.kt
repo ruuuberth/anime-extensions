@@ -17,6 +17,8 @@ class JavggParsingTest {
 
     private fun playerOption() = """<div class="dooplay_player_option"></div>"""
 
+    // The site dates are read in the device's local timezone, so the expected value
+    // must be built the same way or the assertion breaks on other machines.
     private fun epoch(date: String): Long =
         SimpleDateFormat("MMM. dd, yyyy", Locale.ENGLISH).parse(date)?.time ?: error("Fixture date should parse")
 
