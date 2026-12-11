@@ -64,8 +64,6 @@ abstract class Javgg :
             "StreamHideVid",
             "TurboPlay",
         )
-
-        private val DATE_FORMAT by lazy { SimpleDateFormat("MMM. dd, yyyy", Locale.ENGLISH) }
     }
 
     override fun animeDetailsParse(response: Response): SAnime {
@@ -150,7 +148,9 @@ abstract class Javgg :
 
     override fun episodeListParse(response: Response): List<SEpisode> {
         val document = response.asJsoup()
-        val dateUpload = DATE_FORMAT.tryParse(
+        // SimpleDateFormat is not thread-safe, so a fresh instance per call beats a shared one.
+        val dateFormat = SimpleDateFormat("MMM. dd, yyyy", Locale.ENGLISH)
+        val dateUpload = dateFormat.tryParse(
             document.selectFirst("span.date[itemprop=dateCreated]")?.text(),
         )
         return if (document.select(".dooplay_player_option").any()) {
