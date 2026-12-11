@@ -9,7 +9,7 @@ import java.util.Locale
 
 class JavggParsingTest {
 
-    private val url = "https://javgg.pro/jav/dldss-596/"
+    private val url = "https://javgg.net/jav/dldss-596/"
 
     private fun document(html: String): Document = Jsoup.parse(html, url)
 
@@ -18,7 +18,7 @@ class JavggParsingTest {
     private fun playerOption() = """<div class="dooplay_player_option"></div>"""
 
     private fun epoch(date: String): Long =
-        SimpleDateFormat("MMM. dd, yyyy", Locale.ENGLISH).parse(date).time
+        SimpleDateFormat("MMM. dd, yyyy", Locale.ENGLISH).parse(date)?.time ?: error("Fixture date should parse")
 
     @Test
     fun `date reads the published date from the page`() {
@@ -26,7 +26,7 @@ class JavggParsingTest {
 
         assertEquals(1, episodes.size)
         assertEquals(epoch("Dec. 08, 2026"), episodes.single().dateUpload)
-        assertEquals("/jav/dldss-596/", episodes.single().url)
+        assertEquals(url, episodes.single().url)
     }
 
     @Test
@@ -34,7 +34,9 @@ class JavggParsingTest {
         val single = JavggParsing.episodes(document(pageDate("Sep. 25, 2017") + playerOption()))
         val old = JavggParsing.episodes(document(pageDate("Jan. 01, 2020") + playerOption()))
 
+        assertEquals(1, single.size)
         assertEquals(epoch("Sep. 25, 2017"), single.single().dateUpload)
+        assertEquals(1, old.size)
         assertEquals(epoch("Jan. 01, 2020"), old.single().dateUpload)
     }
 
@@ -42,6 +44,7 @@ class JavggParsingTest {
     fun `a page without a date leaves the upload date unknown`() {
         val episodes = JavggParsing.episodes(document(playerOption()))
 
+        assertEquals(1, episodes.size)
         assertEquals(0L, episodes.single().dateUpload)
     }
 
@@ -49,6 +52,7 @@ class JavggParsingTest {
     fun `a date in an unexpected shape leaves the upload date unknown`() {
         val episodes = JavggParsing.episodes(document(pageDate("8 de diciembre de 2026") + playerOption()))
 
+        assertEquals(1, episodes.size)
         assertEquals(0L, episodes.single().dateUpload)
     }
 
