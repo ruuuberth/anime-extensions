@@ -819,9 +819,6 @@ abstract class AniZone :
         }
     }
 
-    /** Finds the raw (still-escaped) argument to `JSON.parse('...')` for the x-data key named [key]. */
-    private fun String.findRawJsonParseArg(key: String): String? = JSON_PARSE_REGEX.findAll(this).firstOrNull { it.groupValues[1] == key }?.groupValues?.get(2)
-
     /**
      * Removes a field's value from a raw (still hex-escaped) x-data
      * object, given the field is one [extractJsonListFromXData]'s caller
@@ -967,7 +964,6 @@ abstract class AniZone :
         private val SLUG_REGEX = Regex("""anmSlug:\s*'([^']+)'""")
         private val SET_VIDEO_REGEX = Regex("""setVideo\(['"]?(\d+)['"]?\)""")
 
-        private val JSON_PARSE_REGEX = Regex("""([a-zA-Z0-9_]+):\s*JSON\.parse\('((?:[^'\\]|\\.)*)'\)""")
         private val VIDSTACK_REGEX = Regex("""JSON\.parse\('((?:[^'\\]|\\.)*)'\)""")
         private val DATE_REGEX = Regex("""\d{4}-\d{2}-\d{2}""")
         private val SEASON_REGEX = Regex("(?i)s\\d+")
