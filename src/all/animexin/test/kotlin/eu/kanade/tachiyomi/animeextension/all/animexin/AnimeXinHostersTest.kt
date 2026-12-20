@@ -147,6 +147,16 @@ class AnimeXinHostersTest {
     }
 
     @Test
+    fun `disabling one hoster does not affect the other hosters`() = runBlocking {
+        val url = "https://ok.ru/videoembed/16857702992436"
+
+        val videos = hosters().videos(url, "Hardsub English Ok.ru AX", allEnabled - "dood")
+
+        assertEquals(listOf("ok.ru"), called)
+        assertEquals(url, videos.single().videoUrl)
+    }
+
+    @Test
     fun `a url without a known hoster extracts nothing`() = runBlocking {
         val videos = hosters().videos("https://rumble.com/embed/x", "Hardsub English Rumble AX", allEnabled)
 
