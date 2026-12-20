@@ -658,15 +658,11 @@ abstract class AniZone :
     }
 
     private fun LivewireDto.getHtml(mapKey: String): Document {
-        val data = this.components.first()
+        val data = this.firstHtml() ?: return parseBodyFragment("", baseUrl)
 
-        snapShots[mapKey] = data.snapshot.replace("\\\"", "\"")
+        snapShots[mapKey] = data.snapshot
 
-        return parseBodyFragment(
-            data.effects.html.replace("\\\"", "\"")
-                .replace("\\n", ""),
-            baseUrl,
-        )
+        return parseBodyFragment(data.html, baseUrl)
     }
 
     private fun Document.getSnapshot(): String? = this.selectFirst("main > div[wire:snapshot], main > ul[wire:snapshot]")

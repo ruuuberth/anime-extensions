@@ -23,6 +23,19 @@ class LivewireDto(
     }
 }
 
+internal class LivewireHtml(
+    val snapshot: String,
+    val html: String,
+)
+
+internal fun LivewireDto.firstHtml(): LivewireHtml? {
+    val component = components.firstOrNull() ?: return null
+    return LivewireHtml(
+        snapshot = component.snapshot.replace("\\\"", "\""),
+        html = component.effects.html.replace("\\\"", "\"").replace("\\n", ""),
+    )
+}
+
 @Serializable
 class DispatchDto(
     val name: String,
