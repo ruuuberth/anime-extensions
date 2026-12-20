@@ -25,25 +25,21 @@ class DoodExtractor(private val client: OkHttpClient) {
             val content = response.body.string()
             if (!content.contains("'/pass_md5/")) return null
 
-            // Obtener la calidad del título de la página
             val extractedQuality = Regex("\\d{3,4}p")
                 .find(content.substringAfter("<title>").substringBefore("</title>"))
                 ?.groupValues
                 ?.getOrNull(0)
 
-            // Determinar la calidad a usar
             val newQuality = listOfNotNull(
                 prefix,
                 "Doodstream " + (extractedQuality ?: (if (redirect) "mirror" else "")),
             ).joinToString(" - ")
 
-            // Obtener el hash MD5
             val md5 = doodHost + (Regex("/pass_md5/[^']*").find(content)?.value ?: return null)
             val token = md5.substringAfterLast("/")
             val randomString = createHashTable()
             val expiry = System.currentTimeMillis()
 
-            // Obtener la URL del video
             val videoUrlStart = client.newCall(
                 GET(
                     md5,
@@ -64,7 +60,6 @@ class DoodExtractor(private val client: OkHttpClient) {
         return video?.let(::listOf) ?: emptyList()
     }
 
-    // Método para generar una cadena aleatoria
     private fun createHashTable(length: Int = 10): String {
         val alphabet = ('A'..'Z') + ('a'..'z') + ('0'..'9')
         return buildString {
@@ -74,12 +69,10 @@ class DoodExtractor(private val client: OkHttpClient) {
         }
     }
 
-    // Método para obtener la base de la URL
     private fun getBaseUrl(url: String): String = URI(url).let {
         "${it.scheme}://${it.host}"
     }
 
-    // Método para obtener headers personalizados
     internal fun doodHeaders(host: String) = Headers.Builder().apply {
         add("User-Agent", "Aniyomi")
         add("Referer", "$host/")
