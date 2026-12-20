@@ -60,8 +60,7 @@ abstract class AnimeXin : AnimeStream() {
         vidstreaming = HosterVideos { url, name -> vidstreamingExtractor.videosFromUrl(url, "$name - ") },
     )
 
-    override suspend fun getVideoList(url: String, name: String): List<Video> =
-        hosters.videos(url, name, preferences.enabledHosters)
+    override suspend fun getVideoList(url: String, name: String): List<Video> = hosters.videos(url, name, preferences.enabledHosters)
 
     // ============================== Settings ==============================
     override fun setupPreferenceScreen(screen: PreferenceScreen) {
