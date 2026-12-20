@@ -31,17 +31,22 @@ internal object TvanimeParsing {
         val provider: String,
     )
 
-    fun catalogItems(document: Document): List<CatalogItem> = document.select(".catalog-grid article.anime-card").map { card ->
-        CatalogItem(
-            url = card.selectFirst(".anime-card-title a")?.absUrl("href")
-                ?: card.selectFirst(".anime-card-image")?.absUrl("href").orEmpty(),
-            title = card.selectFirst(".anime-card-title")?.text().orEmpty(),
-            thumbnailUrl = card.selectFirst(".anime-card-image img")?.absUrl("src").orEmpty(),
-            status = card.select(".anime-card-meta span")
-                .map { it.text().trim() }
-                .firstOrNull { it == "Finalizado" || it == "En emisión" || it == "Próximamente" }
-                .orEmpty(),
-        )
+    fun catalogItems(document: Document): List<CatalogItem> = document.select(".catalog-grid article.anime-card").mapNotNull { card ->
+        val url = card.selectFirst(".anime-card-title a")?.absUrl("href")
+            ?: card.selectFirst(".anime-card-image")?.absUrl("href")
+        if (url.isNullOrBlank()) {
+            null
+        } else {
+            CatalogItem(
+                url = url,
+                title = card.selectFirst(".anime-card-title")?.text().orEmpty(),
+                thumbnailUrl = card.selectFirst(".anime-card-image img")?.absUrl("src").orEmpty(),
+                status = card.select(".anime-card-meta span")
+                    .map { it.text().trim() }
+                    .firstOrNull { it == "Finalizado" || it == "En emisión" || it == "Próximamente" }
+                    .orEmpty(),
+            )
+        }
     }
 
     fun hasNextCatalogPage(document: Document, currentPage: Int): Boolean = document.select(".catalog-pagination nav a")

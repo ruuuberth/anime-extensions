@@ -144,6 +144,34 @@ class TvanimeParsingTest {
     }
 
     @Test
+    fun `catalog cards without a link are skipped`() {
+        val html = """
+            <html><body>
+            <div class="catalog-grid">
+                <article class="anime-card">
+                    <div class="anime-card-body">
+                        <h2 class="anime-card-title"><a>Broken</a></h2>
+                    </div>
+                </article>
+                <article class="anime-card">
+                    <a class="anime-card-image" href="/anime/valid">
+                        <img src="/covers/3.jpg" alt="Valid">
+                    </a>
+                    <div class="anime-card-body">
+                        <h2 class="anime-card-title"><a href="/anime/valid">Valid</a></h2>
+                    </div>
+                </article>
+            </div>
+            </body></html>
+        """.trimIndent()
+
+        val items = TvanimeParsing.catalogItems(document(html))
+
+        assertEquals(1, items.size)
+        assertEquals("https://tvanime.tv/anime/valid", items[0].url)
+    }
+
+    @Test
     fun `catalog status stays empty when the card shows no known status`() {
         val items = TvanimeParsing.catalogItems(document(catalogHtml))
 
