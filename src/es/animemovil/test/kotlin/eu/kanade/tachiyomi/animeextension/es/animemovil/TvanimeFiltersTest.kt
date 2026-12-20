@@ -44,4 +44,16 @@ class TvanimeFiltersTest {
 
         assertEquals(listOf("q" to "naruto"), parameters)
     }
+
+    @Test
+    fun `text search ignores every active filter`() {
+        val filters = TvanimeFilters.FILTER_LIST
+        filters.filterIsInstance<TvanimeFilters.GenreFilter>().single().state = 2
+        filters.filterIsInstance<TvanimeFilters.StatusFilter>().single().state = 2
+        filters.filterIsInstance<TvanimeFilters.TypeFilter>().single().state = 3
+
+        val parameters = TvanimeFilters.getSearchQuery("  naruto  ", filters).parameters()
+
+        assertEquals(listOf("q" to "naruto"), parameters)
+    }
 }
