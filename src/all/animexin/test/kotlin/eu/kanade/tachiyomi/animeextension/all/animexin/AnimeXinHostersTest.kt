@@ -10,7 +10,7 @@ class AnimeXinHostersTest {
 
     private val called = mutableListOf<String>()
 
-    private val allEnabled = setOf("ok.ru", "dailymotion", "dood", "gdriveplayer", "youtube", "vidstreaming")
+    private val allEnabled = setOf("ok.ru", "dailymotion", "dood", "gdriveplayer", "youtube", "vidstreaming", "rumble", "mega")
 
     private fun extractor(tag: String) = HosterVideos { url, _ ->
         called += tag
@@ -24,6 +24,8 @@ class AnimeXinHostersTest {
         gdriveplayer = extractor("gdriveplayer"),
         youTube = extractor("youtube"),
         vidstreaming = extractor("vidstreaming"),
+        rumble = extractor("rumble"),
+        mega = extractor("mega"),
     )
 
     @Test
@@ -158,7 +160,67 @@ class AnimeXinHostersTest {
 
     @Test
     fun `a url without a known hoster extracts nothing`() = runBlocking {
-        val videos = hosters().videos("https://rumble.com/embed/x", "Hardsub English Rumble AX", allEnabled)
+        val videos = hosters().videos("https://odysee.com/\$/embed/@Dontreto:9/x", "Hardsub English Odysee AX", allEnabled)
+
+        assertTrue(videos.isEmpty())
+        assertTrue(called.isEmpty())
+    }
+
+    @Test
+    fun `rumble videos are extracted when the hoster is enabled`() = runBlocking {
+        val url = "https://rumble.com/embed/v7hvkyg/?pub=4qfz5q"
+
+        val videos = hosters().videos(url, "Hardsub English Rumble AX", allEnabled)
+
+        assertEquals(listOf("rumble"), called)
+        assertEquals(url, videos.single().videoUrl)
+    }
+
+    @Test
+    fun `mega videos are extracted when the hoster is enabled`() = runBlocking {
+        val url = "https://mega.nz/embed/6lwRGL6D#yu2yfFzjW19qEnL190j1DopFrg5Jy7y36VUPenUTnts"
+
+        val videos = hosters().videos(url, "Hardsub English Mega AX", allEnabled)
+
+        assertEquals(listOf("mega"), called)
+        assertEquals(url, videos.single().videoUrl)
+    }
+
+    @Test
+    fun `my3cloud dood mirrors are extracted when the dood hoster is enabled`() = runBlocking {
+        val url = "https://my3cloud.com/e/pbk6uaa4gtpt"
+
+        val videos = hosters().videos(url, "All Sub Player Dood AX", allEnabled)
+
+        assertEquals(listOf("dood"), called)
+        assertEquals(url, videos.single().videoUrl)
+    }
+
+    @Test
+    fun `disabling rumble removes its videos`() = runBlocking {
+        val url = "https://rumble.com/embed/v7hvkyg/?pub=4qfz5q"
+
+        val videos = hosters().videos(url, "Hardsub English Rumble AX", allEnabled - "rumble")
+
+        assertTrue(videos.isEmpty())
+        assertTrue(called.isEmpty())
+    }
+
+    @Test
+    fun `disabling mega removes its videos`() = runBlocking {
+        val url = "https://mega.nz/embed/6lwRGL6D#yu2yfFzjW19qEnL190j1DopFrg5Jy7y36VUPenUTnts"
+
+        val videos = hosters().videos(url, "Hardsub English Mega AX", allEnabled - "mega")
+
+        assertTrue(videos.isEmpty())
+        assertTrue(called.isEmpty())
+    }
+
+    @Test
+    fun `disabling dood removes my3cloud mirrors too`() = runBlocking {
+        val url = "https://my3cloud.com/e/pbk6uaa4gtpt"
+
+        val videos = hosters().videos(url, "All Sub Player Dood AX", allEnabled - "dood")
 
         assertTrue(videos.isEmpty())
         assertTrue(called.isEmpty())
