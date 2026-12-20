@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.multisrc.animestream.AnimeStream
 import keiyoushi.annotation.Source
 import keiyoushi.utils.addListPreference
+import keiyoushi.utils.addSetPreference
 import keiyoushi.utils.delegate
 import org.jsoup.nodes.Document
 
@@ -44,30 +45,22 @@ abstract class AnimeXin : AnimeStream() {
     private val vidstreamingExtractor by lazy { VidstreamingExtractor(client) }
     private val youTubeExtractor by lazy { YouTubeExtractor(client) }
 
-    override suspend fun getVideoList(url: String, name: String): List<Video> {
-        val prefix = "$name - "
-        return when {
-            url.contains("ok.ru") -> okruExtractor.videosFromUrl(url, prefix)
+    private val hosters = AnimeXinHosters(
+        okru = HosterVideos { url, name -> okruExtractor.videosFromUrl(url, "$name - ") },
+        dailymotion = HosterVideos { url, name -> dailymotionExtractor.videosFromUrl(url, "$name - ") },
+        dood = HosterVideos { url, name -> doodExtractor.videosFromUrl(url, name) },
+        gdriveplayer = HosterVideos { url, name ->
+            val gdriveHeaders = headersBuilder()
+                .add("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8")
+                .add("Referer", "$baseUrl/")
+                .build()
+            gdrivePlayerExtractor.videosFromUrl(url, name, gdriveHeaders)
+        },
+        youTube = HosterVideos { url, name -> youTubeExtractor.videosFromUrl(url, "$name - ") },
+        vidstreaming = HosterVideos { url, name -> vidstreamingExtractor.videosFromUrl(url, "$name - ") },
+    )
 
-            url.contains("dailymotion") -> dailymotionExtractor.videosFromUrl(url, prefix)
-
-            url.contains("https://dood") -> doodExtractor.videosFromUrl(url, name)
-
-            url.contains("gdriveplayer") -> {
-                val gdriveHeaders = headersBuilder()
-                    .add("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8")
-                    .add("Referer", "$baseUrl/")
-                    .build()
-                gdrivePlayerExtractor.videosFromUrl(url, name, gdriveHeaders)
-            }
-
-            url.contains("youtube.com") -> youTubeExtractor.videosFromUrl(url, prefix)
-
-            url.contains("vidstreaming") -> vidstreamingExtractor.videosFromUrl(url, prefix)
-
-            else -> emptyList()
-        }
-    }
+    override suspend fun getVideoList(url: String, name: String): List<Video> = hosters.videos(url, name, preferences.enabledHosters)
 
     // ============================== Settings ==============================
     override fun setupPreferenceScreen(screen: PreferenceScreen) {
@@ -81,9 +74,19 @@ abstract class AnimeXin : AnimeStream() {
             default = PREF_LANG_DEFAULT,
             summary = "%s",
         )
+
+        screen.addSetPreference(
+            key = PREF_HOSTER_KEY,
+            title = "Enable/Disable Hosts",
+            summary = "",
+            entries = HOSTER_NAMES,
+            entryValues = HOSTER_ENTRY_VALUES,
+            default = PREF_HOSTER_DEFAULT,
+        )
     }
 
     private val SharedPreferences.langPref by preferences.delegate(PREF_LANG_KEY, PREF_LANG_DEFAULT)
+    private val SharedPreferences.enabledHosters by preferences.delegate(PREF_HOSTER_KEY, PREF_HOSTER_DEFAULT)
 
     // ============================= Utilities ==============================
     override fun List<Video>.sortVideos(): List<Video> {
@@ -106,5 +109,10 @@ abstract class AnimeXin : AnimeStream() {
             "All Sub", "Arabic", "English", "German", "Indonesia", "Italian",
             "Polish", "Portuguese", "Spanish", "Thai", "Turkish",
         )
+
+        private const val PREF_HOSTER_KEY = "hoster_selection"
+        private val HOSTER_NAMES = listOf("Ok.ru", "Dailymotion", "Dood", "Gdriveplayer", "YouTube", "Vidstreaming")
+        private val HOSTER_ENTRY_VALUES = HOSTER_NAMES.map { it.lowercase() }
+        private val PREF_HOSTER_DEFAULT = HOSTER_NAMES.map { it.lowercase() }.toSet()
     }
 }
