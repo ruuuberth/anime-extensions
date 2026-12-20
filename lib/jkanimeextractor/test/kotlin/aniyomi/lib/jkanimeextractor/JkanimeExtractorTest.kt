@@ -24,4 +24,25 @@ class JkanimeExtractorTest {
 
         assertEquals(videoUrl, extractor.amazonVideoUrlFromDocument(Jsoup.parse(html)))
     }
+
+    @Test
+    fun `malformed sources script returns null`() {
+        val html = "<html><body><script>sources: [{invalid json}]</script></body></html>"
+
+        assertNull(extractor.amazonVideoUrlFromDocument(Jsoup.parse(html)))
+    }
+
+    @Test
+    fun `truncated sources script returns null`() {
+        val html = """<html><body><script>sources: [{"file":"https://cdn.example/amazon.mp4"</script></body></html>"""
+
+        assertNull(extractor.amazonVideoUrlFromDocument(Jsoup.parse(html)))
+    }
+
+    @Test
+    fun `empty file value returns null`() {
+        val html = """<html><body><script>sources: [{"file":"","label":"HD"}]</script></body></html>"""
+
+        assertNull(extractor.amazonVideoUrlFromDocument(Jsoup.parse(html)))
+    }
 }

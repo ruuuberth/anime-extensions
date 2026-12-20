@@ -93,9 +93,10 @@ class JkanimeExtractor(
     }
 
     internal fun amazonVideoUrlFromDocument(document: Document): String? = document.selectFirst("script:containsData(sources: [)")?.data()
-        ?.substringAfter("[{\"file\":\"")
-        ?.substringBefore("\",")
+        ?.substringAfter("[{\"file\":\"", missingDelimiterValue = "")
+        ?.substringBefore("\",", missingDelimiterValue = "")
         ?.replace("\\", "")
+        ?.takeIf { it.isNotBlank() }
 }
 
 @Serializable

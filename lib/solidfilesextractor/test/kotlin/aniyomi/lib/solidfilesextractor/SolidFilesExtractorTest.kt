@@ -29,4 +29,20 @@ class SolidFilesExtractorTest {
         assertEquals("https://cdn.example/video.mp4", videos.single().videoUrl)
         assertEquals("ES SolidFiles", videos.single().videoTitle)
     }
+
+    @Test
+    fun `missing download url is skipped`() {
+        val videos = extractor.videosFromDocument(page("""{"other":1}"""), "")
+
+        assertEquals(emptyList<Video>(), videos)
+    }
+
+    @Test
+    fun `multiple scripts extract only the matching download url`() {
+        val html = """<html><body><script>no data</script><script>{"downloadUrl":"https://cdn.example/video.mp4","other":1}</script></body></html>"""
+        val videos = extractor.videosFromDocument(Jsoup.parse(html), "")
+
+        assertEquals(1, videos.size)
+        assertEquals("https://cdn.example/video.mp4", videos.single().videoUrl)
+    }
 }
