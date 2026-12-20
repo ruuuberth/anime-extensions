@@ -13,6 +13,7 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import org.jsoup.nodes.Document
 
 class JkanimeExtractor(
     private val client: OkHttpClient,
@@ -83,16 +84,19 @@ class JkanimeExtractor(
 
     suspend fun amazonExtractor(url: String): String {
         val document = client.newCall(GET(url.replace(".com", ".tv"))).awaitSuccess().useAsJsoup()
-        val videoUrl = document.selectFirst("script:containsData(sources: [)")?.data()
-            ?.substringAfter("[{\"file\":\"")
-            ?.substringBefore("\",")
-            ?.replace("\\", "")
-            ?: return ""
+        val videoUrl = amazonVideoUrlFromDocument(document) ?: return ""
         return try {
             if (client.newCall(GET(videoUrl)).awaitSuccess().use { it.code } == 200) videoUrl else ""
         } catch (_: Exception) {
             ""
         }
+    }
+
+    internal fun amazonVideoUrlFromDocument(document: Document): String? {
+        return document.selectFirst("script:containsData(sources: [)")?.data()
+            ?.substringAfter("[{\"file\":\"")
+            ?.substringBefore("\",")
+            ?.replace("\\", "")
     }
 }
 
