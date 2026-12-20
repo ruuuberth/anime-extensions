@@ -45,36 +45,23 @@ abstract class AnimeXin : AnimeStream() {
     private val vidstreamingExtractor by lazy { VidstreamingExtractor(client) }
     private val youTubeExtractor by lazy { YouTubeExtractor(client) }
 
-    override suspend fun getVideoList(url: String, name: String): List<Video> {
-        val prefix = "$name - "
-        val enabledHosters = preferences.enabledHosters
-        return when {
-            enabledHosters.contains("ok.ru") && url.contains("ok.ru") ->
-                okruExtractor.videosFromUrl(url, prefix)
+    private val hosters = AnimeXinHosters(
+        okru = HosterVideos { url, name -> okruExtractor.videosFromUrl(url, "$name - ") },
+        dailymotion = HosterVideos { url, name -> dailymotionExtractor.videosFromUrl(url, "$name - ") },
+        dood = HosterVideos { url, name -> doodExtractor.videosFromUrl(url, name) },
+        gdriveplayer = HosterVideos { url, name ->
+            val gdriveHeaders = headersBuilder()
+                .add("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8")
+                .add("Referer", "$baseUrl/")
+                .build()
+            gdrivePlayerExtractor.videosFromUrl(url, name, gdriveHeaders)
+        },
+        youTube = HosterVideos { url, name -> youTubeExtractor.videosFromUrl(url, "$name - ") },
+        vidstreaming = HosterVideos { url, name -> vidstreamingExtractor.videosFromUrl(url, "$name - ") },
+    )
 
-            enabledHosters.contains("dailymotion") && url.contains("dailymotion") ->
-                dailymotionExtractor.videosFromUrl(url, prefix)
-
-            enabledHosters.contains("dood") && url.contains("https://dood") ->
-                doodExtractor.videosFromUrl(url, name)
-
-            enabledHosters.contains("gdriveplayer") && url.contains("gdriveplayer") -> {
-                val gdriveHeaders = headersBuilder()
-                    .add("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8")
-                    .add("Referer", "$baseUrl/")
-                    .build()
-                gdrivePlayerExtractor.videosFromUrl(url, name, gdriveHeaders)
-            }
-
-            enabledHosters.contains("youtube") && url.contains("youtube.com") ->
-                youTubeExtractor.videosFromUrl(url, prefix)
-
-            enabledHosters.contains("vidstreaming") && url.contains("vidstreaming") ->
-                vidstreamingExtractor.videosFromUrl(url, prefix)
-
-            else -> emptyList()
-        }
-    }
+    override suspend fun getVideoList(url: String, name: String): List<Video> =
+        hosters.videos(url, name, preferences.enabledHosters)
 
     // ============================== Settings ==============================
     override fun setupPreferenceScreen(screen: PreferenceScreen) {
