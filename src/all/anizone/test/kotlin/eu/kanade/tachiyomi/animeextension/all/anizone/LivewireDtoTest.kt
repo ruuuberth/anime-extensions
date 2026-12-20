@@ -12,6 +12,24 @@ class LivewireDtoTest {
     }
 
     @Test
+    fun `the snapshot keeps escaped newlines while unescaping quotes`() {
+        val dto = LivewireDto(
+            listOf(
+                LivewireDto.ComponentDto(
+                    snapshot = """{"a":"line1\nline2 \"q\"""}""",
+                    effects = LivewireDto.ComponentDto.EffectsDto(
+                        html = """<p>x</p>""",
+                    ),
+                ),
+            ),
+        )
+
+        val html = requireNotNull(dto.firstHtml())
+
+        assertEquals("""{"a":"line1\nline2 "q""}""", html.snapshot)
+    }
+
+    @Test
     fun `the first component provides its cleaned snapshot and html`() {
         val dto = LivewireDto(
             listOf(
