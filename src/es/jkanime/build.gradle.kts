@@ -6,7 +6,7 @@ plugins {
 
 yuzono {
     name = "Jkanime"
-    versionCode = 54
+    versionCode = 55
     contentWarning = ContentWarning.SAFE
     libVersion = "14"
 
@@ -18,6 +18,7 @@ yuzono {
 
 dependencies {
     implementation(project(":lib:doodextractor"))
+    implementation(project(":lib:jkanimeextractor"))
     implementation(project(":lib:okruextractor"))
     implementation(project(":lib:mixdropextractor"))
     implementation(project(":lib:mp4uploadextractor"))

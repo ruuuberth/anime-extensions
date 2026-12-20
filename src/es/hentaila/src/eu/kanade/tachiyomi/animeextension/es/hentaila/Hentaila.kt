@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.animeextension.es.hentaila
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceScreen
 import aniyomi.lib.burstcloudextractor.BurstCloudExtractor
+import aniyomi.lib.mediafireextractor.MediaFireExtractor
 import aniyomi.lib.mp4uploadextractor.Mp4uploadExtractor
 import aniyomi.lib.sendvidextractor.SendvidExtractor
 import aniyomi.lib.streamwishextractor.StreamWishExtractor
@@ -11,7 +12,6 @@ import aniyomi.lib.vidhideextractor.VidHideExtractor
 import aniyomi.lib.voeextractor.VoeExtractor
 import aniyomi.lib.youruploadextractor.YourUploadExtractor
 import eu.kanade.tachiyomi.animeextension.es.hentaila.extractors.FireLoadExtractor
-import eu.kanade.tachiyomi.animeextension.es.hentaila.extractors.MediaFireExtractor
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilter
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
@@ -297,7 +297,7 @@ abstract class Hentaila :
 
                         "sendvid" -> sendvidExtractor.videosFromUrl(each.url)
 
-                        "mediafire" -> mediaFireExtractor.getVideoFromUrl(each.url)
+                        "mediafire" -> listOfNotNull(mediaFireExtractor.getVideoFromUrl(each.url))
 
                         "fireload" -> fireLoadExtractor.getVideoFromUrl(each.url)
 

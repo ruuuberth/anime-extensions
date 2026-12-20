@@ -1,4 +1,4 @@
-package eu.kanade.tachiyomi.animeextension.es.monoschinos.extractors
+package aniyomi.lib.solidfilesextractor
 
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.network.GET
@@ -10,15 +10,10 @@ class SolidFilesExtractor(private val client: OkHttpClient) {
     suspend fun videosFromUrl(url: String, prefix: String = ""): List<Video> {
         val document = client.newCall(GET(url)).awaitSuccess().useAsJsoup()
         return document.select("script").mapNotNull { script ->
-            if (script.data().contains("\"downloadUrl\":")) {
-                val data = script.data().substringAfter("\"downloadUrl\":").substringBefore(",")
-                val url = data.replace("\"", "")
-                val videoUrl = url
-                val quality = prefix + "SolidFiles"
-                Video(videoUrl, quality, videoUrl)
-            } else {
-                null
-            }
+            val data = script.data()
+            if (!data.contains("\"downloadUrl\":")) return@mapNotNull null
+            val videoUrl = data.substringAfter("\"downloadUrl\":").substringBefore(",").replace("\"", "")
+            Video(videoUrl, prefix + "SolidFiles", videoUrl)
         }
     }
 }

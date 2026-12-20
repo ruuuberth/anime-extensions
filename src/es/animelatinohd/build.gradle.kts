@@ -6,7 +6,7 @@ plugins {
 
 yuzono {
     name = "AnimeLatinoHD"
-    versionCode = 58
+    versionCode = 59
     contentWarning = ContentWarning.SAFE
     libVersion = "14"
 
@@ -21,5 +21,6 @@ dependencies {
     implementation(project(":lib:streamtapeextractor"))
     implementation(project(":lib:okruextractor"))
     implementation(project(":lib:doodextractor"))
+    implementation(project(":lib:solidfilesextractor"))
     implementation(project(":lib:streamwishextractor"))
 }
