@@ -18,17 +18,16 @@ import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.network.GET
-import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.util.asJsoup
 import keiyoushi.annotation.Source
 import keiyoushi.utils.AnimeHttpLegacySource
 import keiyoushi.utils.firstInstanceOrNull
 import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.parallelCatchingFlatMapBlocking
-import keiyoushi.utils.useAsJsoup
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import okhttp3.Response
+import java.io.IOException
 import java.net.URLEncoder
 import java.util.Locale
 
@@ -49,7 +48,13 @@ abstract class AnimeMovil :
         private const val PREF_SERVER_KEY = "preferred_server"
         private const val PREF_SERVER_DEFAULT = "VIP"
         private val SERVER_LIST = arrayOf(
-            "VIP", "Mega", "Voe", "MP4Upload", "StreamWish", "YourUpload", "VidHide",
+            "VIP",
+            "Mega",
+            "Voe",
+            "MP4Upload",
+            "StreamWish",
+            "YourUpload",
+            "VidHide",
         )
     }
 
@@ -129,7 +134,9 @@ abstract class AnimeMovil :
             val ajaxHeaders = headers.newBuilder().add("X-Requested-With", "XMLHttpRequest").build()
             for (page in 2..lastPage) {
                 val request = GET("$baseUrl/anime/$slug/episodes/$page", ajaxHeaders)
-                cards += TvanimeParsing.episodeCards(client.newCall(request).awaitSuccess().useAsJsoup())
+                val response = client.newCall(request).execute()
+                if (!response.isSuccessful) throw IOException("Unexpected code ${response.code}")
+                cards += TvanimeParsing.episodeCards(response.asJsoup())
             }
         }
         return cards.mapIndexed { idx, card ->
