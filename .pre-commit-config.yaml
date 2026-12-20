@@ -4,3 +4,11 @@ repos:
         hooks:
         -   id: end-of-file-fixer
         -   id: trailing-whitespace
+    -   repo: local
+        hooks:
+        -   id: check-code-comments
+            name: Check code comments
+            entry: python3 .github/scripts/check-code-comments.py --staged
+            language: system
+            files: '\.(kt|kts|java|py)$'
+            pass_filenames: false

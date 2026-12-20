@@ -1,13 +1,7 @@
+## Code comments
+
+Never generate comments or docstrings in source, build, or test code. Do not explain what the code does or narrate a change; names, types, and tests carry the meaning. Remove AI-slop comments and docstrings from any code you edit. Only shebangs, type directives, generated-file banners, legal notices, and strictly necessary lint suppression comments are allowed.
+
+Run `python3 .github/scripts/check-code-comments.py --staged` before committing (or `<base> <head>` in CI). The pull request check rejects newly added comments and docstrings.
+
 ## Agent skills
-
-### Issue tracker
-
-Issues and specs live as GitHub issues in `ruuuberth/anime-extensions`; use the `gh` CLI. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Default canonical vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
