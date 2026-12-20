@@ -92,12 +92,11 @@ class JkanimeExtractor(
         }
     }
 
-    internal fun amazonVideoUrlFromDocument(document: Document): String? {
-        return document.selectFirst("script:containsData(sources: [)")?.data()
+    internal fun amazonVideoUrlFromDocument(document: Document): String? =
+        document.selectFirst("script:containsData(sources: [)")?.data()
             ?.substringAfter("[{\"file\":\"")
             ?.substringBefore("\",")
             ?.replace("\\", "")
-    }
 }
 
 @Serializable
