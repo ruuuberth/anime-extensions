@@ -82,6 +82,6 @@ class DoodExtractor(private val client: OkHttpClient) {
     // Método para obtener headers personalizados
     internal fun doodHeaders(host: String) = Headers.Builder().apply {
         add("User-Agent", "Aniyomi")
-        add("Referer", "https://$host/")
+        add("Referer", "$host/")
     }.build()
 }
