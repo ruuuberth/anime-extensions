@@ -73,6 +73,7 @@ class AniZoneXDataTest {
     fun `a key that is absent, or an unterminated value, yields nothing`() {
         assertNull(xData("items" to "[{id:1}]").findRawJsonParseArg("anmTitles"))
         assertNull("items: JSON.parse('[never closed".findRawJsonParseArg("items"))
+        assertNull("items: JSON.parse('ends with \\".findRawJsonParseArg("items"))
     }
 
     @Test

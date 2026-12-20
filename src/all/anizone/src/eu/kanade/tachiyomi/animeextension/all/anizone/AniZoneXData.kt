@@ -18,7 +18,10 @@ internal fun String.findRawJsonParseArg(key: String): String? {
         val valueStart = i
         while (i < length) {
             when (this[i]) {
-                '\\' -> i += 2
+                '\\' -> {
+                    if (i + 1 >= length) return null
+                    i += 2
+                }
                 '\'' -> return substring(valueStart, i)
                 else -> i++
             }
