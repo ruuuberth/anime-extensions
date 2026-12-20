@@ -125,7 +125,7 @@ abstract class AnimeXin : AnimeStream() {
         )
 
         private const val PREF_HOSTER_KEY = "hoster_selection"
-        private val HOSTER_NAMES = listOf("Dailymotion", "Ok.ru", "Dood", "Gdriveplayer", "YouTube", "Vidstreaming")
+        private val HOSTER_NAMES = listOf("Ok.ru", "Dailymotion", "Dood", "Gdriveplayer", "YouTube", "Vidstreaming")
         private val HOSTER_ENTRY_VALUES = HOSTER_NAMES.map { it.lowercase() }
         private val PREF_HOSTER_DEFAULT = HOSTER_NAMES.map { it.lowercase() }.toSet()
     }
