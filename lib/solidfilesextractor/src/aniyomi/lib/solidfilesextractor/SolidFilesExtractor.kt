@@ -13,6 +13,7 @@ class SolidFilesExtractor(private val client: OkHttpClient) {
             val data = script.data()
             if (!data.contains("\"downloadUrl\":")) return@mapNotNull null
             val videoUrl = data.substringAfter("\"downloadUrl\":").substringBefore(",").replace("\"", "")
+            if (videoUrl.isBlank()) return@mapNotNull null
             Video(videoUrl, prefix + "SolidFiles", videoUrl)
         }
     }

@@ -83,9 +83,11 @@ class JkanimeExtractor(
 
     suspend fun amazonExtractor(url: String): String {
         val document = client.newCall(GET(url.replace(".com", ".tv"))).awaitSuccess().useAsJsoup()
-        val videoUrl = document.selectFirst("script:containsData(sources: [)")!!.data()
-            .substringAfter("[{\"file\":\"")
-            .substringBefore("\",").replace("\\", "")
+        val videoUrl = document.selectFirst("script:containsData(sources: [)")?.data()
+            ?.substringAfter("[{\"file\":\"")
+            ?.substringBefore("\",")
+            ?.replace("\\", "")
+            ?: return ""
         return try {
             if (client.newCall(GET(videoUrl)).awaitSuccess().use { it.code } == 200) videoUrl else ""
         } catch (_: Exception) {
