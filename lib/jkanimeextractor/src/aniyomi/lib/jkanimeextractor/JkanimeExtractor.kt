@@ -35,7 +35,7 @@ class JkanimeExtractor(
             ?.takeIf { it.isNotBlank() }
             ?: return emptyList()
 
-        return listOf(Video(nozomiUrl, "${prefix}Nozomi", nozomiUrl))
+        return listOf(Video(videoUrl = nozomiUrl, videoTitle = "${prefix}Nozomi"))
     }
 
     fun parseVideoFromDpPlayer(response: Response, quality: String = ""): List<Video> {
@@ -44,7 +44,7 @@ class JkanimeExtractor(
             ?.data() ?: return emptyList()
         val streamUrl = script.substringAfter("url: '").substringBefore("'")
         if (streamUrl.isBlank()) return emptyList()
-        return listOf(Video(streamUrl, quality, streamUrl))
+        return listOf(Video(videoUrl = streamUrl, videoTitle = quality))
     }
 
     suspend fun getDesuFromUrl(url: String, prefix: String = ""): List<Video> {
@@ -54,7 +54,7 @@ class JkanimeExtractor(
             ?: return emptyList()
         val streamUrl = script.substringAfter("url: '").substringBefore("'")
         if (streamUrl.isBlank()) return emptyList()
-        return listOf(Video(streamUrl, "${prefix}Desu", streamUrl))
+        return listOf(Video(videoUrl = streamUrl, videoTitle = "${prefix}Desu"))
     }
 
     suspend fun getDesukaFromUrl(url: String, prefix: String = ""): List<Video> {
@@ -62,7 +62,7 @@ class JkanimeExtractor(
         val contentType = response.header("Content-Type") ?: ""
         if (contentType.startsWith("video/")) {
             val realUrl = response.request.url.toString()
-            return listOf(Video(realUrl, "${prefix}Desuka", realUrl))
+            return listOf(Video(videoUrl = realUrl, videoTitle = "${prefix}Desuka"))
         }
         return parseVideoFromDpPlayer(response, "${prefix}Desuka")
     }
@@ -70,14 +70,14 @@ class JkanimeExtractor(
     suspend fun getMagiFromUrl(url: String, prefix: String = ""): List<Video> {
         val document = client.newCall(GET(url)).awaitSuccess().useAsJsoup()
         val videoUrl = document.selectFirst("""source[src*=".m3u8"]""")?.attr("src") ?: return emptyList()
-        return listOf(Video(videoUrl, "${prefix}Magi", videoUrl))
+        return listOf(Video(videoUrl = videoUrl, videoTitle = "${prefix}Magi"))
     }
 
     suspend fun getMediafireFromUrl(url: String, prefix: String = ""): List<Video> {
         val document = client.newCall(GET(url)).awaitSuccess().useAsJsoup()
         val downloadUrl = document.selectFirst("a#downloadButton")?.attr("href")
         if (!downloadUrl.isNullOrBlank()) {
-            return listOf(Video(downloadUrl, "${prefix}MediaFire", downloadUrl))
+            return listOf(Video(videoUrl = downloadUrl, videoTitle = "${prefix}MediaFire"))
         }
         return emptyList()
     }
