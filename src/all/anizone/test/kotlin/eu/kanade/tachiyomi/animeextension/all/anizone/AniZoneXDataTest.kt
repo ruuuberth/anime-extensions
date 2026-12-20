@@ -6,13 +6,11 @@ import org.junit.Test
 
 class AniZoneXDataTest {
 
-    /** AniZone hex-escapes every double quote in the x-data payload. */
     private val q = """"""""
 
     private fun xData(vararg pairs: Pair<String, String>): String =
         pairs.joinToString(" ") { (key, value) -> "$key: JSON.parse('$value')" }
 
-    /** A payload the size of a real AniZone listing, built without a network call. */
     private fun largePayload(key: String): String {
         val sb = StringBuilder("$key: JSON.parse('")
         repeat(4_000) { i ->
@@ -38,7 +36,6 @@ class AniZoneXDataTest {
 
     @Test
     fun `keeps escaped quotes inside the argument`() {
-        // The value ends on the first unescaped quote, not at the escaped ones.
         val payload = """title: JSON.parse('${q}He said ${q}hi${q}${q}')"""
 
         assertEquals("""${q}He said ${q}hi${q}${q}""", payload.findRawJsonParseArg("title"))
@@ -46,7 +43,6 @@ class AniZoneXDataTest {
 
     @Test
     fun `skips a doubled backslash before a quote`() {
-        // "\\" followed by a quote is a literal backslash plus the closing quote, not an escaped one.
         val payload = """a: JSON.parse('x\\')"""
 
         assertEquals("""x\\""", payload.findRawJsonParseArg("a"))
@@ -54,7 +50,6 @@ class AniZoneXDataTest {
 
     @Test
     fun `tolerates whitespace between the key and the call`() {
-        // The old regex allowed "\s*" there; the scanner must not get stricter.
         val payload = "items:\n\t JSON.parse('[{id:1}]')"
 
         assertEquals("[{id:1}]", payload.findRawJsonParseArg("items"))
@@ -87,7 +82,6 @@ class AniZoneXDataTest {
 
     @Test
     fun `scans a real-sized payload without exhausting the stack`() {
-        // The regression: the old regex recursed per character here and threw StackOverflowError.
         val payload = largePayload("items")
         val extracted = payload.findRawJsonParseArg("items")
 

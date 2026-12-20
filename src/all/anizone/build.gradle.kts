@@ -19,7 +19,6 @@ android {
     }
 }
 
-// The extension generator only processes the main variant; the test source set has no @Source class.
 tasks.matching { it.name == "kspDebugUnitTestKotlin" }.configureEach {
     enabled = false
 }

@@ -819,15 +819,6 @@ abstract class AniZone :
         }
     }
 
-    /**
-     * Removes a field's value from a raw (still hex-escaped) x-data
-     * object, given the field is one [extractJsonListFromXData]'s caller
-     * doesn't actually use. Matches on the raw `\u0022key\u0022:\u0022...`
-     * tokens directly, *before* the lossy unescape step, so it doesn't
-     * need to guess where the field's value ends — it just looks for the
-     * next `\u0022,\u0022` (comma before the next key) or `\u0022}` (end
-     * of object) boundary. A no-op if the field isn't present.
-     */
     private fun String.stripXDataTextField(key: String): String {
         val fieldRegex = STRIP_FIELD_REGEX_CACHE.getOrPut(key) {
             Regex(
