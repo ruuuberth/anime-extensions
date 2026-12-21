@@ -2,15 +2,6 @@ name: Spotless check
 
 on:
   pull_request:
-    paths:
-      - '**/*.kt'
-      - '**/*.kts'
-      - '**/*.java'
-      - '**/*.xml'
-      - '**/*.gradle'
-      - '.github/workflows/spotless_check.yml'
-      - '.github/scripts/spotless-changed-modules.py'
-      - '.github/scripts/test_spotless_changed_modules.py'
 
 permissions: {}
 
@@ -50,10 +41,13 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SPOTLESS_RATCHET_FROM: ${{ github.event.pull_request.base.sha }}
         run: |
           TASKS=($(python3 ./.github/scripts/spotless-changed-modules.py "$BASE_SHA" "$HEAD_SHA"))
-          if [ ${#TASKS[@]} -eq 0 ]; then
+          if [ "${TASKS[0]:-}" = "ALL" ]; then
+            ./gradlew spotlessCheck
+          elif [ ${#TASKS[@]} -eq 0 ]; then
             echo "No changed modules need spotlessCheck."
-            exit 0
+          else
+            ./gradlew "${TASKS[@]}"
           fi
-          ./gradlew "${TASKS[@]}"

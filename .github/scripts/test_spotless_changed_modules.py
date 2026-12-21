@@ -75,6 +75,14 @@ class SpotlessChangedModulesTest(unittest.TestCase):
             },
         )
 
+    def test_maps_extension_test_files_to_root_task(self):
+        self.write("src/all/animexin/test/kotlin/FooTest.kt", "val x = 1\n")
+        base = self.commit("test")
+        self.write("src/all/animexin/test/kotlin/FooTest.kt", "val x = 2\n")
+        head = self.commit("change")
+
+        self.assertEqual(self.tasks(base, head), {":spotlessCheck"})
+
     def test_maps_build_logic_and_settings_files_to_root_task(self):
         self.write("gradle/build-logic/src/Plugin.kt", "val x = 1\n")
         self.write("settings.gradle.kts", "val x = 1\n")
@@ -106,6 +114,26 @@ class SpotlessChangedModulesTest(unittest.TestCase):
         head = self.commit("change")
 
         self.assertEqual(self.tasks(base, head), set())
+
+    def test_maps_format_config_changes_to_full_spotless_check(self):
+        self.write(".editorconfig", "root = true\n")
+        self.write("gradle/libs.versions.toml", 'ktlint = "1.8.0"\n')
+        base = self.commit("config")
+        self.write(".editorconfig", "root = false\n")
+        self.write("gradle/libs.versions.toml", 'ktlint = "1.9.0"\n')
+        head = self.commit("change")
+
+        self.assertEqual(self.tasks(base, head), {"ALL"})
+
+    def test_format_config_change_overrides_module_tasks(self):
+        self.write("src/all/animexin/src/Foo.kt", "val x = 1\n")
+        self.write(".editorconfig", "root = true\n")
+        base = self.commit("files")
+        self.write("src/all/animexin/src/Foo.kt", "val x = 2\n")
+        self.write(".editorconfig", "root = false\n")
+        head = self.commit("change")
+
+        self.assertEqual(self.tasks(base, head), {"ALL"})
 
     def test_ignores_deleted_files_and_modules(self):
         self.write("src/all/deleted/src/Deleted.kt", "val x = 1\n")

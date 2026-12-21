@@ -18,7 +18,11 @@ class SpotlessPlugin : Plugin<Project> {
 
         // Configuration should be synced with [/gradle/build-logic/build.gradle.kts]
         val ktlintVersion = libs.ktlint.bom.get().version
+        val ratchetRef = providers.environmentVariable("SPOTLESS_RATCHET_FROM").orNull
         spotless {
+            if (ratchetRef != null) {
+                ratchetFrom(ratchetRef)
+            }
             kotlin {
                 target("src/**/*.kt", "*.kts")
                 ktlint(ktlintVersion)
