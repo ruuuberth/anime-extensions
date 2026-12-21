@@ -4,6 +4,7 @@ import okhttp3.Headers
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DtubeExtractorTest {
@@ -53,5 +54,16 @@ class DtubeExtractorTest {
     fun `returns no stream for a payload that is not a video`() {
         assertNull(extractor.streamUrl("""{"error":"Video not found"}"""))
         assertNull(extractor.streamUrl("not json"))
+    }
+
+    @Test
+    fun `a url without a video id extracts nothing`() {
+        assertTrue(extractor.videosFromUrl("https://play.d.tube/").isEmpty())
+        assertTrue(extractor.videosFromUrl("https://play.d.tube?v=").isEmpty())
+    }
+
+    @Test
+    fun `returns no stream for a truncated payload`() {
+        assertNull(extractor.streamUrl("""{"status":"ready","video_url":"https://nas1.d.tube/videos/abc/mast"""))
     }
 }

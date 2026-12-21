@@ -266,4 +266,12 @@ class AnimeXinHostersTest {
         assertTrue(videos.isEmpty())
         assertTrue(called.isEmpty())
     }
+
+    @Test
+    fun `a text that is not a url does not reach the dtube extractor`() = runBlocking {
+        val videos = hosters().videos("play.d.tube?v=WioZ3pCpfHj5doz46L8kDt", "Dtube Indo AX", allEnabled)
+
+        assertTrue(videos.isEmpty())
+        assertTrue(called.isEmpty())
+    }
 }
