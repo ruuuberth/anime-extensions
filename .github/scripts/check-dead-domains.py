@@ -12,6 +12,7 @@ BASEURL_START_REGEX = re.compile(r"\bbaseUrl\b\s*(=|{)")
 ASSIGNED_STRING_REGEX = re.compile(r'\s*"([^"]*)"')
 QUOTED_STRING_REGEX = re.compile(r'"([^"]*)"')
 MAX_WORKERS = 16
+DNS_ATTEMPTS = 2
 
 
 class BaseUrl(NamedTuple):
@@ -71,21 +72,41 @@ def find_base_urls(root: Path) -> list[BaseUrl]:
     return declarations
 
 
-def resolves(host: str) -> bool:
-    try:
-        socket.getaddrinfo(host, None)
-    except OSError:
-        return False
-    return True
+def resolves(host: str) -> bool | None:
+    for attempt in range(DNS_ATTEMPTS):
+        try:
+            socket.getaddrinfo(host, None)
+            return True
+        except socket.gaierror as error:
+            if error.errno == socket.EAI_AGAIN and attempt + 1 < DNS_ATTEMPTS:
+                continue
+            if error.errno in (
+                socket.EAI_NONAME,
+                getattr(socket, "EAI_NODATA", socket.EAI_NONAME),
+            ):
+                return False
+            return None
+        except OSError:
+            return None
+    return None
 
 
-def check(root: Path) -> tuple[list[BaseUrl], list[BaseUrl]]:
+def check(root: Path) -> tuple[list[BaseUrl], list[BaseUrl], list[BaseUrl]]:
     declarations = find_base_urls(root)
     hosts = sorted({declaration.host for declaration in declarations})
     with ThreadPoolExecutor(max_workers=min(MAX_WORKERS, len(hosts) or 1)) as executor:
         results = dict(zip(hosts, executor.map(resolves, hosts)))
-    dead = [declaration for declaration in declarations if not results[declaration.host]]
-    return declarations, dead
+    dead = [
+        declaration
+        for declaration in declarations
+        if results[declaration.host] is False
+    ]
+    lookup_errors = [
+        declaration
+        for declaration in declarations
+        if results[declaration.host] is None
+    ]
+    return declarations, dead, lookup_errors
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -93,18 +114,25 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=Path("."))
     args = parser.parse_args(argv)
     root = args.root.resolve()
-    declarations, dead = check(root)
+    declarations, dead, lookup_errors = check(root)
     unique_hosts = {declaration.host for declaration in declarations}
     print(f"Checked {len(declarations)} baseUrl URLs ({len(unique_hosts)} unique domains).")
-    if not dead:
-        print("All baseUrl domains resolve.")
-        return 0
-    print(f"Dead baseUrl domains ({len(dead)}):")
-    for declaration in dead:
-        print(
-            f"  {declaration.path.as_posix()}: {declaration.host} ({declaration.url})"
-        )
-    return 1
+    if dead:
+        print(f"Dead baseUrl domains ({len(dead)}):")
+        for declaration in dead:
+            print(
+                f"  {declaration.path.as_posix()}: {declaration.host} ({declaration.url})"
+            )
+    if lookup_errors:
+        print(f"DNS lookup errors ({len(lookup_errors)}):")
+        for declaration in lookup_errors:
+            print(
+                f"  {declaration.path.as_posix()}: {declaration.host} ({declaration.url})"
+            )
+    if dead or lookup_errors:
+        return 1
+    print("All baseUrl domains resolve.")
+    return 0
 
 
 if __name__ == "__main__":

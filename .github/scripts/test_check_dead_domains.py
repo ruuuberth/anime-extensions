@@ -103,6 +103,30 @@ class CheckDeadDomainsTest(unittest.TestCase):
         self.assertEqual(sorted(self.queried), ["shared.example"])
         self.assertIn("Checked 2 baseUrl URLs (1 unique domains).", output)
 
+    def test_temporary_dns_failure_is_not_reported_as_dead_domain(self):
+        self.write(
+            "src/en/temporary/build.gradle.kts",
+            'yuzono {\n    source {\n        baseUrl {\n            custom("https://temporary.example")\n        }\n    }\n}\n',
+        )
+
+        def resolver(host, port, *args, **kwargs):
+            self.queried.append(host)
+            raise socket.gaierror(socket.EAI_AGAIN, "Temporary failure in name resolution")
+
+        output = io.StringIO()
+        with mock.patch("socket.getaddrinfo", side_effect=resolver):
+            with contextlib.redirect_stdout(output):
+                status = MODULE.main(["--root", str(self.root)])
+
+        self.assertEqual(status, 1)
+        self.assertNotIn("Dead baseUrl domains", output.getvalue())
+        self.assertIn("DNS lookup errors (1):", output.getvalue())
+        self.assertIn(
+            "src/en/temporary/build.gradle.kts: temporary.example (https://temporary.example)",
+            output.getvalue(),
+        )
+        self.assertEqual(len(self.queried), 2)
+
 
 if __name__ == "__main__":
     unittest.main()
