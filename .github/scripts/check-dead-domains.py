@@ -3,15 +3,21 @@
 import argparse
 import re
 import socket
-import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import NamedTuple
 from urllib.parse import urlsplit
 
 BASEURL_START_REGEX = re.compile(r"\bbaseUrl\b\s*(=|{)")
 ASSIGNED_STRING_REGEX = re.compile(r'\s*"([^"]*)"')
 QUOTED_STRING_REGEX = re.compile(r'"([^"]*)"')
 MAX_WORKERS = 16
+
+
+class BaseUrl(NamedTuple):
+    path: Path
+    url: str
+    host: str
 
 
 def block_end(text: str, open_index: int) -> int:
@@ -53,14 +59,14 @@ def extract_urls(text: str) -> list[str]:
     return urls
 
 
-def find_base_urls(root: Path) -> list[tuple[Path, str, str]]:
+def find_base_urls(root: Path) -> list[BaseUrl]:
     declarations = []
     for build_file in sorted((root / "src").glob("*/*/build.gradle.kts")):
         for url in extract_urls(build_file.read_text(encoding="utf-8")):
             host = urlsplit(url).hostname
             if host:
                 declarations.append(
-                    (build_file.relative_to(root), url, host.lower())
+                    BaseUrl(build_file.relative_to(root), url, host.lower())
                 )
     return declarations
 
@@ -73,12 +79,12 @@ def resolves(host: str) -> bool:
     return True
 
 
-def check(root: Path) -> tuple[list[tuple[Path, str, str]], list[tuple[Path, str, str]]]:
+def check(root: Path) -> tuple[list[BaseUrl], list[BaseUrl]]:
     declarations = find_base_urls(root)
-    hosts = sorted({host for _, _, host in declarations})
+    hosts = sorted({declaration.host for declaration in declarations})
     with ThreadPoolExecutor(max_workers=min(MAX_WORKERS, len(hosts) or 1)) as executor:
         results = dict(zip(hosts, executor.map(resolves, hosts)))
-    dead = [declaration for declaration in declarations if not results[declaration[2]]]
+    dead = [declaration for declaration in declarations if not results[declaration.host]]
     return declarations, dead
 
 
@@ -88,14 +94,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     root = args.root.resolve()
     declarations, dead = check(root)
-    unique_hosts = {host for _, _, host in declarations}
+    unique_hosts = {declaration.host for declaration in declarations}
     print(f"Checked {len(declarations)} baseUrl URLs ({len(unique_hosts)} unique domains).")
     if not dead:
         print("All baseUrl domains resolve.")
         return 0
     print(f"Dead baseUrl domains ({len(dead)}):")
-    for path, url, host in dead:
-        print(f"  {path.as_posix()}: {host} ({url})")
+    for declaration in dead:
+        print(
+            f"  {declaration.path.as_posix()}: {declaration.host} ({declaration.url})"
+        )
     return 1
 
 
