@@ -2,22 +2,32 @@ package aniyomi.lib.gdriveplayerextractor
 
 import eu.kanade.tachiyomi.animesource.model.Track
 import eu.kanade.tachiyomi.animesource.model.Video
-import eu.kanade.tachiyomi.network.GET
 import keiyoushi.lib.cryptoaes.CryptoAES.decryptWithSalt
 import keiyoushi.lib.unpacker.Unpacker
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import okhttp3.Headers
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.jsoup.Jsoup
 
-class GdrivePlayerExtractor(private val client: OkHttpClient) {
+class GdrivePlayerExtractor internal constructor(
+    private val client: OkHttpClient,
+    private val decrypt: (ciphertext: String, salt: String, password: String) -> String?,
+) {
+    constructor(client: OkHttpClient) : this(
+        client,
+        { ciphertext, salt, password ->
+            decryptWithSalt(ciphertext, salt, password).takeIf { it.isNotEmpty() }
+        },
+    )
 
     fun videosFromUrl(url: String, name: String, headers: Headers): List<Video> {
         val newUrl = url.replace(".us", ".to").replace(".me", ".to")
-        val body = client.newCall(GET(newUrl, headers = headers)).execute()
-            .body.string()
+        val request = Request.Builder().url(newUrl).headers(headers).build()
+        val body = client.newCall(request).execute().body.string()
 
         val subtitleList = Jsoup.parse(body).selectFirst("div:contains(\\.srt)")
             ?.let { element ->
@@ -26,13 +36,19 @@ class GdrivePlayerExtractor(private val client: OkHttpClient) {
             } ?: emptyList()
 
         val eval = Unpacker.unpack(body).replace("\\", "")
-        val json = Json.decodeFromString<JsonObject>(REGEX_DATAJSON.getFirst(eval))
+        val json = REGEX_DATAJSON.getFirst(eval)
+            ?.let { runCatching { Json.decodeFromString<JsonObject>(it) }.getOrNull() }
+            ?: return emptyList()
         val sojson = REGEX_SOJSON.getFirst(eval)
-            .split(Regex("\\D+"))
-            .joinToString("") {
-                Char(it.toInt()).toString()
+            ?.let { encoded ->
+                runCatching {
+                    encoded.split(Regex("\\D+"))
+                        .filter(String::isNotEmpty)
+                        .joinToString("") { Char(it.toInt()).toString() }
+                }.getOrNull()
             }
-        val password = REGEX_PASSWORD.getFirst(sojson)
+            ?: return emptyList()
+        val password = REGEX_PASSWORD.getFirst(sojson) ?: return emptyList()
         val decrypted = decryptAES(password, json) ?: return emptyList()
 
         val secondEval = Unpacker.unpack(decrypted).replace("\\", "")
@@ -47,12 +63,12 @@ class GdrivePlayerExtractor(private val client: OkHttpClient) {
     }
 
     private fun decryptAES(password: String, json: JsonObject): String? {
-        val salt = json["s"]!!.jsonPrimitive.content
-        val ciphertext = json["ct"]!!.jsonPrimitive.content
-        return decryptWithSalt(ciphertext, salt, password)
+        val salt = (json["s"] as? JsonPrimitive)?.contentOrNull ?: return null
+        val ciphertext = (json["ct"] as? JsonPrimitive)?.contentOrNull ?: return null
+        return decrypt(ciphertext, salt, password)
     }
 
-    private fun Regex.getFirst(item: String): String = find(item)?.groups?.elementAt(1)?.value!!
+    private fun Regex.getFirst(item: String): String? = find(item)?.groupValues?.getOrNull(1)
 
     companion object {
         private const val PLAYER_NAME = "GDRIVE"
