@@ -57,7 +57,6 @@ jobs:
         id: set-env
         env:
           HEAD_SHA: ${{ github.sha }}
-          EVENT_NAME: ${{ github.event_name }}
         run: |
           LATEST_COMMIT_MESSAGE=$(git log -1 --pretty=%B "$HEAD_SHA")
           echo "LATEST_COMMIT_MESSAGE<<{delimiter}
@@ -81,8 +80,8 @@ jobs:
               skip_bump=true
               ;;
           esac
-          # A manual full rebuild is an explicit request to build, so it overrides the build skip
-          if [ "$FULL_REBUILD" = "true" ] && [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+          # A full rebuild is an explicit request to build, so it overrides the build skip
+          if [ "$FULL_REBUILD" = "true" ]; then
             skip_build=false
           fi
           echo "SKIP_BUMP=$skip_bump" >> $GITHUB_OUTPUT
@@ -214,6 +213,9 @@ jobs:
     permissions:
       # Needed to push the published index and APKs to ruuuberth/anime-repo
       contents: write
+    concurrency:
+      group: publish-extension-repo
+      cancel-in-progress: false
     if: >-
       !cancelled()
       && needs.prepare.result == 'success'
