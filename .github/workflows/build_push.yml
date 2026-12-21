@@ -10,6 +10,8 @@ on:
       - '!.github/**'
       - '.github/scripts/**'
       - '.github/workflows/build_push.yml'
+  schedule:
+    - cron: '0 4 * * *'
   # Manual trigger
   workflow_dispatch:
     inputs:
@@ -53,7 +55,7 @@ jobs:
         id: set-env
         env:
           HEAD_SHA: ${{ github.sha }}
-          FULL_REBUILD: ${{ inputs.full_rebuild }}
+          FULL_REBUILD: ${{ inputs.full_rebuild || github.event_name == 'schedule' }}
         run: |
           LATEST_COMMIT_MESSAGE=$(git log -1 --pretty=%B "$HEAD_SHA")
           echo "LATEST_COMMIT_MESSAGE<<{delimiter}
@@ -87,6 +89,7 @@ jobs:
 
       - name: Find lib changes
         id: modified-libs
+        if: github.event_name != 'schedule'
         uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
         with:
           files: lib/
@@ -118,7 +121,7 @@ jobs:
         if: steps.set-env.outputs.SKIP_BUILD != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          FULL_REBUILD: ${{ inputs.full_rebuild }}
+          FULL_REBUILD: ${{ inputs.full_rebuild || github.event_name == 'schedule' }}
         run: |
           # Empty tree: every module is diffed as new, so everything gets rebuilt
           empty_tree=$(git hash-object -t tree /dev/null)
