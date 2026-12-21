@@ -17,7 +17,11 @@ MODULE_PATTERNS = (
 
 
 def run_git(*args):
-    result = subprocess.run(["git", *args], capture_output=True, text=True)
+    try:
+        result = subprocess.run(["git", *args], capture_output=True, text=True)
+    except OSError as error:
+        print(error, file=sys.stderr)
+        raise SystemExit(1)
     if result.returncode != 0:
         print(result.stderr.strip(), file=sys.stderr)
         raise SystemExit(result.returncode)
@@ -47,7 +51,7 @@ def main():
         return 2
 
     base, head = sys.argv[1:]
-    changed = run_git("diff", "--name-only", "--diff-filter=ACMR", f"{base}...{head}").splitlines()
+    changed = run_git("diff", "--name-only", "--diff-filter=ACMR", "--end-of-options", f"{base}...{head}").splitlines()
     if any(path in GLOBAL_PATHS for path in changed):
         print("ALL")
         return 0

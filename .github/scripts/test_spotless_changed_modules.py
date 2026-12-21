@@ -135,6 +135,26 @@ class SpotlessChangedModulesTest(unittest.TestCase):
 
         self.assertEqual(self.tasks(base, head), {"ALL"})
 
+    def test_reports_missing_git_without_traceback(self):
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "HEAD", "HEAD"],
+            cwd=self.repo,
+            capture_output=True,
+            text=True,
+            env={"PATH": ""},
+        )
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("No such file or directory", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_rejects_option_like_refs(self):
+        result = run(sys.executable, str(SCRIPT), "--output=evil", "HEAD", cwd=self.repo)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.repo / "evil").exists())
+        self.assertFalse((self.repo / "evil...HEAD").exists())
+
     def test_ignores_deleted_files_and_modules(self):
         self.write("src/all/deleted/src/Deleted.kt", "val x = 1\n")
         self.write("src/all/kept/src/File.kt", "val x = 1\n")
