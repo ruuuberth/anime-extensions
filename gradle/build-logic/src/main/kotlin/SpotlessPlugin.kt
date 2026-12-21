@@ -22,7 +22,7 @@ class SpotlessPlugin : Plugin<Project> {
         spotless {
             if (ratchetRef != null) {
                 require(ratchetRef.matches(Regex("[0-9a-f]{40}"))) {
-                    "SPOTLESS_RATCHET_FROM must be a full 40-character commit SHA"
+                    "SPOTLESS_RATCHET_FROM must be a full 40-character commit SHA, got '$ratchetRef'"
                 }
                 ratchetFrom(ratchetRef)
             }

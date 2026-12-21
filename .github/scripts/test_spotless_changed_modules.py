@@ -145,6 +145,7 @@ class SpotlessChangedModulesTest(unittest.TestCase):
         )
 
         self.assertEqual(result.returncode, 1)
+        self.assertIn("Failed to run git", result.stderr)
         self.assertIn("No such file or directory", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
 

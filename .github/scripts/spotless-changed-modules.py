@@ -20,7 +20,7 @@ def run_git(*args):
     try:
         result = subprocess.run(["git", *args], capture_output=True, text=True)
     except OSError as error:
-        print(error, file=sys.stderr)
+        print(f"Failed to run git: {error}", file=sys.stderr)
         raise SystemExit(1)
     if result.returncode != 0:
         print(result.stderr.strip(), file=sys.stderr)
