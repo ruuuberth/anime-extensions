@@ -28,7 +28,7 @@ class LegionAnimeFiltersTest {
         val studios = filters.filterIsInstance<LegionAnimeFilters.StudioFilter>().single()
         studios.state.single { it.name == "TMS Entertainment" }.state = true
         filters.filterIsInstance<LegionAnimeFilters.StateFilter>().single().state = 1
-        filters.filterIsInstance<LegionAnimeFilters.OrderByFilter>().single().state = 3
+        filters.filterIsInstance<LegionAnimeFilters.OrderByFilter>().single().state = 4
 
         val params = LegionAnimeFilters.searchParams(filters)
 
