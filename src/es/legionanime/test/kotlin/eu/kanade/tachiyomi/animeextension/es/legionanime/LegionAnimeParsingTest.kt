@@ -1,7 +1,9 @@
 package eu.kanade.tachiyomi.animeextension.es.legionanime
 
+import eu.kanade.tachiyomi.animesource.model.SAnime
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -144,5 +146,98 @@ class LegionAnimeParsingTest {
         assertTrue(LegionAnimeParsing.players(json, "{}").isEmpty())
         assertTrue(LegionAnimeParsing.players(json, """{"response":null}""").isEmpty())
         assertTrue(LegionAnimeParsing.players(json, """{"response":{"players":null}}""").isEmpty())
+    }
+
+    @Test
+    fun `details tolerate non object response and filter non numeric studios`() {
+        val nonObject = LegionAnimeParsing.details(json, """{"response":[]}""")
+        val mixedStudios = LegionAnimeParsing.details(
+            json,
+            """{"response":{"anime":{"studios":"abc, 2, , 4"}}}""",
+        )
+
+        assertEquals("", nonObject.title)
+        assertEquals(listOf(2, 4), mixedStudios.studioIds)
+    }
+
+    @Test
+    fun `jikan thumbnail tolerates malformed json and null images`() {
+        assertNull(LegionAnimeParsing.jikanThumbnail(json, "<html>not json</html>"))
+        assertNull(LegionAnimeParsing.jikanThumbnail(json, """{"data":{"images":{"jpg":null}}}"""))
+    }
+
+    @Test
+    fun `episodes skip non object entries blank ids and malformed json`() {
+        val episodes = LegionAnimeParsing.episodes(
+            json,
+            """{"response":{"episodes":[null, 5, "text", [], {"id":" ","name":"blank"}, {"id":"7","name":"7"}]}}""",
+        )
+
+        assertEquals(listOf(LegionAnimeParsing.EpisodeItem(id = "7", name = "7", releaseDate = null)), episodes)
+        assertTrue(LegionAnimeParsing.episodes(json, "<html>not json</html>").isEmpty())
+    }
+
+    @Test
+    fun `anime list skips non object entries blank ids and malformed json`() {
+        val items = LegionAnimeParsing.animeItems(
+            json,
+            """{"response":[null, 7, "text", [], {"id":" ","nombre":"blank"}, {"id":"9","nombre":"Nueve","img_url":"/9.jpg"}]}""",
+        )
+
+        assertEquals(
+            listOf(LegionAnimeParsing.AnimeItem(id = "9", title = "Nueve", imageUrl = "/9.jpg")),
+            items,
+        )
+        assertTrue(LegionAnimeParsing.animeItems(json, "<html>not json</html>").isEmpty())
+    }
+
+    @Test
+    fun `players skip non object entries blank options and malformed json`() {
+        val players = LegionAnimeParsing.players(
+            json,
+            """{"response":{"players":[null, "text", [], {"option":" ","name":"blank"}, {"option":"Okru","name":"F-https://video.example/stream"}]}}""",
+        )
+
+        assertEquals(
+            listOf(LegionAnimeParsing.PlayerItem(server = "Okru", name = "F-https://video.example/stream")),
+            players,
+        )
+        assertTrue(LegionAnimeParsing.players(json, "<html>not json</html>").isEmpty())
+    }
+
+    @Test
+    fun `player url keeps forward urls and reverses encoded ones`() {
+        assertEquals(
+            "https://video.example/stream",
+            LegionAnimeParsing.playerUrl("F-https://video.example/stream"),
+        )
+        assertEquals(
+            "https://video.example/player?id=1",
+            LegionAnimeParsing.playerUrl("Desu-1=di?reyalp/elpmaxe.oediv//:sptth"),
+        )
+    }
+
+    @Test
+    fun `anime status maps known values and falls back to unknown`() {
+        assertEquals(SAnime.ONGOING, LegionAnimeParsing.animeStatus("En emisión"))
+        assertEquals(SAnime.COMPLETED, LegionAnimeParsing.animeStatus("Finalizado"))
+        assertEquals(SAnime.UNKNOWN, LegionAnimeParsing.animeStatus(""))
+        assertEquals(SAnime.UNKNOWN, LegionAnimeParsing.animeStatus("Próximamente"))
+    }
+
+    @Test
+    fun `listing only continues when requested and the page has results`() {
+        assertTrue(LegionAnimeParsing.hasNextPage(hasMorePages = true, itemCount = 1))
+        assertFalse(LegionAnimeParsing.hasNextPage(hasMorePages = true, itemCount = 0))
+        assertFalse(LegionAnimeParsing.hasNextPage(hasMorePages = false, itemCount = 1))
+    }
+
+    @Test
+    fun `thumbnail url prepends the prefix only when there is an image`() {
+        assertEquals(
+            "https://cdn.example/1.jpg",
+            LegionAnimeParsing.thumbnailUrl("/1.jpg", "https://cdn.example"),
+        )
+        assertNull(LegionAnimeParsing.thumbnailUrl(null, "https://cdn.example"))
     }
 }
