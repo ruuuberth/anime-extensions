@@ -4,31 +4,48 @@ plugins {
     alias(kei.plugins.extension)
 }
 
+android {
+    sourceSets {
+        named("test") {
+            java.directories.clear()
+            java.directories.add("test/java")
+            kotlin.directories.clear()
+            kotlin.directories.add("test/kotlin")
+        }
+    }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+}
+
+tasks.matching { it.name == "kspDebugUnitTestKotlin" }.configureEach {
+    enabled = false
+}
+
 yuzono {
-    name = "AnimeMovil"
+    name = "TVAnime"
     versionCode = 52
-    contentWarning = ContentWarning.SAFE
+    contentWarning = ContentWarning.NSFW
     libVersion = "14"
 
     source {
         lang = "es"
-        baseUrl = "https://animemeow.xyz"
+        name = "TVAnime"
+        id = 3892773447316414021L
+        baseUrl = "https://tvanime.tv"
     }
 }
 
 dependencies {
-    implementation(project(":lib:voeextractor"))
-    implementation(project(":lib:burstcloudextractor"))
+    implementation(project(":lib:megaextractor"))
     implementation(project(":lib:mp4uploadextractor"))
     implementation(project(":lib:streamwishextractor"))
-    implementation(project(":lib:youruploadextractor"))
-    implementation(project(":lib:fastreamextractor"))
-    implementation(project(":lib:upstreamextractor"))
-    implementation(project(":lib:filemoonextractor"))
-    implementation(project(":lib:uqloadextractor"))
-    implementation(project(":lib:doodextractor"))
-    implementation(project(":lib:streamtapeextractor"))
-    implementation(project(":lib:playlistutils"))
-    implementation(project(":lib:streamlareextractor"))
     implementation(project(":lib:universalextractor"))
+    implementation(project(":lib:vidhideextractor"))
+    implementation(project(":lib:voeextractor"))
+    implementation(project(":lib:youruploadextractor"))
+
+    testImplementation(libs.junit)
+    testImplementation(libs.bundles.common)
 }
