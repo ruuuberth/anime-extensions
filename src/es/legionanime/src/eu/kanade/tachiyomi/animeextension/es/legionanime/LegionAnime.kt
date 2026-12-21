@@ -12,7 +12,6 @@ import aniyomi.lib.streamwishextractor.StreamWishExtractor
 import aniyomi.lib.uqloadextractor.UqloadExtractor
 import aniyomi.lib.youruploadextractor.YourUploadExtractor
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
-import eu.kanade.tachiyomi.animesource.model.AnimeFilter
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.AnimesPage
 import eu.kanade.tachiyomi.animesource.model.SAnime
@@ -128,40 +127,17 @@ abstract class LegionAnime :
 
     override fun searchAnimeRequest(page: Int, query: String, filters: AnimeFilterList): Request {
         val requestBody = FormBody.Builder().add("apyki", API_KEY).build()
-
-        val genreFilter = filters.getTagFilter()?.state ?: emptyList()
-        val excludeGenreFilter = filters.getExcludeTagFilter()?.state ?: emptyList()
-        val studioFilter = filters.getStudioFilter()?.state ?: emptyList()
-        val stateFilter = filters.getStateFilter() ?: StateFilter()
-        val orderByFilter = filters.getOrderByFilter() ?: OrderByFilter()
-
-        val genre = genreFilter.filter { it.state }
-            .map { GENRES[it.name] }
-            .joinToString(",") { it.toString() }
-            .takeIf { it.isNotEmpty() } ?: ""
-
-        val excludeGenre = excludeGenreFilter.filter { it.state }
-            .map { GENRES[it.name] }
-            .joinToString(",") { it.toString() }
-            .takeIf { it.isNotEmpty() } ?: ""
-
-        val studio = studioFilter.filter { it.state }
-            .map { STUDIOS_MAP[it.name] }
-            .joinToString(",") { it.toString() }
-            .takeIf { it.isNotEmpty() } ?: "0"
-
-        val status = stateFilter.toUriPart()
-        val orderBy = orderByFilter.toUriPart()
+        val params = LegionAnimeFilters.searchParams(filters)
 
         val url = LegionAnimeUrls.search(
             baseUrl = baseUrl,
             page = page,
             query = query,
-            genre = genre,
-            orderBy = orderBy,
-            excludeGenre = excludeGenre,
-            studio = studio,
-            status = status,
+            genre = params.genre,
+            orderBy = params.orderBy,
+            excludeGenre = params.excludeGenre,
+            studio = params.studio,
+            status = params.status,
         )
 
         return POST(
@@ -170,12 +146,6 @@ abstract class LegionAnime :
             body = requestBody,
         )
     }
-
-    private fun AnimeFilterList.getTagFilter() = find { it is TagFilter } as? TagFilter
-    private fun AnimeFilterList.getExcludeTagFilter() = find { it is ExcludeTagFilter } as? ExcludeTagFilter
-    private fun AnimeFilterList.getStudioFilter() = find { it is StudioFilter } as? StudioFilter
-    private fun AnimeFilterList.getStateFilter() = find { it is StateFilter } as? StateFilter
-    private fun AnimeFilterList.getOrderByFilter() = find { it is OrderByFilter } as? OrderByFilter
 
     override fun videoListRequest(episode: SEpisode): Request {
         val body = FormBody.Builder().add("apyki", API_KEY).build()
@@ -216,52 +186,7 @@ abstract class LegionAnime :
 
     /* --FilterStuff-- */
 
-    override fun getFilterList(): AnimeFilterList = AnimeFilterList(
-        TagFilter("Generos", checkboxesFrom(GENRES)),
-        OrderByFilter(),
-        StateFilter(),
-        StudioFilter("Estudio", checkboxesFrom(STUDIOS_MAP)),
-        ExcludeTagFilter("Excluir Genero", checkboxesFrom(GENRES)),
-    )
-
-    private class StateFilter :
-        UriPartFilter(
-            "Estado",
-            arrayOf(
-                Pair("<Seleccionar>", ""),
-                Pair("Emision", "1"),
-                Pair("Finalizado", "2"),
-                Pair("Proximamente", "3"),
-            ),
-        )
-
-    private class OrderByFilter :
-        UriPartFilter(
-            "Ordenar Por",
-            arrayOf(
-                Pair("<Seleccionar>", ""),
-                Pair("Fecha (Menor a Mayor)", "0"),
-                Pair("Recientemente vistos por otros", "1"),
-                Pair("Fecha (Mayor a Menor)", "2"),
-                Pair("A-Z", "3"),
-                Pair("Más Visitado", "4"),
-                Pair("Z-A", "5"),
-                Pair("Mejor Calificación", "6"),
-                Pair("Peor Calificación", "7"),
-                Pair("Últimos Agregados en app", "8"),
-                Pair("Primeros Agregados en app", "9"),
-            ),
-        )
-
-    class TagCheckBox(tag: String) : AnimeFilter.CheckBox(tag, false)
-    private fun checkboxesFrom(tagArray: Map<String, Int>): List<TagCheckBox> = tagArray.map { TagCheckBox(it.key) }
-    class TagFilter(name: String, checkBoxes: List<TagCheckBox>) : AnimeFilter.Group<TagCheckBox>(name, checkBoxes)
-    class StudioFilter(name: String, checkBoxes: List<TagCheckBox>) : AnimeFilter.Group<TagCheckBox>(name, checkBoxes)
-    class ExcludeTagFilter(name: String, checkBoxes: List<TagCheckBox>) : AnimeFilter.Group<TagCheckBox>(name, checkBoxes)
-
-    private open class UriPartFilter(displayName: String, val vals: Array<Pair<String, String>>) : AnimeFilter.Select<String>(displayName, vals.map { it.first }.toTypedArray()) {
-        fun toUriPart() = vals[state].second
-    }
+    override fun getFilterList(): AnimeFilterList = LegionAnimeFilters.FILTER_LIST
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) {
         val qualities = arrayOf(
