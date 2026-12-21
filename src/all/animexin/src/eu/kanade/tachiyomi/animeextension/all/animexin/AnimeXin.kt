@@ -5,7 +5,9 @@ import androidx.preference.PreferenceScreen
 import aniyomi.lib.dailymotionextractor.DailymotionExtractor
 import aniyomi.lib.doodextractor.DoodExtractor
 import aniyomi.lib.gdriveplayerextractor.GdrivePlayerExtractor
+import aniyomi.lib.megaextractor.MegaExtractor
 import aniyomi.lib.okruextractor.OkruExtractor
+import aniyomi.lib.rumbleextractor.RumbleExtractor
 import eu.kanade.tachiyomi.animeextension.all.animexin.extractors.VidstreamingExtractor
 import eu.kanade.tachiyomi.animeextension.all.animexin.extractors.YouTubeExtractor
 import eu.kanade.tachiyomi.animesource.model.Video
@@ -41,7 +43,9 @@ abstract class AnimeXin : AnimeStream() {
     private val dailymotionExtractor by lazy { DailymotionExtractor(client, headers) }
     private val doodExtractor by lazy { DoodExtractor(client) }
     private val gdrivePlayerExtractor by lazy { GdrivePlayerExtractor(client) }
+    private val megaExtractor by lazy { MegaExtractor(client, headers) }
     private val okruExtractor by lazy { OkruExtractor(client) }
+    private val rumbleExtractor by lazy { RumbleExtractor(client, headers) }
     private val vidstreamingExtractor by lazy { VidstreamingExtractor(client) }
     private val youTubeExtractor by lazy { YouTubeExtractor(client) }
 
@@ -58,6 +62,8 @@ abstract class AnimeXin : AnimeStream() {
         },
         youTube = HosterVideos { url, name -> youTubeExtractor.videosFromUrl(url, "$name - ") },
         vidstreaming = HosterVideos { url, name -> vidstreamingExtractor.videosFromUrl(url, "$name - ") },
+        rumble = HosterVideos { url, name -> rumbleExtractor.videosFromUrl(url, "$name - ") },
+        mega = HosterVideos { url, name -> megaExtractor.videosFromUrl(url, "$name - ") },
     )
 
     override suspend fun getVideoList(url: String, name: String): List<Video> = hosters.videos(url, name, preferences.enabledHosters)
@@ -111,7 +117,7 @@ abstract class AnimeXin : AnimeStream() {
         )
 
         private const val PREF_HOSTER_KEY = "hoster_selection"
-        private val HOSTER_NAMES = listOf("Ok.ru", "Dailymotion", "Dood", "Gdriveplayer", "YouTube", "Vidstreaming")
+        private val HOSTER_NAMES = listOf("Ok.ru", "Dailymotion", "Dood", "Gdriveplayer", "YouTube", "Vidstreaming", "Rumble", "Mega")
         private val HOSTER_ENTRY_VALUES = HOSTER_NAMES.map { it.lowercase() }
         private val PREF_HOSTER_DEFAULT = HOSTER_NAMES.map { it.lowercase() }.toSet()
     }
