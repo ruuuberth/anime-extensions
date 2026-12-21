@@ -104,8 +104,7 @@ internal object LegionAnimeParsing {
         }
     }
 
-    private fun decodeObject(json: Json, payload: String): JsonObject? =
-        runCatching { json.decodeFromString<JsonObject>(payload) }.getOrNull()
+    private fun decodeObject(json: Json, payload: String): JsonObject? = runCatching { json.decodeFromString<JsonObject>(payload) }.getOrNull()
 
     private fun JsonElement?.asObject(): JsonObject? = this as? JsonObject
 
