@@ -13,7 +13,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://www1.verpelis.top"
+        baseUrl {
+            custom("https://www1.verpelis.top")
+        }
     }
 }
 

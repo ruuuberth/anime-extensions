@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://www3.seriesmetro.net"
+        baseUrl {
+            custom("https://www3.seriesmetro.net")
+        }
     }
 }
 

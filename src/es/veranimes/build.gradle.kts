@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://wwv.veranimes.net"
+        baseUrl {
+            custom("https://wwv.veranimes.net")
+        }
     }
 }
 

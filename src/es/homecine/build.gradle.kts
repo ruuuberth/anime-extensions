@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://homecine.cc"
+        baseUrl {
+            custom("https://homecine.cc")
+        }
     }
 }
 

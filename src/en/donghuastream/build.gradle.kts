@@ -13,7 +13,9 @@ yuzono {
 
     source {
         lang = "en"
-        baseUrl = "https://donghuastream.org"
+        baseUrl {
+            custom("https://donghuastream.org")
+        }
     }
 }
 

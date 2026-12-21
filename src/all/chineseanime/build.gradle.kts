@@ -13,7 +13,9 @@ yuzono {
 
     source {
         lang = "all"
-        baseUrl = "https://www.chineseanime.in"
+        baseUrl {
+            custom("https://www.chineseanime.in")
+        }
     }
 }
 

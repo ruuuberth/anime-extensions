@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://www.mundodonghua.com"
+        baseUrl {
+            custom("https://www.mundodonghua.com")
+        }
     }
 }
 

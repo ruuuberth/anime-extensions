@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "en"
-        baseUrl = "https://www.myrunningman.com"
+        baseUrl {
+            custom("https://www.myrunningman.com")
+        }
     }
 
     deeplink {

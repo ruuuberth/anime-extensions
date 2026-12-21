@@ -13,7 +13,9 @@ yuzono {
 
     source {
         lang = "en"
-        baseUrl = "https://animekhor.org"
+        baseUrl {
+            custom("https://animekhor.org")
+        }
     }
 }
 

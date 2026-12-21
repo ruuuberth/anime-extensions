@@ -13,7 +13,9 @@ yuzono {
 
     source {
         lang = "all"
-        baseUrl = "https://www.hentaitorrents.com"
+        baseUrl {
+            custom("https://www.hentaitorrents.com")
+        }
     }
 
     deeplink {

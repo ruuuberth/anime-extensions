@@ -13,6 +13,8 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://www.pelisplushd.la"
+        baseUrl {
+            custom("https://www.pelisplushd.la")
+        }
     }
 }

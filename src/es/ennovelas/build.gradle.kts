@@ -13,6 +13,8 @@ yuzono {
     source {
         name = "EnNovelas"
         lang = "es"
-        baseUrl = "https://l.ennovelas-tv.com"
+        baseUrl {
+            custom("https://l.ennovelas-tv.com")
+        }
     }
 }

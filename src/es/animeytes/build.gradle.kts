@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://animeyt.cc"
+        baseUrl {
+            custom("https://animeyt.cc")
+        }
     }
 }
 

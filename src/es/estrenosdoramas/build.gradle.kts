@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://estrenosdoramas.es"
+        baseUrl {
+            custom("https://estrenosdoramas.es")
+        }
     }
 }
 

@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "en"
-        baseUrl = "https://mapple.fun"
+        baseUrl {
+            custom("https://mapple.fun")
+        }
     }
 }
 

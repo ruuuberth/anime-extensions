@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://gnula.life"
+        baseUrl {
+            custom("https://gnula.life")
+        }
     }
 }
 

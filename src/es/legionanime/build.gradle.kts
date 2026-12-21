@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://legionanime.club/api"
+        baseUrl {
+            custom("https://legionanime.club")
+        }
     }
 }
 

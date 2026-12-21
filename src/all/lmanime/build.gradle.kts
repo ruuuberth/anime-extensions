@@ -13,7 +13,9 @@ yuzono {
 
     source {
         lang = "all"
-        baseUrl = "https://lmanime.com"
+        baseUrl {
+            custom("https://lmanime.com")
+        }
     }
 }
 

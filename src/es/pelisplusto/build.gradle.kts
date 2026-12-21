@@ -13,6 +13,8 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://tioplus.app"
+        baseUrl {
+            custom("https://tioplus.app")
+        }
     }
 }

@@ -32,7 +32,9 @@ yuzono {
     source {
         lang = "all"
         versionId = 2
-        baseUrl = "https://api.torbox.app"
+        baseUrl {
+            custom("https://api.torbox.app")
+        }
     }
 }
 

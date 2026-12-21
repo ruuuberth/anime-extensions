@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://www.hackstore.fo"
+        baseUrl {
+            custom("https://www.hackstore.fo")
+        }
     }
 }
 

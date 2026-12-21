@@ -13,6 +13,8 @@ yuzono {
 
     source {
         lang = "all"
-        baseUrl = "https://subsplease.org"
+        baseUrl {
+            custom("https://subsplease.org")
+        }
     }
 }

@@ -12,6 +12,8 @@ yuzono {
 
     source {
         lang = "all"
-        baseUrl = "https://yfantasy.me"
+        baseUrl {
+            custom("https://yfantasy.me")
+        }
     }
 }

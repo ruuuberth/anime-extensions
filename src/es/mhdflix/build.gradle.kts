@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://ww1.mhdflix.com"
+        baseUrl {
+            custom("https://ww1.mhdflix.com")
+        }
     }
 }
 

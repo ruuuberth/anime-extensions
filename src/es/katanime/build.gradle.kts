@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://katanime.net"
+        baseUrl {
+            custom("https://katanime.net")
+        }
     }
 }
 

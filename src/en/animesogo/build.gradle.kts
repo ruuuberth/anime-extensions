@@ -13,6 +13,8 @@ yuzono {
 
     source {
         lang = "en"
-        baseUrl = "https://animesogo.to"
+        baseUrl {
+            custom("https://animesogo.to")
+        }
     }
 }

@@ -13,7 +13,9 @@ yuzono {
 
     source {
         lang = "all"
-        baseUrl = "https://torrentio.strem.fun"
+        baseUrl {
+            custom("https://torrentio.strem.fun")
+        }
     }
 
     deeplink {

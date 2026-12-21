@@ -13,7 +13,9 @@ yuzono {
     source {
         lang = "en"
         // Only live mirror left: 123anime.la no longer resolves and the rest 301 to the hub
-        baseUrl = "https://123animehub.cc"
+        baseUrl {
+            custom("https://123animehub.cc")
+        }
     }
 }
 

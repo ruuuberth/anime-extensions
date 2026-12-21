@@ -14,6 +14,8 @@ yuzono {
     source {
         lang = "en"
         // https://megaplay.buzz/domains
-        baseUrl = "https://anichi.to"
+        baseUrl {
+            custom("https://anichi.to")
+        }
     }
 }

@@ -32,7 +32,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://tiodonghua.lat"
+        baseUrl {
+            custom("https://tiodonghua.lat")
+        }
     }
 }
 

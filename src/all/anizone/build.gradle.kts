@@ -31,7 +31,9 @@ yuzono {
 
     source {
         lang = "all"
-        baseUrl = "https://anizone.to"
+        baseUrl {
+            custom("https://anizone.to")
+        }
     }
 }
 

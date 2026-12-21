@@ -33,7 +33,9 @@ yuzono {
         lang = "es"
         name = "TVAnime"
         id = 3892773447316414021L
-        baseUrl = "https://tvanime.tv"
+        baseUrl {
+            custom("https://tvanime.tv")
+        }
     }
 }
 

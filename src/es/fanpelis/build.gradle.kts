@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://fanpelis.la"
+        baseUrl {
+            custom("https://fanpelis.la")
+        }
     }
 }
 

@@ -13,12 +13,16 @@ yuzono {
     source {
         name = "TioAnime"
         lang = "es"
-        baseUrl = "https://tioanime.com"
+        baseUrl {
+            custom("https://tioanime.com")
+        }
     }
     source {
         name = "TioHentai"
         lang = "es"
-        baseUrl = "https://tiohentai.com"
+        baseUrl {
+            custom("https://tiohentai.com")
+        }
     }
 }
 

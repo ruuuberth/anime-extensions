@@ -13,7 +13,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://animenix.com"
+        baseUrl {
+            custom("https://animenix.com")
+        }
     }
 }
 

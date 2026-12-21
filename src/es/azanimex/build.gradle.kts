@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://www.az-animex.com"
+        baseUrl {
+            custom("https://www.az-animex.com")
+        }
     }
 
     deeplink {

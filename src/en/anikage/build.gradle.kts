@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "en"
-        baseUrl = "https://anikage.cc"
+        baseUrl {
+            custom("https://anikage.cc")
+        }
     }
 }
 

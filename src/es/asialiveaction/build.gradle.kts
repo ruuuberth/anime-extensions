@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://asialiveaction.com"
+        baseUrl {
+            custom("https://asialiveaction.com")
+        }
     }
 }
 

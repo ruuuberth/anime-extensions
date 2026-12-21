@@ -33,7 +33,9 @@ yuzono {
     source {
         lang = "all"
         id = 4620219025406449669L
-        baseUrl = "https://animexin.dev"
+        baseUrl {
+            custom("https://animexin.dev")
+        }
     }
 }
 

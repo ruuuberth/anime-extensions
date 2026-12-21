@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://animebum.org"
+        baseUrl {
+            custom("https://animebum.org")
+        }
     }
 }
 

@@ -32,7 +32,9 @@ yuzono {
 
     source {
         lang = "all"
-        baseUrl = "https://javgg.net"
+        baseUrl {
+            custom("https://javgg.net")
+        }
     }
 }
 

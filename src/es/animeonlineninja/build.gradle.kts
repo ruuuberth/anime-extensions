@@ -13,7 +13,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://ww3.animeonline.ninja"
+        baseUrl {
+            custom("https://ww3.animeonline.ninja")
+        }
     }
 }
 

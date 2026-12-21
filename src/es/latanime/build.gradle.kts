@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://latanime.org"
+        baseUrl {
+            custom("https://latanime.org")
+        }
     }
 }
 

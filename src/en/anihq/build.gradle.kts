@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "en"
-        baseUrl = "https://anihq.cc"
+        baseUrl {
+            custom("https://anihq.cc")
+        }
     }
 
     deeplink {

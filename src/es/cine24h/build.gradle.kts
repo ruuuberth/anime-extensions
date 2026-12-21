@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://cine24h.online"
+        baseUrl {
+            custom("https://cine24h.online")
+        }
     }
 }
 

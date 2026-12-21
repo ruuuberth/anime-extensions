@@ -12,6 +12,8 @@ yuzono {
 
     source {
         lang = "all"
-        baseUrl = "https://www.xnxx.com"
+        baseUrl {
+            custom("https://www.xnxx.com")
+        }
     }
 }

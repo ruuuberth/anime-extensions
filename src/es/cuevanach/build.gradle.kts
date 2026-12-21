@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://ww1.cuevana3.ch"
+        baseUrl {
+            custom("https://ww1.cuevana3.ch")
+        }
     }
 }
 

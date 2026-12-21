@@ -14,7 +14,9 @@ yuzono {
     source {
         lang = "es"
         id = 5419283741928374105L
-        baseUrl = "https://la.movie"
+        baseUrl {
+            custom("https://la.movie")
+        }
     }
 }
 
