@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.animeextension.es.ennovelas
 
+import android.util.Log
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceScreen
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
@@ -52,61 +53,39 @@ abstract class EnNovelas :
 
     override fun episodeListParse(response: Response): List<SEpisode> {
         val document = response.asJsoup()
-        val episodeList = mutableListOf<SEpisode>()
-        val seasonIds = document.select(".listSeasons li[data-season]")
-        var noEp = 1F
-        if (seasonIds.any()) {
-            seasonIds.reversed().forEach {
-                try {
-                    val headers = headers.newBuilder()
-                        .add("authority", response.request.url.toString().substringAfter("https://").substringBefore("/wp-content"))
-                        .add("referer", response.request.url.toString())
-                        .add("accept", "*/*")
-                        .add("accept-language", "es-MX,es;q=0.9,en;q=0.8")
-                        .add("sec-ch-ua", "\"Google Chrome\";v=\"119\", \"Chromium\";v=\"119\", \"Not?A_Brand\";v=\"24\"")
-                        .add("sec-ch-ua-mobile", "?0")
-                        .add("sec-ch-ua-platform", "\"Windows\"")
-                        .add("sec-fetch-dest", "empty")
-                        .add("sec-fetch-mode", "cors")
-                        .add("sec-fetch-site", "same-origin")
-                        .add("x-requested-with", "XMLHttpRequest")
-                        .build()
-                    val season = getNumberFromEpsString(it.text())
-                    val tmpClient = client.newBuilder()
-                        .connectTimeout(30.seconds)
-                        .writeTimeout(35.seconds)
-                        .readTimeout(35.seconds)
-                        .build()
-                    tmpClient.newCall(GET("$baseUrl/wp-content/themes/vo2022/temp/ajax/seasons.php?seriesID=${it.attr("data-season")}", headers = headers))
-                        .execute().useAsJsoup().select(".block-post").forEach { element ->
-                            val ep = SEpisode.create()
-                            val noEpisode = getNumberFromEpsString(element.selectFirst("a .episodeNum span:nth-child(2)")!!.text()).ifEmpty { noEp }
-                            ep.setUrlWithoutDomain(element.selectFirst("a")!!.attr("href"))
-                            ep.name = "T$season - E$noEpisode - Cap" + element.selectFirst("a .title")!!.text().substringAfter("Cap")
-                            ep.episode_number = noEp
-                            episodeList.add(ep)
-                            noEp += 1
-                        }
-                } catch (_: Exception) { }
-            }
-        } else {
-            document.select(".block-post").forEach { element ->
-                val ep = SEpisode.create()
-                val noEpisode = getNumberFromEpsString(element.selectFirst("a .episodeNum span:nth-child(2)")!!.text())
-                ep.setUrlWithoutDomain(element.selectFirst("a")!!.attr("href"))
-                ep.name = "Cap" + element.selectFirst("a .title")!!.text().substringAfter("Cap")
-                ep.episode_number = noEpisode.toFloat()
-                episodeList.add(ep)
-            }
+        val parsed = EnNovelasParsing.loadEpisodes(document) { season ->
+            val requestHeaders = headers.newBuilder()
+                .add("authority", response.request.url.toString().substringAfter("https://").substringBefore("/wp-content"))
+                .add("referer", response.request.url.toString())
+                .add("accept", "*/*")
+                .add("accept-language", "es-MX,es;q=0.9,en;q=0.8")
+                .add("sec-ch-ua", "\"Google Chrome\";v=\"119\", \"Chromium\";v=\"119\", \"Not?A_Brand\";v=\"24\"")
+                .add("sec-ch-ua-mobile", "?0")
+                .add("sec-ch-ua-platform", "\"Windows\"")
+                .add("sec-fetch-dest", "empty")
+                .add("sec-fetch-mode", "cors")
+                .add("sec-fetch-site", "same-origin")
+                .add("x-requested-with", "XMLHttpRequest")
+                .build()
+            val tmpClient = client.newBuilder()
+                .connectTimeout(30.seconds)
+                .writeTimeout(35.seconds)
+                .readTimeout(35.seconds)
+                .build()
+            tmpClient.newCall(GET("$baseUrl/wp-content/themes/vo2022/temp/ajax/seasons.php?seriesID=${season.id}", headers = requestHeaders))
+                .execute().useAsJsoup()
         }
-        return episodeList.reversed()
+        return EnNovelasParsing.toSEpisodes(
+            parsed,
+            logFailure = { message, error -> Log.w(TAG, message, error) },
+            createEpisode = { SEpisode.create() },
+            setUrlWithoutDomain = { setUrlWithoutDomain(it) },
+        )
     }
 
     override fun episodeListSelector() = "uwu"
 
     override fun episodeFromElement(element: Element) = throw UnsupportedOperationException()
-
-    private fun getNumberFromEpsString(epsStr: String): String = epsStr.filter { it.isDigit() }
 
     override fun videoListParse(response: Response): List<Video> {
         val document = response.asJsoup()
@@ -320,6 +299,7 @@ abstract class EnNovelas :
     override fun latestUpdatesSelector() = popularAnimeSelector()
 
     companion object {
+        private const val TAG = "EnNovelas"
         const val PREFIX_SEARCH = "id:"
     }
 
