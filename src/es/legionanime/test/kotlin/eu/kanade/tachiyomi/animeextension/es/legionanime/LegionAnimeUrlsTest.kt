@@ -50,6 +50,39 @@ class LegionAnimeUrlsTest {
     }
 
     @Test
+    fun `search offsets the page parameter`() {
+        val url = LegionAnimeUrls.search(
+            baseUrl = baseUrl,
+            page = 2,
+            query = "",
+            genre = "",
+            orderBy = "4",
+            excludeGenre = "",
+            studio = "0",
+            status = "",
+        ).toHttpUrl()
+
+        assertEquals("24", url.queryParameter("page"))
+    }
+
+    @Test
+    fun `search encodes status and orderBy values`() {
+        val url = LegionAnimeUrls.search(
+            baseUrl = baseUrl,
+            page = 1,
+            query = "",
+            genre = "",
+            orderBy = "Z-A & más",
+            excludeGenre = "",
+            studio = "0",
+            status = "estado #1",
+        ).toHttpUrl()
+
+        assertEquals("Z-A & más", url.queryParameter("orderBy"))
+        assertEquals("estado #1", url.queryParameter("status"))
+    }
+
+    @Test
     fun `search encodes dynamic query parameters once`() {
         val url = LegionAnimeUrls.search(
             baseUrl = baseUrl,
