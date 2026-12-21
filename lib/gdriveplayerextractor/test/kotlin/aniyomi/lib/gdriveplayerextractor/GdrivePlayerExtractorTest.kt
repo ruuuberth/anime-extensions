@@ -89,6 +89,27 @@ class GdrivePlayerExtractorTest {
     }
 
     @Test
+    fun `returns no videos when the sojson cannot be decoded`() {
+        assertTrue(
+            videos(packed("""data="{"ct":"cipher","s":"salt"}";null,"999999999999999999999999999999";""")).isEmpty(),
+        )
+    }
+
+    @Test
+    fun `returns no videos when the encrypted payload fields are not strings`() {
+        val payloads = listOf(
+            """data="{"ct":"cipher","s":null}";""",
+            """data="{"ct":"cipher","s":{}}";""",
+            """data="{"ct":null,"s":"salt"}";""",
+            """data="{"ct":{},"s":"salt"}";""",
+        )
+
+        payloads.forEach { payload ->
+            assertTrue(videos(packed(payload + packedPassword)).isEmpty())
+        }
+    }
+
+    @Test
     fun `returns no videos when the encrypted payload cannot be decrypted`() {
         val body = packed("""data="{"ct":"%%%","s":"salt"}";$packedPassword""")
         val extractor = GdrivePlayerExtractor(client(body))
