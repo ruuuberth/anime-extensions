@@ -10,7 +10,7 @@ class AnimeXinHostersTest {
 
     private val called = mutableListOf<String>()
 
-    private val allEnabled = setOf("ok.ru", "dailymotion", "dood", "gdriveplayer", "youtube", "vidstreaming", "rumble", "mega")
+    private val allEnabled = setOf("ok.ru", "dailymotion", "dood", "gdriveplayer", "youtube", "vidstreaming", "rumble", "mega", "dtube")
 
     private fun extractor(tag: String) = HosterVideos { url, _ ->
         called += tag
@@ -26,6 +26,7 @@ class AnimeXinHostersTest {
         vidstreaming = extractor("vidstreaming"),
         rumble = extractor("rumble"),
         mega = extractor("mega"),
+        dtube = extractor("dtube"),
     )
 
     @Test
@@ -224,5 +225,64 @@ class AnimeXinHostersTest {
 
         assertTrue(videos.isEmpty())
         assertTrue(called.isEmpty())
+    }
+
+    @Test
+    fun `dtube videos are extracted when the hoster is enabled`() = runBlocking {
+        val url = "https://play.d.tube?v=WioZ3pCpfHj5doz46L8kDt"
+
+        val videos = hosters().videos(url, "Dtube Indo AX", allEnabled)
+
+        assertEquals(listOf("dtube"), called)
+        assertEquals(url, videos.single().videoUrl)
+    }
+
+    @Test
+    fun `disabling dtube removes its videos`() = runBlocking {
+        val url = "https://play.d.tube?v=WioZ3pCpfHj5doz46L8kDt"
+
+        val videos = hosters().videos(url, "Dtube Indo AX", allEnabled - "dtube")
+
+        assertTrue(videos.isEmpty())
+        assertTrue(called.isEmpty())
+    }
+
+    @Test
+    fun `odysee embeds extract nothing because the hoster is unsupported`() = runBlocking {
+        val url = "https://odysee.com/\$/embed/@Dontreto:9/AX-against-the-gods-ep-68-eng:c"
+
+        val videos = hosters().videos(url, "Hardsub English Odysee AX", allEnabled)
+
+        assertTrue(videos.isEmpty())
+        assertTrue(called.isEmpty())
+    }
+
+    @Test
+    fun `a url that only mentions play d tube outside the host is not a dtube mirror`() = runBlocking {
+        val url = "https://example.com/watch?ref=play.d.tube&v=WioZ3pCpfHj5doz46L8kDt"
+
+        val videos = hosters().videos(url, "Dtube Indo AX", allEnabled)
+
+        assertTrue(videos.isEmpty())
+        assertTrue(called.isEmpty())
+    }
+
+    @Test
+    fun `a text that is not a url does not reach the dtube extractor`() = runBlocking {
+        val videos = hosters().videos("play.d.tube?v=WioZ3pCpfHj5doz46L8kDt", "Dtube Indo AX", allEnabled)
+
+        assertTrue(videos.isEmpty())
+        assertTrue(called.isEmpty())
+    }
+
+    @Test
+    fun `the dtube preference value enables the dtube hoster`() = runBlocking {
+        val dtubeValue = AnimeXin.HOSTER_ENTRY_VALUES[AnimeXin.HOSTER_NAMES.indexOf("Dtube")]
+        val url = "https://play.d.tube?v=WioZ3pCpfHj5doz46L8kDt"
+
+        val videos = hosters().videos(url, "Dtube Indo AX", setOf(dtubeValue))
+
+        assertEquals(listOf("dtube"), called)
+        assertEquals(url, videos.single().videoUrl)
     }
 }
