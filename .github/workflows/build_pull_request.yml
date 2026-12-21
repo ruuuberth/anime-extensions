@@ -7,6 +7,7 @@ on:
       - '!**.md'
       - '!.github/**'
       - '.github/workflows/**'
+      - '.github/scripts/**'
 
 permissions: {}
 
@@ -42,6 +43,9 @@ jobs:
         run: |
           python3 ./.github/scripts/test_check_code_comments.py
           python3 ./.github/scripts/check-code-comments.py "$BASE_SHA" "$HEAD_SHA"
+
+      - name: Test baseUrl domain scanner
+        run: python3 ./.github/scripts/test_check_dead_domains.py
 
       - name: Set env
         id: set-env
