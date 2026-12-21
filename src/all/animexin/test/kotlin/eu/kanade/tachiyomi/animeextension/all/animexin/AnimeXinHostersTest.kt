@@ -256,4 +256,14 @@ class AnimeXinHostersTest {
         assertTrue(videos.isEmpty())
         assertTrue(called.isEmpty())
     }
+
+    @Test
+    fun `a url that only mentions play d tube outside the host is not a dtube mirror`() = runBlocking {
+        val url = "https://example.com/watch?ref=play.d.tube&v=WioZ3pCpfHj5doz46L8kDt"
+
+        val videos = hosters().videos(url, "Dtube Indo AX", allEnabled)
+
+        assertTrue(videos.isEmpty())
+        assertTrue(called.isEmpty())
+    }
 }
