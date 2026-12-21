@@ -12,6 +12,8 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://samatoden.blogspot.com"
+        baseUrl {
+            custom("https://samatoden.blogspot.com")
+        }
     }
 }

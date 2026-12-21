@@ -12,6 +12,8 @@ yuzono {
 
     source {
         lang = "all"
-        baseUrl = "https://www.newgrounds.com"
+        baseUrl {
+            custom("https://www.newgrounds.com")
+        }
     }
 }

@@ -13,7 +13,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://cineplus123.org"
+        baseUrl {
+            custom("https://cineplus123.org")
+        }
     }
 }
 

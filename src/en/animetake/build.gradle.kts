@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "en"
-        baseUrl = "https://animetake.tv"
+        baseUrl {
+            custom("https://animetake.tv")
+        }
     }
 }
 

@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "all"
-        baseUrl = "https://www.movy.sx"
+        baseUrl {
+            custom("https://www.movy.sx")
+        }
     }
 
     deeplink {

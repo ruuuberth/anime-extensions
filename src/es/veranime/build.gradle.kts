@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://verani.me"
+        baseUrl {
+            custom("https://verani.me")
+        }
     }
 }
 

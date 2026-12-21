@@ -12,6 +12,8 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://www.beatz-anime.net"
+        baseUrl {
+            custom("https://www.beatz-anime.net")
+        }
     }
 }

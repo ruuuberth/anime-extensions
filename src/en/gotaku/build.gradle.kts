@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "en"
-        baseUrl = "https://gotaku.to"
+        baseUrl {
+            custom("https://gotaku.to")
+        }
     }
 }
 

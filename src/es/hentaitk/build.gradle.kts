@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://hentaitk.net"
+        baseUrl {
+            custom("https://hentaitk.net")
+        }
     }
 }
 

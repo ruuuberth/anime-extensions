@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://www.zona-leros.com"
+        baseUrl {
+            custom("https://www.zona-leros.com")
+        }
     }
 }
 

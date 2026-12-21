@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "all"
-        baseUrl = "https://jav.guru"
+        baseUrl {
+            custom("https://jav.guru")
+        }
     }
 
     deeplink {

@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://www.locopelis.com"
+        baseUrl {
+            custom("https://www.locopelis.com")
+        }
     }
 }
 

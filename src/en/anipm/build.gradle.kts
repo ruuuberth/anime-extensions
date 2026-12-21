@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "en"
-        baseUrl = "https://ani.pm"
+        baseUrl {
+            custom("https://ani.pm")
+        }
     }
 }
 

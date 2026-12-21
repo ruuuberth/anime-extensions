@@ -12,6 +12,8 @@ yuzono {
 
     source {
         lang = "en"
-        baseUrl = "https://haho.moe"
+        baseUrl {
+            custom("https://haho.moe")
+        }
     }
 }

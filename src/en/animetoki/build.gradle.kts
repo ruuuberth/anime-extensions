@@ -12,6 +12,8 @@ yuzono {
 
     source {
         lang = "en"
-        baseUrl = "https://animetoki.com"
+        baseUrl {
+            custom("https://animetoki.com")
+        }
     }
 }

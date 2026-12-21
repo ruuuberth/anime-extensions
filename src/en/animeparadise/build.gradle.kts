@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "en"
-        baseUrl = "https://www.animeparadise.moe"
+        baseUrl {
+            custom("https://www.animeparadise.moe")
+        }
     }
 }
 

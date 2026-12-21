@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://www.lacartoons.com"
+        baseUrl {
+            custom("https://www.lacartoons.com")
+        }
     }
 }
 

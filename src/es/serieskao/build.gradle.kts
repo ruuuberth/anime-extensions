@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://serieskao.top"
+        baseUrl {
+            custom("https://serieskao.top")
+        }
     }
 }
 

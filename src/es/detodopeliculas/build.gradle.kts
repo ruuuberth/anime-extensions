@@ -14,7 +14,9 @@ yuzono {
     source {
         name = "DeTodo Peliculas"
         lang = "es"
-        baseUrl = "https://detodopeliculas.nu"
+        baseUrl {
+            custom("https://detodopeliculas.nu")
+        }
     }
 }
 

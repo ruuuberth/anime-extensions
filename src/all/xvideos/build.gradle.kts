@@ -12,6 +12,8 @@ yuzono {
 
     source {
         lang = "all"
-        baseUrl = "https://www.xvideos.com"
+        baseUrl {
+            custom("https://www.xvideos.com")
+        }
     }
 }

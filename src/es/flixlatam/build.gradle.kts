@@ -13,7 +13,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://flixlatam.com"
+        baseUrl {
+            custom("https://flixlatam.com")
+        }
     }
 }
 

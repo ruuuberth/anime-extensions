@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://www.cinecalidad.ec"
+        baseUrl {
+            custom("https://www.cinecalidad.ec")
+        }
     }
 }
 

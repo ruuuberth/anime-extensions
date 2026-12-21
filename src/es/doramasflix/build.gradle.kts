@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://doramasflix.in"
+        baseUrl {
+            custom("https://doramasflix.in")
+        }
     }
 }
 

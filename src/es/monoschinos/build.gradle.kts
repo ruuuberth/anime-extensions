@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://monoschinos.st"
+        baseUrl {
+            custom("https://monoschinos.st")
+        }
     }
 }
 

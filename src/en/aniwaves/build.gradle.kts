@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "en"
-        baseUrl = "https://aniwaves.ru"
+        baseUrl {
+            custom("https://aniwaves.ru")
+        }
     }
 }
 

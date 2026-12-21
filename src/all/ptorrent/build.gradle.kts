@@ -13,7 +13,9 @@ yuzono {
 
     source {
         lang = "all"
-        baseUrl = "https://www.ptorrents.com"
+        baseUrl {
+            custom("https://www.ptorrents.com")
+        }
     }
 
     deeplink {

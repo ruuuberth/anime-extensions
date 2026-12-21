@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://www.doramasyt.com"
+        baseUrl {
+            custom("https://www.doramasyt.com")
+        }
     }
 }
 

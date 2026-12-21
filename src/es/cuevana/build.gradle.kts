@@ -13,7 +13,9 @@ yuzono {
     source {
         name = "Cuevana3Eu"
         lang = "es"
-        baseUrl = "https://wv3.cuevana3.eu"
+        baseUrl {
+            custom("https://wv3.cuevana3.eu")
+        }
     }
 
     deeplink {

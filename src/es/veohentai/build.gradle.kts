@@ -12,6 +12,8 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://veohentai.com"
+        baseUrl {
+            custom("https://veohentai.com")
+        }
     }
 }

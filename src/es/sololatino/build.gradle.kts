@@ -13,7 +13,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://sololatino.net"
+        baseUrl {
+            custom("https://sololatino.net")
+        }
     }
 }
 

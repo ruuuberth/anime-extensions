@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://animeav1.com"
+        baseUrl {
+            custom("https://animeav1.com")
+        }
     }
 }
 

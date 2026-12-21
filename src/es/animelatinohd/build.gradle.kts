@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://www.animelatinohd.com"
+        baseUrl {
+            custom("https://www.animelatinohd.com")
+        }
     }
 }
 

@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://www2.pelisforte.se"
+        baseUrl {
+            custom("https://www2.pelisforte.se")
+        }
     }
 }
 

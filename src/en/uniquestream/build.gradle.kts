@@ -12,7 +12,9 @@ yuzono {
 
     source {
         lang = "en"
-        baseUrl = "https://anime.uniquestream.net"
+        baseUrl {
+            custom("https://anime.uniquestream.net")
+        }
     }
 }
 

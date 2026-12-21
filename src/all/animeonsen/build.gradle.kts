@@ -12,6 +12,8 @@ yuzono {
 
     source {
         lang = "all"
-        baseUrl = "https://www.animeonsen.xyz"
+        baseUrl {
+            custom("https://www.animeonsen.xyz")
+        }
     }
 }

@@ -13,7 +13,9 @@ yuzono {
 
     source {
         lang = "es"
-        baseUrl = "https://pelisplushd.bz"
+        baseUrl {
+            custom("https://pelisplushd.bz")
+        }
     }
 }
 

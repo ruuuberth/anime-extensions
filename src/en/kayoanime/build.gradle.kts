@@ -13,7 +13,9 @@ yuzono {
     source {
         lang = "en"
         id = 203922289858257167L
-        baseUrl = "https://kayoanime.com"
+        baseUrl {
+            custom("https://kayoanime.com")
+        }
     }
 }
 
