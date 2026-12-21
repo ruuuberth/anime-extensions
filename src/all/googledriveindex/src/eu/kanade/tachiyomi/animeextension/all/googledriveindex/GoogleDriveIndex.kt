@@ -44,7 +44,7 @@ abstract class GoogleDriveIndex :
     ConfigurableAnimeSource {
 
     override val baseUrl by lazy {
-        preferences.domainList.split(",").first().removeName()
+        firstDomain(preferences.domainList.split(","))
     }
 
     private var pageToken: String? = ""
@@ -513,8 +513,6 @@ abstract class GoogleDriveIndex :
         "UTF-8",
     )
 
-    private fun String.removeName(): String = Regex("""^(\[[^\[\];]+\])""").replace(this, "")
-
     private fun LinkData.toJsonString(): String = json.encodeToString(this)
 
     private fun IdUrl.toJsonString(): String = json.encodeToString(this)
@@ -642,7 +640,7 @@ abstract class GoogleDriveIndex :
     }
 
     private val SharedPreferences.domainList
-        get() = getString(DOMAIN_PREF_KEY, DOMAIN_PREF_DEFAULT)!!
+        get() = getString(DOMAIN_PREF_KEY, DOMAIN_PREF_DEFAULT).orEmpty()
 
     private val SharedPreferences.ignoreFolder
         get() = getBoolean(SEARCH_FOLDER_IGNORE_KEY, SEARCH_FOLDER_IGNORE_DEFAULT)
@@ -716,3 +714,7 @@ abstract class GoogleDriveIndex :
         }.also(screen::addPreference)
     }
 }
+
+internal fun firstDomain(domains: List<String>): String = domains.firstOrNull().orEmpty().removeName()
+
+private fun String.removeName(): String = Regex("""^(\[[^\[\];]+\])""").replace(this, "")
