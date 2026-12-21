@@ -2,8 +2,7 @@ package eu.kanade.tachiyomi.animeextension.es.legionanime
 
 internal object LegionAnimeUrls {
 
-    fun listing(baseUrl: String, page: Int, orderBy: Int): String =
-        "$baseUrl/api/v2/directories?studio=0&not_genre=&year=&orderBy=$orderBy&language=&type=&duration=&search=&letter=0&limit=24&genre=&season=&page=${(page - 1) * 24}&status="
+    fun listing(baseUrl: String, page: Int, orderBy: Int): String = "$baseUrl/api/v2/directories?studio=0&not_genre=&year=&orderBy=$orderBy&language=&type=&duration=&search=&letter=0&limit=24&genre=&season=&page=${(page - 1) * 24}&status="
 
     fun search(
         baseUrl: String,
