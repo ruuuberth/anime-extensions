@@ -116,4 +116,18 @@ class EnNovelasParsingTest {
         assertEquals(listOf("Cap 7", "Cap 8"), result.episodes.map { it.name })
         assertEquals(listOf(7f, 8f), result.episodes.map { it.number })
     }
+
+    @Test
+    fun `a season without episode blocks records no failure and does not consume episode numbers`() {
+        val requested = mutableListOf<String>()
+        val result = EnNovelasParsing.loadEpisodes(document(seasonsHtml)) { season ->
+            requested.add(season.id)
+            if (season.id == "22") document("") else document(episode("1", "Cap 1", "/cap-1"))
+        }
+
+        assertEquals(listOf("22", "11"), requested)
+        assertTrue(result.failures.isEmpty())
+        assertEquals(listOf("T1 - E1 - Cap 1"), result.episodes.map { it.name })
+        assertEquals(1f, result.episodes.single().number)
+    }
 }

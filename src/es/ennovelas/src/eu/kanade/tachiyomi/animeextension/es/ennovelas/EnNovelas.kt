@@ -75,16 +75,12 @@ abstract class EnNovelas :
             tmpClient.newCall(GET("$baseUrl/wp-content/themes/vo2022/temp/ajax/seasons.php?seriesID=${season.id}", headers = requestHeaders))
                 .execute().useAsJsoup()
         }
-        parsed.failures.forEach { failure ->
-            Log.w(TAG, "Failed to load episodes for season ${failure.season.number} (seriesID=${failure.season.id})", failure.error)
-        }
-        return parsed.episodes.map { episode ->
-            SEpisode.create().apply {
-                setUrlWithoutDomain(episode.url)
-                name = episode.name
-                episode_number = episode.number
-            }
-        }.reversed()
+        return EnNovelasParsing.toSEpisodes(
+            parsed,
+            logFailure = { message, error -> Log.w(TAG, message, error) },
+            createEpisode = { SEpisode.create() },
+            setUrlWithoutDomain = { setUrlWithoutDomain(it) },
+        )
     }
 
     override fun episodeListSelector() = "uwu"

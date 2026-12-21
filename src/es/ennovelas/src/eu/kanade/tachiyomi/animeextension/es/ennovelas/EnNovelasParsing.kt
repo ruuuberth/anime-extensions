@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.animeextension.es.ennovelas
 
+import eu.kanade.tachiyomi.animesource.model.SEpisode
 import org.jsoup.nodes.Document
 
 internal object EnNovelasParsing {
@@ -57,6 +58,27 @@ internal object EnNovelasParsing {
             }
         }
         return ParseResult(episodes, failures)
+    }
+
+    fun toSEpisodes(
+        result: ParseResult,
+        logFailure: (String, Exception) -> Unit,
+        createEpisode: () -> SEpisode,
+        setUrlWithoutDomain: SEpisode.(String) -> Unit,
+    ): List<SEpisode> {
+        result.failures.forEach { failure ->
+            logFailure(
+                "Failed to load episodes for season ${failure.season.number} (seriesID=${failure.season.id})",
+                failure.error,
+            )
+        }
+        return result.episodes.map { episode ->
+            createEpisode().apply {
+                setUrlWithoutDomain(episode.url)
+                name = episode.name
+                episode_number = episode.number
+            }
+        }.reversed()
     }
 
     private fun seasons(document: Document): List<Season> = document.select(".listSeasons li[data-season]").map {
