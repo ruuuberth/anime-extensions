@@ -27,10 +27,6 @@ import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.parallelCatchingFlatMapBlocking
 import keiyoushi.utils.useAsJsoup
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.FormBody
 import okhttp3.Request
 import okhttp3.Response
@@ -56,49 +52,41 @@ abstract class LegionAnime :
     override fun animeDetailsRequest(anime: SAnime): Request = episodeListRequest(anime)
 
     override fun animeDetailsParse(document: Document): SAnime {
-        val jsonResponse = json.decodeFromString<JsonObject>(document.body().text())["response"]!!.jsonObject
-        val anime = jsonResponse["anime"]!!.jsonObject
-        val studioIds = anime["studios"]!!.jsonPrimitive.content.split(",")
-        val studio = studioIds.mapNotNull { it.toIntOrNull() }
+        val details = LegionAnimeParsing.details(json, document.body().text())
+        val studio = details.studioIds
             .mapNotNull { id -> STUDIOS_MAP.filter { it.value == id }.keys.firstOrNull() }
-        val malid = anime["mal_id"]!!.jsonPrimitive.content
         var thumb: String? = null
 
-        try {
-            val jikanResponse = client.newCall(GET("https://api.jikan.moe/v4/anime/$malid")).execute().useAsJsoup().body().text()
-            val jikanJson = json.decodeFromString<JsonObject>(jikanResponse)
-            val pictures = jikanJson["data"]!!.jsonObject["images"]!!.jsonObject["jpg"]!!.jsonObject
-            thumb = pictures["large_image_url"]!!.jsonPrimitive.content
-        } catch (_: Exception) {
-            // ignore
+        details.malId?.let { malId ->
+            thumb = try {
+                val jikanResponse = client.newCall(GET("https://api.jikan.moe/v4/anime/$malId")).execute().useAsJsoup().body().text()
+                LegionAnimeParsing.jikanThumbnail(json, jikanResponse)
+            } catch (_: Exception) {
+                null
+            }
         }
 
         return SAnime.create().apply {
-            title = anime["name"]!!.jsonPrimitive.content
+            title = details.title
             if (thumb != null) {
                 thumbnail_url = thumb
             }
-            description = anime["synopsis"]!!.jsonPrimitive.content
-            genre = anime["genres"]!!.jsonPrimitive.content
+            description = details.description
+            genre = details.genre
             author = studio.joinToString { it }
-            status = when (anime["status"]!!.jsonPrimitive.content) {
-                "En emisión" -> SAnime.ONGOING
-                "Finalizado" -> SAnime.COMPLETED
-                else -> SAnime.UNKNOWN
-            }
+            status = LegionAnimeParsing.animeStatus(details.status)
         }
     }
 
     override fun episodeListRequest(anime: SAnime): Request = GET(anime.url, headers1)
     override fun episodeListParse(response: Response): List<SEpisode> {
-        val jsonResponse = json.decodeFromString<JsonObject>(response.asJsoup().body().text())
-        val episodes = jsonResponse["response"]!!.jsonObject["episodes"]!!.jsonArray
+        val episodes = LegionAnimeParsing.episodes(json, response.asJsoup().body().text())
 
         return episodes.map {
             SEpisode.create().apply {
-                name = "Episodio " + it.jsonObject["name"]!!.jsonPrimitive.content
-                url = LegionAnimeUrls.episodeLinks(baseUrl, it.jsonObject["id"]!!.jsonPrimitive.content)
-                date_upload = parseDate(it.jsonObject["release_date"]!!.jsonPrimitive.content)
+                name = "Episodio " + it.name
+                url = LegionAnimeUrls.episodeLinks(baseUrl, it.id)
+                date_upload = parseDate(it.releaseDate.orEmpty())
             }
         }
     }
@@ -123,25 +111,19 @@ abstract class LegionAnime :
         )
     }
 
-    override fun popularAnimeParse(response: Response): AnimesPage {
-        val responseJson = json.decodeFromString<JsonObject>(response.asJsoup().body().text())
-        try {
-            val animeArray = responseJson["response"]!!.jsonArray
-            return AnimesPage(
-                animeArray.map {
-                    val animeDetail = it.jsonObject
-                    val animeId = animeDetail["id"]!!.jsonPrimitive.content
-                    SAnime.create().apply {
-                        title = animeDetail["nombre"]!!.jsonPrimitive.content
-                        url = LegionAnimeUrls.episodes(baseUrl, animeId)
-                        thumbnail_url = AIP.random() + animeDetail["img_url"]!!.jsonPrimitive.content
-                    }
-                },
-                true,
-            )
-        } catch (_: Exception) {
-            return AnimesPage(emptyList(), false)
+    override fun popularAnimeParse(response: Response): AnimesPage = animeListParse(response, hasNextPage = true)
+
+    override fun searchAnimeParse(response: Response): AnimesPage = animeListParse(response, hasNextPage = false)
+
+    private fun animeListParse(response: Response, hasNextPage: Boolean): AnimesPage {
+        val animes = LegionAnimeParsing.animeItems(json, response.asJsoup().body().text()).map {
+            SAnime.create().apply {
+                title = it.title
+                url = LegionAnimeUrls.episodes(baseUrl, it.id)
+                thumbnail_url = LegionAnimeParsing.thumbnailUrl(it.imageUrl, AIP.random())
+            }
         }
+        return AnimesPage(animes, LegionAnimeParsing.hasNextPage(hasNextPage, animes.size))
     }
 
     override fun searchAnimeRequest(page: Int, query: String, filters: AnimeFilterList): Request {
@@ -195,27 +177,6 @@ abstract class LegionAnime :
     private fun AnimeFilterList.getStateFilter() = find { it is StateFilter } as? StateFilter
     private fun AnimeFilterList.getOrderByFilter() = find { it is OrderByFilter } as? OrderByFilter
 
-    override fun searchAnimeParse(response: Response): AnimesPage {
-        val responseJson = json.decodeFromString<JsonObject>(response.asJsoup().body().text())
-        try {
-            val animeArray = responseJson["response"]!!.jsonArray
-            return AnimesPage(
-                animeArray.map {
-                    val animeDetail = it.jsonObject
-                    val animeId = animeDetail["id"]!!.jsonPrimitive.content
-                    SAnime.create().apply {
-                        title = animeDetail["nombre"]!!.jsonPrimitive.content
-                        url = LegionAnimeUrls.episodes(baseUrl, animeId)
-                        thumbnail_url = AIP.random() + animeDetail["img_url"]!!.jsonPrimitive.content
-                    }
-                },
-                false,
-            )
-        } catch (_: Exception) {
-            return AnimesPage(emptyList(), false)
-        }
-    }
-
     override fun videoListRequest(episode: SEpisode): Request {
         val body = FormBody.Builder().add("apyki", API_KEY).build()
         return POST(
@@ -226,19 +187,9 @@ abstract class LegionAnime :
     }
 
     override fun videoListParse(response: Response): List<Video> {
-        val jsonResponse = json.decodeFromString<JsonObject>(response.asJsoup().body().text())
-        val responseArray = jsonResponse["response"]!!.jsonObject
-        val players = responseArray["players"]!!.jsonArray
+        val players = LegionAnimeParsing.players(json, response.asJsoup().body().text())
         return players.parallelCatchingFlatMapBlocking {
-            val server = it.jsonObject["option"]!!.jsonPrimitive.content
-            val preUrl = it.jsonObject["name"]!!.jsonPrimitive.content
-
-            val url = if (preUrl.startsWith("F-")) {
-                preUrl.substringAfter("-")
-            } else {
-                preUrl.substringAfter("-").reversed()
-            }
-            parseExtractors(url, server)
+            parseExtractors(LegionAnimeParsing.playerUrl(it.name), it.server)
         }
     }
 
