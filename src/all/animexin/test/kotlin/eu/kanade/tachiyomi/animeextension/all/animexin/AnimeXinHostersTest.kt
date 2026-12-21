@@ -10,7 +10,7 @@ class AnimeXinHostersTest {
 
     private val called = mutableListOf<String>()
 
-    private val allEnabled = setOf("ok.ru", "dailymotion", "dood", "gdriveplayer", "youtube", "vidstreaming", "rumble", "mega")
+    private val allEnabled = setOf("ok.ru", "dailymotion", "dood", "gdriveplayer", "youtube", "vidstreaming", "rumble", "mega", "dtube")
 
     private fun extractor(tag: String) = HosterVideos { url, _ ->
         called += tag
@@ -26,6 +26,7 @@ class AnimeXinHostersTest {
         vidstreaming = extractor("vidstreaming"),
         rumble = extractor("rumble"),
         mega = extractor("mega"),
+        dtube = extractor("dtube"),
     )
 
     @Test
@@ -221,6 +222,36 @@ class AnimeXinHostersTest {
         val url = "https://my3cloud.com/e/pbk6uaa4gtpt"
 
         val videos = hosters().videos(url, "All Sub Player Dood AX", allEnabled - "dood")
+
+        assertTrue(videos.isEmpty())
+        assertTrue(called.isEmpty())
+    }
+
+    @Test
+    fun `dtube videos are extracted when the hoster is enabled`() = runBlocking {
+        val url = "https://play.d.tube?v=WioZ3pCpfHj5doz46L8kDt"
+
+        val videos = hosters().videos(url, "Dtube Indo AX", allEnabled)
+
+        assertEquals(listOf("dtube"), called)
+        assertEquals(url, videos.single().videoUrl)
+    }
+
+    @Test
+    fun `disabling dtube removes its videos`() = runBlocking {
+        val url = "https://play.d.tube?v=WioZ3pCpfHj5doz46L8kDt"
+
+        val videos = hosters().videos(url, "Dtube Indo AX", allEnabled - "dtube")
+
+        assertTrue(videos.isEmpty())
+        assertTrue(called.isEmpty())
+    }
+
+    @Test
+    fun `odysee embeds extract nothing because the hoster is unsupported`() = runBlocking {
+        val url = "https://odysee.com/\$/embed/@Dontreto:9/AX-against-the-gods-ep-68-eng:c"
+
+        val videos = hosters().videos(url, "Hardsub English Odysee AX", allEnabled)
 
         assertTrue(videos.isEmpty())
         assertTrue(called.isEmpty())
