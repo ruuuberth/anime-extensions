@@ -8,11 +8,11 @@ internal object LegionAnimeUrls {
         baseUrl: String,
         page: Int,
         query: String,
-        genre: String?,
-        orderBy: String?,
-        excludeGenre: String?,
+        genre: String,
+        orderBy: String,
+        excludeGenre: String,
         studio: String,
-        status: String?,
+        status: String,
     ): String = "$baseUrl/api/v2/directories?" +
         "studio=$studio&" +
         "not_genre=$excludeGenre&" +
