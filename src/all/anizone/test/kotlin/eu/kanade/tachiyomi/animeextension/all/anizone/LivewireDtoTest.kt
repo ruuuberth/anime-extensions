@@ -16,7 +16,7 @@ class LivewireDtoTest {
         val dto = LivewireDto(
             listOf(
                 LivewireDto.ComponentDto(
-                    snapshot = """{"a":"line1\nline2 \"q\"""}""",
+                    snapshot = """{"a":"line1\nline2 \"q\""}""",
                     effects = LivewireDto.ComponentDto.EffectsDto(
                         html = """<p>x</p>""",
                     ),
