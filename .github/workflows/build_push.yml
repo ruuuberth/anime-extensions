@@ -23,7 +23,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 env:
@@ -38,6 +38,8 @@ jobs:
     name: Prepare job
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      FULL_REBUILD: ${{ inputs.full_rebuild || github.event_name == 'schedule' }}
     outputs:
       latestCommitMessage: ${{ steps.set-env.outputs.LATEST_COMMIT_MESSAGE }}
       matrix: ${{ steps.generate-matrices.outputs.matrix }}
@@ -55,7 +57,7 @@ jobs:
         id: set-env
         env:
           HEAD_SHA: ${{ github.sha }}
-          FULL_REBUILD: ${{ inputs.full_rebuild || github.event_name == 'schedule' }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           LATEST_COMMIT_MESSAGE=$(git log -1 --pretty=%B "$HEAD_SHA")
           echo "LATEST_COMMIT_MESSAGE<<{delimiter}
@@ -80,7 +82,7 @@ jobs:
               ;;
           esac
           # A manual full rebuild is an explicit request to build, so it overrides the build skip
-          if [ "$FULL_REBUILD" = "true" ]; then
+          if [ "$FULL_REBUILD" = "true" ] && [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             skip_build=false
           fi
           echo "SKIP_BUMP=$skip_bump" >> $GITHUB_OUTPUT
@@ -121,7 +123,6 @@ jobs:
         if: steps.set-env.outputs.SKIP_BUILD != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          FULL_REBUILD: ${{ inputs.full_rebuild || github.event_name == 'schedule' }}
         run: |
           # Empty tree: every module is diffed as new, so everything gets rebuilt
           empty_tree=$(git hash-object -t tree /dev/null)
