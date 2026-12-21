@@ -13,12 +13,16 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.jsoup.Jsoup
 
-class GdrivePlayerExtractor(
+class GdrivePlayerExtractor internal constructor(
     private val client: OkHttpClient,
-    private val decrypt: (ciphertext: String, salt: String, password: String) -> String? = { ciphertext, salt, password ->
-        decryptWithSalt(ciphertext, salt, password).ifEmpty { null }
-    },
+    private val decrypt: (ciphertext: String, salt: String, password: String) -> String?,
 ) {
+    constructor(client: OkHttpClient) : this(
+        client,
+        { ciphertext, salt, password ->
+            decryptWithSalt(ciphertext, salt, password).takeIf { it.isNotEmpty() }
+        },
+    )
 
     fun videosFromUrl(url: String, name: String, headers: Headers): List<Video> {
         val newUrl = url.replace(".us", ".to").replace(".me", ".to")

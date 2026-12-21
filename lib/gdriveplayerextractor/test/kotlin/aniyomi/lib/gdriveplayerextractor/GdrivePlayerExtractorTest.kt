@@ -89,15 +89,21 @@ class GdrivePlayerExtractorTest {
     }
 
     @Test
+    fun `returns no videos when the encrypted payload cannot be decrypted`() {
+        val body = packed("""data="{"ct":"%%%","s":"salt"}";$packedPassword""")
+        val extractor = GdrivePlayerExtractor(client(body))
+
+        assertTrue(extractor.videosFromUrl(pageUrl, "Anime", headers).isEmpty())
+    }
+
+    @Test
     fun `extracts the videos from a valid player page`() {
         val requests = mutableListOf<Request>()
-        val decryptCalls = mutableListOf<Triple<String, String, String>>()
         val decrypted = packed("""file":"//cdn.example/video.mp4?token=x";res=720""")
         val extractor = extractor(
             packed("""data="{"ct":"cipher","s":"salt"}";$packedPassword"""),
             decrypt = { ciphertext, salt, password ->
-                decryptCalls += Triple(ciphertext, salt, password)
-                decrypted
+                if (ciphertext == "cipher" && salt == "salt" && password == "secret") decrypted else null
             },
             requests = requests,
         )
@@ -105,7 +111,6 @@ class GdrivePlayerExtractorTest {
         val videos: List<Video> = extractor.videosFromUrl(pageUrl, "Anime", headers)
 
         assertEquals("https://gdriveplayer.to/embed.php?hash=abc", requests.single().url.toString())
-        assertEquals(listOf(Triple("cipher", "salt", "secret")), decryptCalls)
         assertEquals(1, videos.size)
         assertEquals("https://cdn.example/video.mp4?token=x&res=720", videos.single().videoUrl)
         assertEquals("GDRIVE 720p - Anime", videos.single().videoTitle)
