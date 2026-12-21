@@ -97,7 +97,7 @@ abstract class LegionAnime :
         return episodes.map {
             SEpisode.create().apply {
                 name = "Episodio " + it.jsonObject["name"]!!.jsonPrimitive.content
-                url = "$baseUrl/api/v2/episode_links/${it.jsonObject["id"]!!.jsonPrimitive.content}"
+                url = LegionAnimeUrls.episodeLinks(baseUrl, it.jsonObject["id"]!!.jsonPrimitive.content)
                 date_upload = parseDate(it.jsonObject["release_date"]!!.jsonPrimitive.content)
             }
         }
@@ -106,7 +106,7 @@ abstract class LegionAnime :
     override fun latestUpdatesRequest(page: Int): Request {
         val body = FormBody.Builder().add("apyki", API_KEY).build()
         return POST(
-            "$baseUrl/api/v2/directories?studio=0&not_genre=&year=&orderBy=2&language=&type=&duration=&search=&letter=0&limit=24&genre=&season=&page=${(page - 1) * 24}&status=",
+            LegionAnimeUrls.listing(baseUrl, page, orderBy = 2),
             headers = headers1,
             body = body,
         )
@@ -117,7 +117,7 @@ abstract class LegionAnime :
     override fun popularAnimeRequest(page: Int): Request {
         val body = FormBody.Builder().add("apyki", API_KEY).build()
         return POST(
-            "$baseUrl/api/v2/directories?studio=0&not_genre=&year=&orderBy=4&language=&type=&duration=&search=&letter=0&limit=24&genre=&season=&page=${(page - 1) * 24}&status=",
+            LegionAnimeUrls.listing(baseUrl, page, orderBy = 4),
             headers = headers1,
             body = body,
         )
@@ -133,7 +133,7 @@ abstract class LegionAnime :
                     val animeId = animeDetail["id"]!!.jsonPrimitive.content
                     SAnime.create().apply {
                         title = animeDetail["nombre"]!!.jsonPrimitive.content
-                        url = "$baseUrl/api/v1/episodes/$animeId"
+                        url = LegionAnimeUrls.episodes(baseUrl, animeId)
                         thumbnail_url = AIP.random() + animeDetail["img_url"]!!.jsonPrimitive.content
                     }
                 },
@@ -171,7 +171,16 @@ abstract class LegionAnime :
         val status = stateFilter.toUriPart()
         val orderBy = orderByFilter.toUriPart()
 
-        val url = buildAnimeSearchUrl(query, page, genre, orderBy, excludeGenre, studio, status)
+        val url = LegionAnimeUrls.search(
+            baseUrl = baseUrl,
+            page = page,
+            query = query,
+            genre = genre,
+            orderBy = orderBy,
+            excludeGenre = excludeGenre,
+            studio = studio,
+            status = status,
+        )
 
         return POST(
             url,
@@ -186,33 +195,6 @@ abstract class LegionAnime :
     private fun AnimeFilterList.getStateFilter() = find { it is StateFilter } as? StateFilter
     private fun AnimeFilterList.getOrderByFilter() = find { it is OrderByFilter } as? OrderByFilter
 
-    private fun buildAnimeSearchUrl(
-        query: String,
-        page: Int,
-        genre: String?,
-        orderBy: String?,
-        excludeGenre: String?,
-        studio: String,
-        status: String?,
-    ): String {
-        val itemsPerPage = 24
-        return "$baseUrl/api/v2/directories?" +
-            "studio=$studio&" +
-            "not_genre=$excludeGenre&" +
-            "year=&" +
-            "orderBy=$orderBy&" +
-            "language=&" +
-            "type=&" +
-            "duration=&" +
-            "search=$query&" +
-            "letter=0&" +
-            "limit=$itemsPerPage&" +
-            "genre=$genre&" +
-            "season=&" +
-            "page=${(page - 1) * itemsPerPage}&" +
-            "status=$status"
-    }
-
     override fun searchAnimeParse(response: Response): AnimesPage {
         val responseJson = json.decodeFromString<JsonObject>(response.asJsoup().body().text())
         try {
@@ -223,7 +205,7 @@ abstract class LegionAnime :
                     val animeId = animeDetail["id"]!!.jsonPrimitive.content
                     SAnime.create().apply {
                         title = animeDetail["nombre"]!!.jsonPrimitive.content
-                        url = "$baseUrl/api/v1/episodes/$animeId"
+                        url = LegionAnimeUrls.episodes(baseUrl, animeId)
                         thumbnail_url = AIP.random() + animeDetail["img_url"]!!.jsonPrimitive.content
                     }
                 },
