@@ -74,11 +74,7 @@ abstract class LegionAnime :
             description = details.description
             genre = details.genre
             author = studio.joinToString { it }
-            status = when (details.status) {
-                "En emisión" -> SAnime.ONGOING
-                "Finalizado" -> SAnime.COMPLETED
-                else -> SAnime.UNKNOWN
-            }
+            status = LegionAnimeParsing.animeStatus(details.status)
         }
     }
 
@@ -124,10 +120,10 @@ abstract class LegionAnime :
             SAnime.create().apply {
                 title = it.title
                 url = LegionAnimeUrls.episodes(baseUrl, it.id)
-                it.imageUrl?.let { imageUrl -> thumbnail_url = AIP.random() + imageUrl }
+                thumbnail_url = LegionAnimeParsing.thumbnailUrl(it.imageUrl, AIP.random())
             }
         }
-        return AnimesPage(animes, hasNextPage && animes.isNotEmpty())
+        return AnimesPage(animes, LegionAnimeParsing.hasNextPage(hasNextPage, animes.size))
     }
 
     override fun searchAnimeRequest(page: Int, query: String, filters: AnimeFilterList): Request {
@@ -193,12 +189,7 @@ abstract class LegionAnime :
     override fun videoListParse(response: Response): List<Video> {
         val players = LegionAnimeParsing.players(json, response.asJsoup().body().text())
         return players.parallelCatchingFlatMapBlocking {
-            val url = if (it.name.startsWith("F-")) {
-                it.name.substringAfter("-")
-            } else {
-                it.name.substringAfter("-").reversed()
-            }
-            parseExtractors(url, it.server)
+            parseExtractors(LegionAnimeParsing.playerUrl(it.name), it.server)
         }
     }
 

@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.animeextension.es.legionanime
 
+import eu.kanade.tachiyomi.animesource.model.SAnime
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -103,6 +104,22 @@ internal object LegionAnimeParsing {
             PlayerItem(server, name)
         }
     }
+
+    fun playerUrl(name: String): String = if (name.startsWith("F-")) {
+        name.substringAfter("-")
+    } else {
+        name.substringAfter("-").reversed()
+    }
+
+    fun animeStatus(status: String): Int = when (status) {
+        "En emisión" -> SAnime.ONGOING
+        "Finalizado" -> SAnime.COMPLETED
+        else -> SAnime.UNKNOWN
+    }
+
+    fun hasNextPage(hasMorePages: Boolean, itemCount: Int): Boolean = hasMorePages && itemCount > 0
+
+    fun thumbnailUrl(imageUrl: String?, prefix: String): String? = imageUrl?.let { prefix + it }
 
     private fun decodeObject(json: Json, payload: String): JsonObject? = runCatching { json.decodeFromString<JsonObject>(payload) }.getOrNull()
 
