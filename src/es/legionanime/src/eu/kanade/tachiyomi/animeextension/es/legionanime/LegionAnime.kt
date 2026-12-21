@@ -137,17 +137,17 @@ abstract class LegionAnime :
 
         val genre = genreFilter.filter { it.state }
             .map { GENRES[it.name] }
-            .joinToString("%2C") { it.toString() }
+            .joinToString(",") { it.toString() }
             .takeIf { it.isNotEmpty() } ?: ""
 
         val excludeGenre = excludeGenreFilter.filter { it.state }
             .map { GENRES[it.name] }
-            .joinToString("%2C") { it.toString() }
+            .joinToString(",") { it.toString() }
             .takeIf { it.isNotEmpty() } ?: ""
 
         val studio = studioFilter.filter { it.state }
             .map { STUDIOS_MAP[it.name] }
-            .joinToString("%2C") { it.toString() }
+            .joinToString(",") { it.toString() }
             .takeIf { it.isNotEmpty() } ?: "0"
 
         val status = stateFilter.toUriPart()
