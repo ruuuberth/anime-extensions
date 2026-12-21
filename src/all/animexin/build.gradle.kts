@@ -25,7 +25,7 @@ tasks.matching { it.name == "kspDebugUnitTestKotlin" }.configureEach {
 
 yuzono {
     name = "AnimeXin"
-    versionCode = 27
+    versionCode = 28
     contentWarning = ContentWarning.SAFE
     libVersion = "14"
     theme = "animestream"
@@ -46,6 +46,7 @@ dependencies {
     implementation(project(":lib:doodextractor"))
     implementation(project(":lib:rumbleextractor"))
     implementation(project(":lib:megaextractor"))
+    implementation(project(":lib:playlistutils"))
 
     testImplementation(libs.junit)
     testImplementation(libs.bundles.common)

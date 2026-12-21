@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.animeextension.all.animexin
 
 import eu.kanade.tachiyomi.animesource.model.Video
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 internal fun interface HosterVideos {
     suspend fun videos(url: String, name: String): List<Video>
@@ -15,6 +16,7 @@ internal class AnimeXinHosters(
     private val vidstreaming: HosterVideos,
     private val rumble: HosterVideos,
     private val mega: HosterVideos,
+    private val dtube: HosterVideos,
 ) {
     suspend fun videos(url: String, name: String, enabledHosters: Set<String>): List<Video> = when {
         enabledHosters.contains("ok.ru") && url.contains("ok.ru") -> okru.videos(url, name)
@@ -32,6 +34,8 @@ internal class AnimeXinHosters(
         enabledHosters.contains("rumble") && url.contains("rumble.com") -> rumble.videos(url, name)
 
         enabledHosters.contains("mega") && url.contains("mega.nz") -> mega.videos(url, name)
+
+        enabledHosters.contains("dtube") && url.toHttpUrlOrNull()?.host == "play.d.tube" -> dtube.videos(url, name)
 
         else -> emptyList()
     }
