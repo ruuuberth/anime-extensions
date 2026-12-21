@@ -274,4 +274,15 @@ class AnimeXinHostersTest {
         assertTrue(videos.isEmpty())
         assertTrue(called.isEmpty())
     }
+
+    @Test
+    fun `the dtube preference value enables the dtube hoster`() = runBlocking {
+        val dtubeValue = AnimeXin.HOSTER_ENTRY_VALUES[AnimeXin.HOSTER_NAMES.indexOf("Dtube")]
+        val url = "https://play.d.tube?v=WioZ3pCpfHj5doz46L8kDt"
+
+        val videos = hosters().videos(url, "Dtube Indo AX", setOf(dtubeValue))
+
+        assertEquals(listOf("dtube"), called)
+        assertEquals(url, videos.single().videoUrl)
+    }
 }

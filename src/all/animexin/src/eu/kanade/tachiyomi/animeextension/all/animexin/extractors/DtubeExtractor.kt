@@ -2,7 +2,6 @@ package eu.kanade.tachiyomi.animeextension.all.animexin.extractors
 
 import aniyomi.lib.playlistutils.PlaylistUtils
 import eu.kanade.tachiyomi.animesource.model.Video
-import eu.kanade.tachiyomi.network.GET
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
@@ -10,22 +9,29 @@ import kotlinx.serialization.json.Json
 import okhttp3.Headers
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
+import okhttp3.Request
 
-class DtubeExtractor(private val client: OkHttpClient, private val headers: Headers) {
+class DtubeExtractor(
+    private val client: OkHttpClient,
+    private val headers: Headers,
+    private val hlsVideos: (streamUrl: String, referer: String, prefix: String) -> List<Video> = { streamUrl, referer, prefix ->
+        PlaylistUtils(client, headers).extractFromHls(
+            streamUrl,
+            referer = referer,
+            videoNameGen = { quality -> "$prefix $quality" },
+        )
+    },
+) {
 
     private val json = Json { ignoreUnknownKeys = true }
-    private val playlistUtils by lazy { PlaylistUtils(client, headers) }
 
     fun videosFromUrl(url: String, prefix: String = ""): List<Video> {
         val id = videoId(url) ?: return emptyList()
-        val response = client.newCall(GET("$API_URL/videos/$id", headers)).execute()
+        val request = Request.Builder().url("$API_URL/videos/$id").headers(headers).build()
+        val response = client.newCall(request).execute()
         val payload = response.use { if (it.isSuccessful) it.body.string() else null } ?: return emptyList()
         val streamUrl = streamUrl(payload) ?: return emptyList()
-        return playlistUtils.extractFromHls(
-            streamUrl,
-            referer = "$PLAY_URL/",
-            videoNameGen = { quality -> "$prefix $quality" },
-        )
+        return hlsVideos(streamUrl, "$PLAY_URL/", prefix)
     }
 
     internal fun videoId(url: String): String? = url.toHttpUrlOrNull()?.queryParameter("v")?.takeIf { it.isNotBlank() }
