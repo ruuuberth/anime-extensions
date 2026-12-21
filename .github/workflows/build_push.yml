@@ -10,6 +10,8 @@ on:
       - '!.github/**'
       - '.github/scripts/**'
       - '.github/workflows/build_push.yml'
+  schedule:
+    - cron: '0 4 * * *'
   # Manual trigger
   workflow_dispatch:
     inputs:
@@ -21,7 +23,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 env:
@@ -36,6 +38,8 @@ jobs:
     name: Prepare job
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      FULL_REBUILD: ${{ inputs.full_rebuild || github.event_name == 'schedule' }}
     outputs:
       latestCommitMessage: ${{ steps.set-env.outputs.LATEST_COMMIT_MESSAGE }}
       matrix: ${{ steps.generate-matrices.outputs.matrix }}
@@ -53,7 +57,6 @@ jobs:
         id: set-env
         env:
           HEAD_SHA: ${{ github.sha }}
-          FULL_REBUILD: ${{ inputs.full_rebuild }}
         run: |
           LATEST_COMMIT_MESSAGE=$(git log -1 --pretty=%B "$HEAD_SHA")
           echo "LATEST_COMMIT_MESSAGE<<{delimiter}
@@ -77,7 +80,7 @@ jobs:
               skip_bump=true
               ;;
           esac
-          # A manual full rebuild is an explicit request to build, so it overrides the build skip
+          # A full rebuild is an explicit request to build, so it overrides the build skip
           if [ "$FULL_REBUILD" = "true" ]; then
             skip_build=false
           fi
@@ -87,6 +90,7 @@ jobs:
 
       - name: Find lib changes
         id: modified-libs
+        if: github.event_name != 'schedule'
         uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
         with:
           files: lib/
@@ -118,7 +122,6 @@ jobs:
         if: steps.set-env.outputs.SKIP_BUILD != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          FULL_REBUILD: ${{ inputs.full_rebuild }}
         run: |
           # Empty tree: every module is diffed as new, so everything gets rebuilt
           empty_tree=$(git hash-object -t tree /dev/null)
@@ -210,6 +213,9 @@ jobs:
     permissions:
       # Needed to push the published index and APKs to ruuuberth/anime-repo
       contents: write
+    concurrency:
+      group: publish-extension-repo
+      cancel-in-progress: false
     if: >-
       !cancelled()
       && needs.prepare.result == 'success'
