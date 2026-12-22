@@ -23,5 +23,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check baseUrl domains
-        run: python3 .github/scripts/check-dead-domains.py
+      - name: Download published index
+        run: |
+          curl --fail --silent --show-error --location --max-time 30 \
+            --output "$RUNNER_TEMP/index.min.json" \
+            https://raw.githubusercontent.com/ruuuberth/anime-repo/repo/index.min.json
+
+      - name: Check baseUrl domains and published index
+        run: python3 .github/scripts/check-dead-domains.py --index "$RUNNER_TEMP/index.min.json"
