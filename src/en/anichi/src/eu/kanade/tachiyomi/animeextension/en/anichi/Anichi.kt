@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.animeextension.en.anichi
 
+import android.util.Log
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.multisrc.anikototheme.AnikotoTheme
 import eu.kanade.tachiyomi.multisrc.anikototheme.dto.ResultResponse
@@ -7,7 +8,6 @@ import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.util.asJsoup
 import keiyoushi.annotation.Source
 import keiyoushi.utils.parseAs
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Response
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
@@ -30,23 +30,9 @@ abstract class Anichi :
     override val watchOrderItemSelector = ".item.flexserieslist"
     override val recommendedSectionSelector = "section.series-reco"
 
-    override fun extractAnimePath(href: String?): String? {
-        if (href.isNullOrBlank()) return null
-        val path = try {
-            href.substringBefore("?").toHttpUrl().encodedPath
-        } catch (_: Exception) {
-            return null
-        }
-        return EP_URL_SUFFIX_REGEX.replace(path, "").takeIf { it.startsWith("/watch/") || it.startsWith("/anime/") }
-    }
+    override fun extractAnimePath(href: String?): String? = AnichiParsing.extractAnimePath(href)
 
-    override fun extractRelatedThumbnail(element: Element): String? = element.selectFirst("img")
-        ?.let {
-            it.attr("data-src")
-                .ifBlank {
-                    it.attr("src")
-                }
-        }
+    override fun extractRelatedThumbnail(element: Element): String? = AnichiParsing.extractThumbnail(element)
 
     // ======================= Related Anime Override =======================
 
@@ -56,52 +42,35 @@ abstract class Anichi :
             val currentAnimePath = response.request.url.encodedPath
             val animeId = response.request.header("X-Anime-Id")
                 ?: document.selectFirst("[data-id]")?.attr("data-id")
-            val resultList = mutableListOf<SAnime>()
 
-            if (!animeId.isNullOrBlank()) {
-                try {
+            AnichiParsing.loadRelated(
+                document = document,
+                currentAnimePath = currentAnimePath,
+                animeId = animeId,
+                watchOrderItemSelector = watchOrderItemSelector,
+                recommendedSectionSelector = recommendedSectionSelector,
+                loadWatchOrder = { id ->
                     val listHeaders = headers.newBuilder().apply {
                         add("Accept", "application/json, text/javascript, */*; q=0.01")
                         add("Referer", response.request.url.toString())
                         add("X-Requested-With", "XMLHttpRequest")
                     }.build()
 
-                    client.newCall(GET("$baseUrl/api/watch-order/$animeId", listHeaders)).execute().use { apiResponse ->
-                        val relatedDoc = apiResponse.parseAs<ResultResponse>().toDocument()
-                        relatedDoc.select(watchOrderItemSelector).forEach { element ->
-                            val href = element.selectFirst("a[href]")?.attr("href") ?: return@forEach
-                            val path = extractAnimePath(href) ?: return@forEach
-                            if (path == currentAnimePath) return@forEach
-                            val nameElement = element.selectFirst(".info .name") ?: return@forEach
-                            resultList.add(
-                                SAnime.create().apply {
-                                    url = path
-                                    title = getTitle(nameElement)
-                                    thumbnail_url = extractRelatedThumbnail(element)
-                                },
-                            )
-                        }
+                    client.newCall(GET("$baseUrl/api/watch-order/$id", listHeaders)).execute().use { apiResponse ->
+                        apiResponse.parseAs<ResultResponse>().toDocument()
                     }
-                } catch (_: Exception) { }
+                },
+                title = { getTitle(it) },
+                logFailure = { message, error -> Log.w(TAG, message, error) },
+            ).map { anime ->
+                SAnime.create().apply {
+                    url = anime.url
+                    title = anime.title
+                    thumbnail_url = anime.thumbnailUrl
+                }
             }
-
-            document.select(recommendedSectionSelector).firstOrNull {
-                it.select("h2").text().contains("Recommended", ignoreCase = true)
-            }?.select(".item")?.forEach { element ->
-                val href = element.selectFirst("a[href]")?.attr("href") ?: return@forEach
-                val path = extractAnimePath(href) ?: return@forEach
-                if (path == currentAnimePath) return@forEach
-                val nameElement = element.selectFirst(".info .name") ?: return@forEach
-                resultList.add(
-                    SAnime.create().apply {
-                        url = path
-                        title = getTitle(nameElement)
-                        thumbnail_url = extractRelatedThumbnail(element)
-                    },
-                )
-            }
-            resultList.distinctBy { it.url }
         } catch (e: Exception) {
+            Log.e(TAG, "Failed to parse related anime", e)
             emptyList()
         }
     }
@@ -182,5 +151,9 @@ abstract class Anichi :
         "ongoing", "currently airing" -> SAnime.ONGOING
         "finished airing", "completed" -> SAnime.COMPLETED
         else -> SAnime.UNKNOWN
+    }
+
+    companion object {
+        private const val TAG = "Anichi"
     }
 }
