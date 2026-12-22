@@ -50,27 +50,25 @@ class ServerVideoResolver(
         return conventions.firstOrNull { (_, names) -> names.any { it.lowercase() in source } }?.first
     }
 
-    suspend fun resolve(url: String, prefix: String = "", serverName: String? = null): List<Video>? {
-        return when (match(url, serverName)) {
-            "voe" -> voeExtractor.videosFromUrl(url, "$prefix ")
-            "okru" -> okruExtractor.videosFromUrl(url, prefix)
-            "filemoon" -> filemoonExtractor.videosFromUrl(url, prefix = "$prefix Filemoon:")
-            "amazon" -> extractAmazonVideo(url, prefix)
-            "uqload" -> uqloadExtractor.videosFromUrl(url, "$prefix ")
-            "mp4upload" -> mp4uploadExtractor.videosFromUrl(url, headers, prefix = "$prefix ")
-            "streamwish" -> streamWishExtractor.videosFromUrl(url, videoNameGen = { "$prefix StreamWish:$it" })
-            "doodstream" -> doodExtractor.videosFromUrl(url, "$prefix DoodStream")
-            "streamlare" -> streamlareExtractor.videosFromUrl(url, prefix)
-            "yourupload" -> yourUploadExtractor.videoFromUrl(url, headers = headers, prefix = "$prefix ")
-            "burstcloud" -> burstCloudExtractor.videoFromUrl(url, headers = headers, prefix = "$prefix ")
-            "fastream" -> fastreamExtractor.videosFromUrl(url, prefix = "$prefix Fastream:")
-            "upstream" -> upstreamExtractor.videosFromUrl(url, prefix = "$prefix ")
-            "streamsilk" -> streamSilkExtractor.videosFromUrl(url, videoNameGen = { "$prefix StreamSilk:$it" })
-            "streamtape" -> streamTapeExtractor.videosFromUrl(url, quality = "$prefix StreamTape")
-            "vidhide" -> vidHideExtractor.videosFromUrl(url, videoNameGen = { "$prefix - VidHide:$it" })
-            "vidguard" -> vidGuardExtractor.videosFromUrl(url, prefix = "$prefix ")
-            else -> null
-        }
+    suspend fun resolve(url: String, prefix: String = "", serverName: String? = null): List<Video>? = when (match(url, serverName)) {
+        "voe" -> voeExtractor.videosFromUrl(url, "$prefix ")
+        "okru" -> okruExtractor.videosFromUrl(url, prefix)
+        "filemoon" -> filemoonExtractor.videosFromUrl(url, prefix = "$prefix Filemoon:")
+        "amazon" -> extractAmazonVideo(url, prefix)
+        "uqload" -> uqloadExtractor.videosFromUrl(url, "$prefix ")
+        "mp4upload" -> mp4uploadExtractor.videosFromUrl(url, headers, prefix = "$prefix ")
+        "streamwish" -> streamWishExtractor.videosFromUrl(url, videoNameGen = { "$prefix StreamWish:$it" })
+        "doodstream" -> doodExtractor.videosFromUrl(url, "$prefix DoodStream")
+        "streamlare" -> streamlareExtractor.videosFromUrl(url, prefix)
+        "yourupload" -> yourUploadExtractor.videoFromUrl(url, headers = headers, prefix = "$prefix ")
+        "burstcloud" -> burstCloudExtractor.videoFromUrl(url, headers = headers, prefix = "$prefix ")
+        "fastream" -> fastreamExtractor.videosFromUrl(url, prefix = "$prefix Fastream:")
+        "upstream" -> upstreamExtractor.videosFromUrl(url, prefix = "$prefix ")
+        "streamsilk" -> streamSilkExtractor.videosFromUrl(url, videoNameGen = { "$prefix StreamSilk:$it" })
+        "streamtape" -> streamTapeExtractor.videosFromUrl(url, quality = "$prefix StreamTape")
+        "vidhide" -> vidHideExtractor.videosFromUrl(url, videoNameGen = { "$prefix - VidHide:$it" })
+        "vidguard" -> vidGuardExtractor.videosFromUrl(url, prefix = "$prefix ")
+        else -> null
     }
 
     private suspend fun extractAmazonVideo(url: String, prefix: String): List<Video> {
