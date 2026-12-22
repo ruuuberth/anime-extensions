@@ -91,6 +91,7 @@ or fix them directly by submitting a Pull Request.
   - [Building](#building)
   - [Submitting the changes](#submitting-the-changes)
     - [Pull Request checklist](#pull-request-checklist)
+    - [Dependency update pull requests](#dependency-update-pull-requests)
 
 ## Prerequisites
 
@@ -1799,3 +1800,16 @@ Please **test your changes by compiling through Android Studio** before submitti
 - Have tested the modifications by compiling and running the extension through Android Studio
 - Have removed `web_hi_res_512.png` when adding a new extension
 - This PR is AI-assisted, I have reviewed the changes manually and confirmed they are not slop
+
+### Dependency update pull requests
+
+GitHub Actions updates are opened by Dependabot and use the same review process as any other PR. Before merging a Dependabot bump:
+
+- The pinned commit SHA matches the upstream release tag and the version comment is updated.
+- All references to the action are updated in the same PR.
+- `zizmor` and the workflows affected by the update pass. For workflow-only changes, the unit tests that exercise the action are enough; `Build extensions` can stay skipped when no extension files changed.
+- The release is older than the 7-day cooldown configured in `.github/dependabot.yml`.
+- The release notes have been checked for input or behaviour changes that affect our workflows.
+- Major version bumps require a manual review of breaking changes and merging must not rely on green checks alone.
+
+Merging stays manual. Do not enable auto-merge until `main` enforces required status checks.
