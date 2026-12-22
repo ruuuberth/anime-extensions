@@ -3,7 +3,12 @@ package aniyomi.lib.serverresolver
 import eu.kanade.tachiyomi.animesource.model.Video
 import kotlinx.coroutines.runBlocking
 import okhttp3.Headers
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.jsoup.Jsoup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -51,6 +56,39 @@ class ServerVideoResolverTest {
     @Test
     fun `matched hoster with no playable media returns an empty list`() = runBlocking {
         assertEquals(emptyList<Video>(), resolver.resolve("https://filemoon.example/"))
+    }
+
+    @Test
+    fun `amazon ids are url encoded in api requests`() = runBlocking {
+        val requests = mutableListOf<Request>()
+        val client = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                val request = chain.request()
+                requests += request
+                val body = when (requests.size) {
+                    1 -> """<html><body><script>var shareId = "share&1";</script></body></html>"""
+                    2 -> """{"id":"ep?2"}"""
+                    else -> """{"FOLDER":"folder","tempLink":"$videoUrl"}"""
+                }
+                Response.Builder()
+                    .request(request)
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body(body.toResponseBody("text/html".toMediaType()))
+                    .build()
+            }
+            .build()
+        val resolver = ServerVideoResolver(client, Headers.Builder().build())
+
+        val videos = resolver.resolve("https://amazon.example/share", serverName = "Amazon")
+
+        assertEquals(1, videos?.size)
+        assertEquals(videoUrl, videos?.single()?.videoUrl)
+        assertEquals(" Amazon", videos?.single()?.videoTitle)
+        assertEquals("share&1", requests[1].url.queryParameter("shareId"))
+        assertEquals(listOf("drive", "v1", "shares", "share&1"), requests[1].url.pathSegments)
+        assertEquals(listOf("drive", "v1", "nodes", "ep?2", "children"), requests[2].url.pathSegments)
     }
 
     @Test
