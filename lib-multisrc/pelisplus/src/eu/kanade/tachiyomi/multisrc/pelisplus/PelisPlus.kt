@@ -29,10 +29,8 @@ abstract class PelisPlus :
     /**
      * Don't run this in parallel since [UniversalExtractor] uses Webview doesn't support multi-thread.
      */
-    suspend fun serverVideoResolver(url: String, prefix: String = "", serverName: String? = ""): List<Video> {
-        return videoResolver.resolve(url, prefix, serverName)
-            ?: universalExtractor.videosFromUrl(url, headers, prefix = "$prefix ")
-    }
+    suspend fun serverVideoResolver(url: String, prefix: String = "", serverName: String? = ""): List<Video> = videoResolver.resolve(url, prefix, serverName)
+        ?: universalExtractor.videosFromUrl(url, headers, prefix = "$prefix ")
 
     override fun List<Video>.sortVideos(): List<Video> {
         val quality = preferences.getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT)!!
