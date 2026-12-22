@@ -26,6 +26,7 @@ import keiyoushi.annotation.Source
 import keiyoushi.utils.ParsedAnimeHttpLegacySource
 import keiyoushi.utils.catchingFlatMapBlocking
 import keiyoushi.utils.getPreferencesLazy
+import keiyoushi.utils.isSameHostAs
 import keiyoushi.utils.tryParse
 import keiyoushi.utils.useAsJsoup
 import kotlinx.serialization.json.Json
@@ -225,7 +226,7 @@ abstract class CuevanaEu :
     override suspend fun getSearchAnime(page: Int, query: String, filters: AnimeFilterList): AnimesPage {
         val url = query.toHttpUrlOrNull()
         if (url != null) {
-            if (url.host != baseUrl.toHttpUrl().host && url.host !in LEGACY_HOSTS) {
+            if (!url.isSameHostAs(baseUrl) && url.host !in LEGACY_HOSTS) {
                 throw Exception("Unsupported url")
             }
             val type = url.pathSegments.getOrNull(0)

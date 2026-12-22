@@ -23,6 +23,7 @@ import eu.kanade.tachiyomi.network.awaitSuccess
 import keiyoushi.utils.ParsedAnimeHttpLegacySource
 import keiyoushi.utils.addListPreference
 import keiyoushi.utils.getPreferencesLazy
+import keiyoushi.utils.isSameHostAs
 import keiyoushi.utils.parallelCatchingFlatMapBlocking
 import keiyoushi.utils.tryParse
 import keiyoushi.utils.useAsJsoup
@@ -112,7 +113,7 @@ abstract class AnimeStream :
     override suspend fun getSearchAnime(page: Int, query: String, filters: AnimeFilterList): AnimesPage {
         if (query.startsWith("https://")) {
             val url = query.toHttpUrl()
-            if (url.host != baseUrl.toHttpUrl().host) {
+            if (!url.isSameHostAs(baseUrl)) {
                 throw Exception("Unsupported url")
             }
             val path = url.pathSegments.takeIf { it.isNotEmpty() }?.joinToString("/")

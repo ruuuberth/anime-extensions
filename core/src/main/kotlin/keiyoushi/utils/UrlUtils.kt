@@ -1,5 +1,7 @@
 package keiyoushi.utils
 
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 object UrlUtils {
@@ -43,5 +45,14 @@ object UrlUtils {
                 basePath + url
             }
         }
+    }
+}
+
+fun HttpUrl.isSameHostAs(baseUrl: String, ignoreWww: Boolean = false): Boolean {
+    val baseHost = baseUrl.toHttpUrl().host
+    return if (ignoreWww) {
+        host.removePrefix("www.") == baseHost.removePrefix("www.")
+    } else {
+        host == baseHost
     }
 }

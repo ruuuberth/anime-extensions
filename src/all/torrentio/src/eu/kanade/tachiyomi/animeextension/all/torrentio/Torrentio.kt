@@ -26,6 +26,7 @@ import keiyoushi.annotation.Source
 import keiyoushi.network.get
 import keiyoushi.utils.applicationContext
 import keiyoushi.utils.getPreferencesLazy
+import keiyoushi.utils.isSameHostAs
 import keiyoushi.utils.parseAs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -135,7 +136,7 @@ abstract class Torrentio :
     override suspend fun getSearchAnime(page: Int, query: String, filters: AnimeFilterList): AnimesPage {
         if (query.startsWith("https://")) {
             val url = query.toHttpUrl()
-            if (url.host != baseUrl.toHttpUrl().host) {
+            if (!url.isSameHostAs(baseUrl)) {
                 throw Exception("Unsupported url")
             }
             val id = url.pathSegments.getOrNull(1) ?: throw Exception("Unsupported url")

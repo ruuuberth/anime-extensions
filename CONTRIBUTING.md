@@ -889,6 +889,19 @@ setUrlWithoutDomain(element.attr("href"))
 setUrlWithoutDomain(element.absUrl("href"))
 ```
 
+##### Host matching - `isSameHostAs`
+
+Use `keiyoushi.utils.isSameHostAs` in URL-intent guards to check that an incoming `HttpUrl` belongs to the source's `baseUrl`. It compares only the host, so scheme and port are ignored, and `baseUrl` is parsed with `toHttpUrl()`. Pass `ignoreWww = true` when the source accepts both `host` and `www.host`.
+
+```kotlin
+import keiyoushi.utils.isSameHostAs
+
+val url = query.toHttpUrl()
+if (!url.isSameHostAs(baseUrl, ignoreWww = true)) {
+    throw Exception("Unsupported url")
+}
+```
+
 ##### GraphQL Requests - `graphQLPost` / `parseGraphQLAs`
 
 If a source uses a GraphQL API, use the dedicated `keiyoushi.utils` helpers to build requests and

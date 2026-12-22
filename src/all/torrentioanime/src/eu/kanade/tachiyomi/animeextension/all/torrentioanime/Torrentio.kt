@@ -30,12 +30,12 @@ import keiyoushi.network.get
 import keiyoushi.utils.applicationContext
 import keiyoushi.utils.bodyString
 import keiyoushi.utils.getPreferencesLazy
+import keiyoushi.utils.isSameHostAs
 import keiyoushi.utils.parseAs
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import okhttp3.FormBody
 import okhttp3.Headers
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import okhttp3.Response
@@ -188,7 +188,7 @@ abstract class Torrentio :
 
     override suspend fun getSearchAnime(page: Int, query: String, filters: AnimeFilterList): AnimesPage {
         val queryUrl = query.toHttpUrlOrNull()
-        if (queryUrl != null && queryUrl.host == baseUrl.toHttpUrl().host) {
+        if (queryUrl != null && queryUrl.isSameHostAs(baseUrl)) {
             val segments = queryUrl.pathSegments
             val id = segments.getOrNull(1)
                 ?.takeIf { segments.first() == "anime" && it.isNotEmpty() }

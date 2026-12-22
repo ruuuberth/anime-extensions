@@ -1,7 +1,11 @@
 package keiyoushi.utils
 
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UrlUtilsTest {
@@ -189,5 +193,79 @@ class UrlUtilsTest {
         val baseUrl = "https://example.com:8080/dir/page.html"
         val url = "/path"
         assertEquals("https://example.com:8080/path", UrlUtils.fixUrl(url, baseUrl))
+    }
+
+    @Test
+    fun `isSameHostAs returns true for same host with different path`() {
+        assertTrue("https://example.com/anime/1".toHttpUrl().isSameHostAs("https://example.com"))
+    }
+
+    @Test
+    fun `isSameHostAs returns false for different host`() {
+        assertFalse("https://other.com/anime/1".toHttpUrl().isSameHostAs("https://example.com"))
+    }
+
+    @Test
+    fun `isSameHostAs returns false for subdomain`() {
+        assertFalse("https://sub.example.com/anime/1".toHttpUrl().isSameHostAs("https://example.com"))
+    }
+
+    @Test
+    fun `isSameHostAs returns false for spoofed suffix hosts`() {
+        assertFalse("https://example.com.evil.com/anime/1".toHttpUrl().isSameHostAs("https://example.com"))
+        assertFalse("https://evilexample.com/anime/1".toHttpUrl().isSameHostAs("https://example.com"))
+    }
+
+    @Test
+    fun `isSameHostAs requires matching www by default`() {
+        assertFalse("https://www.example.com/a".toHttpUrl().isSameHostAs("https://example.com"))
+        assertFalse("https://example.com/a".toHttpUrl().isSameHostAs("https://www.example.com"))
+        assertTrue("https://www.example.com/a".toHttpUrl().isSameHostAs("https://www.example.com"))
+    }
+
+    @Test
+    fun `isSameHostAs with ignoreWww accepts www on either side`() {
+        assertTrue("https://www.example.com/a".toHttpUrl().isSameHostAs("https://example.com", ignoreWww = true))
+        assertTrue("https://example.com/a".toHttpUrl().isSameHostAs("https://www.example.com", ignoreWww = true))
+        assertTrue("https://www.example.com/a".toHttpUrl().isSameHostAs("https://www.example.com", ignoreWww = true))
+        assertTrue("https://example.com/a".toHttpUrl().isSameHostAs("https://example.com", ignoreWww = true))
+    }
+
+    @Test
+    fun `isSameHostAs with ignoreWww only strips one leading www`() {
+        assertFalse("https://www2.example.com/a".toHttpUrl().isSameHostAs("https://example.com", ignoreWww = true))
+        assertFalse("https://www.www.example.com/a".toHttpUrl().isSameHostAs("https://example.com", ignoreWww = true))
+    }
+
+    @Test
+    fun `isSameHostAs ignores scheme`() {
+        assertTrue("http://example.com/a".toHttpUrl().isSameHostAs("https://example.com"))
+    }
+
+    @Test
+    fun `isSameHostAs ignores port`() {
+        assertTrue("https://example.com:8443/a".toHttpUrl().isSameHostAs("https://example.com"))
+    }
+
+    @Test
+    fun `isSameHostAs canonicalizes host case`() {
+        assertTrue("https://EXAMPLE.com/a".toHttpUrl().isSameHostAs("https://example.com"))
+    }
+
+    @Test
+    fun `isSameHostAs treats trailing dot as a different host`() {
+        assertFalse("https://example.com./a".toHttpUrl().isSameHostAs("https://example.com"))
+    }
+
+    @Test
+    fun `isSameHostAs canonicalizes IDN hosts`() {
+        assertTrue("https://bücher.example/a".toHttpUrl().isSameHostAs("https://xn--bcher-kva.example"))
+    }
+
+    @Test
+    fun `isSameHostAs throws for invalid baseUrl`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            "https://example.com/a".toHttpUrl().isSameHostAs("not a url")
+        }
     }
 }
