@@ -48,6 +48,7 @@ or fix them directly by submitting a Pull Request.
         - [SharedPreferences - `getPreferences` / `getPreferencesLazy`](#sharedpreferences---getpreferences--getpreferenceslazy)
         - [Next.js data extraction - `extractNextJs` / `extractNextJsRsc`](#nextjs-data-extraction---extractnextjs--extractnextjsrsc)
         - [Extracting URLs - `setUrlWithoutDomain` + `absUrl`](#extracting-urls---seturlwithoutdomain--absurl)
+        - [Host matching - `isSameHostAs`](#host-matching---issamehostas)
         - [GraphQL Requests - `graphQLPost` / `parseGraphQLAs`](#graphql-requests---graphqlpost--parsegraphqlas)
         - [GraphQL GET requests - `graphQLGet`](#graphql-get-requests---graphqlget)
         - [JsonElement accessor helpers](#jsonelement-accessor-helpers)
@@ -1402,7 +1403,7 @@ Once deeplinks are declared, implement URL handling inside `getSearchAnime`. Whe
 ```kotlin
 override suspend fun getSearchAnime(page: Int, query: String, filters: AnimeFilterList): AnimesPage {
     val url = query.toHttpUrlOrNull()
-    if (url != null && url.host == baseUrl.toHttpUrl().host) {
+    if (url != null && url.isSameHostAs(baseUrl)) {
         val segments = url.pathSegments
         val slug = segments.getOrNull(1).takeIf { segments.firstOrNull() == "anime" }
         if (!slug.isNullOrEmpty()) {
@@ -1423,7 +1424,7 @@ override suspend fun getSearchAnime(page: Int, query: String, filters: AnimeFilt
 ```
 
 > [!NOTE]
-> Avoid checking for hardcoded host strings (e.g., `url.host == "site.com"`). Prefer dynamically comparing against the source's `baseUrl` to maintain mirror support.
+> Avoid checking for hardcoded host strings (e.g., `url.host == "site.com"`). Use `url.isSameHostAs(baseUrl)` instead to maintain mirror support.
 
 To test whether the URL intent filter is working as expected, use the `adb` command below:
 
