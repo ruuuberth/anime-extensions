@@ -2,10 +2,10 @@ package keiyoushi.lib
 
 import keiyoushi.lib.jsunpacker.JsUnpacker
 import keiyoushi.lib.unpacker.Unpacker
-import org.junit.Test
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Test
 
 class AutoUnpackerTest {
     @Test

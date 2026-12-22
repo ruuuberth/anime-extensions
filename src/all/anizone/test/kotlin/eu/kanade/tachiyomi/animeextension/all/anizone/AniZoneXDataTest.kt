@@ -8,8 +8,7 @@ class AniZoneXDataTest {
 
     private val q = """"""""
 
-    private fun xData(vararg pairs: Pair<String, String>): String =
-        pairs.joinToString(" ") { (key, value) -> "$key: JSON.parse('$value')" }
+    private fun xData(vararg pairs: Pair<String, String>): String = pairs.joinToString(" ") { (key, value) -> "$key: JSON.parse('$value')" }
 
     private fun largePayload(key: String): String {
         val sb = StringBuilder("$key: JSON.parse('")
@@ -36,9 +35,9 @@ class AniZoneXDataTest {
 
     @Test
     fun `keeps escaped quotes inside the argument`() {
-        val payload = """title: JSON.parse('${q}He said ${q}hi${q}${q}')"""
+        val payload = """title: JSON.parse('${q}He said ${q}hi${q}$q')"""
 
-        assertEquals("""${q}He said ${q}hi${q}${q}""", payload.findRawJsonParseArg("title"))
+        assertEquals("""${q}He said ${q}hi${q}$q""", payload.findRawJsonParseArg("title"))
     }
 
     @Test

@@ -1,7 +1,7 @@
 package keiyoushi.lib.unpacker
 
-import org.junit.Test
 import org.junit.Assert.assertEquals
+import org.junit.Test
 
 class UnpackerTest {
 

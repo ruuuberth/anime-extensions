@@ -1,8 +1,8 @@
 package keiyoushi.lib.unpacker
 
 import keiyoushi.lib.autoUnpacker
-import org.junit.Test
 import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class AutoUnpackerUnpackerUnitTest {
 
