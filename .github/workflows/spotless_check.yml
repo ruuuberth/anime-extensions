@@ -39,8 +39,9 @@ jobs:
 
       - name: Run spotlessCheck on changed modules
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
+          BASE_SHA="$(git merge-base "origin/$BASE_REF" HEAD)"
           HEAD_SHA="$(git rev-parse HEAD)"
           export SPOTLESS_RATCHET_FROM="$BASE_SHA"
           TASKS=($(python3 ./.github/scripts/spotless-changed-modules.py "$BASE_SHA" "$HEAD_SHA"))
