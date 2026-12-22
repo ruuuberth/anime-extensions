@@ -1,5 +1,6 @@
 package aniyomi.lib.serverresolver
 
+import eu.kanade.tachiyomi.animesource.model.Video
 import kotlinx.coroutines.runBlocking
 import okhttp3.Headers
 import okhttp3.OkHttpClient
@@ -40,6 +41,16 @@ class ServerVideoResolverTest {
     @Test
     fun `unknown host resolves to null`() = runBlocking {
         assertNull(resolver.resolve("https://unknown.example/e/1"))
+    }
+
+    @Test
+    fun `unknown server name overrides a matching url`() = runBlocking {
+        assertNull(resolver.resolve("https://voe.example/e/abc", serverName = "Unknown"))
+    }
+
+    @Test
+    fun `matched hoster with no playable media returns an empty list`() = runBlocking {
+        assertEquals(emptyList<Video>(), resolver.resolve("https://filemoon.example/"))
     }
 
     @Test
