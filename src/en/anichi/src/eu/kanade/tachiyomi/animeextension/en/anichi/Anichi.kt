@@ -36,43 +36,41 @@ abstract class Anichi :
 
     // ======================= Related Anime Override =======================
 
-    override fun relatedAnimeListParse(response: Response): List<SAnime> {
-        return try {
-            val document = response.asJsoup()
-            val currentAnimePath = response.request.url.encodedPath
-            val animeId = response.request.header("X-Anime-Id")
-                ?: document.selectFirst("[data-id]")?.attr("data-id")
+    override fun relatedAnimeListParse(response: Response): List<SAnime> = try {
+        val document = response.asJsoup()
+        val currentAnimePath = response.request.url.encodedPath
+        val animeId = response.request.header("X-Anime-Id")
+            ?: document.selectFirst("[data-id]")?.attr("data-id")
 
-            AnichiParsing.loadRelated(
-                document = document,
-                currentAnimePath = currentAnimePath,
-                animeId = animeId,
-                watchOrderItemSelector = watchOrderItemSelector,
-                recommendedSectionSelector = recommendedSectionSelector,
-                loadWatchOrder = { id ->
-                    val listHeaders = headers.newBuilder().apply {
-                        add("Accept", "application/json, text/javascript, */*; q=0.01")
-                        add("Referer", response.request.url.toString())
-                        add("X-Requested-With", "XMLHttpRequest")
-                    }.build()
+        AnichiParsing.loadRelated(
+            document = document,
+            currentAnimePath = currentAnimePath,
+            animeId = animeId,
+            watchOrderItemSelector = watchOrderItemSelector,
+            recommendedSectionSelector = recommendedSectionSelector,
+            loadWatchOrder = { id ->
+                val listHeaders = headers.newBuilder().apply {
+                    add("Accept", "application/json, text/javascript, */*; q=0.01")
+                    add("Referer", response.request.url.toString())
+                    add("X-Requested-With", "XMLHttpRequest")
+                }.build()
 
-                    client.newCall(GET("$baseUrl/api/watch-order/$id", listHeaders)).execute().use { apiResponse ->
-                        apiResponse.parseAs<ResultResponse>().toDocument()
-                    }
-                },
-                title = { getTitle(it) },
-                logFailure = { message, error -> Log.w(TAG, message, error) },
-            ).map { anime ->
-                SAnime.create().apply {
-                    url = anime.url
-                    title = anime.title
-                    thumbnail_url = anime.thumbnailUrl
+                client.newCall(GET("$baseUrl/api/watch-order/$id", listHeaders)).execute().use { apiResponse ->
+                    apiResponse.parseAs<ResultResponse>().toDocument()
                 }
+            },
+            title = { getTitle(it) },
+            logFailure = { message, error -> Log.w(TAG, message, error) },
+        ).map { anime ->
+            SAnime.create().apply {
+                url = anime.url
+                title = anime.title
+                thumbnail_url = anime.thumbnailUrl
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to parse related anime", e)
-            emptyList()
         }
+    } catch (e: Exception) {
+        Log.e(TAG, "Failed to parse related anime", e)
+        emptyList()
     }
 
     // ======================= Anime Details Override =======================
