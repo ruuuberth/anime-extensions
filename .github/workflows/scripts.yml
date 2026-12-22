@@ -1,0 +1,49 @@
+name: Scripts
+
+on:
+  pull_request:
+    paths:
+      - '.github/scripts/**'
+      - '.github/workflows/scripts.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/scripts/**'
+      - '.github/workflows/scripts.yml'
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scripts:
+    name: Script checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cache protoc
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/generate-index-pb2
+          key: protoc-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/scripts/generate-index-pb2.py') }}
+          restore-keys: |
+            protoc-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Run script tests
+        run: |
+          python3 .github/scripts/test_module_graph.py
+          python3 .github/scripts/test_bump_versions.py
+          python3 .github/scripts/test_generate_index_pb2.py
+
+      - name: Check protobuf bindings
+        run: python3 .github/scripts/generate-index-pb2.py --check
