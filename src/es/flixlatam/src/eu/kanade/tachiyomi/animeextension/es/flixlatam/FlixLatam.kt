@@ -289,7 +289,7 @@ abstract class FlixLatam : DooPlay() {
     override fun List<Video>.sortVideos(): List<Video> {
         val quality = preferences.getString(prefQualityKey, prefQualityDefault)!!
         val lang = preferences.getString(PREF_LANG_KEY, PREF_LANG_DEFAULT)!!
-        val server = preferences.getString(PREF_SERVER_KEY, PREF_SERVER_DEFAULT)!!.let {
+        val server = (preferences.getString(PREF_SERVER_KEY, PREF_SERVER_DEFAULT) ?: PREF_SERVER_DEFAULT).let {
             if (it == "StreamHideVid") "VidHide" else it
         }
         return sortedWith(
