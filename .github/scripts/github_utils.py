@@ -1,7 +1,6 @@
 import subprocess
 import time
 
-REPO_NAME = "yuzono/aniyomi-repo"
 RETRY_ATTEMPTS = 4
 RETRY_BASE_DELAY = 60
 
