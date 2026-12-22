@@ -75,18 +75,20 @@ class ServerVideoResolver(
     private suspend fun extractAmazonVideo(url: String, prefix: String): List<Video> {
         val body = client.newCall(GET(url)).awaitSuccess().useAsJsoup()
         val shareId = parseAmazonShareId(body) ?: return emptyList()
-        val encodedShareId = URLEncoder.encode(shareId, Charsets.UTF_8.name())
 
-        val amazonApiJson = client.newCall(GET("https://www.amazon.com/drive/v1/shares/$encodedShareId?resourceVersion=V2&ContentType=JSON&asset=ALL"))
-            .awaitSuccess().useAsJsoup()
+        val amazonApiJson = client.newCall(GET(amazonSharesUrl(shareId))).awaitSuccess().useAsJsoup()
         val epId = parseAmazonEpId(amazonApiJson.toString()) ?: return emptyList()
-        val encodedEpId = URLEncoder.encode(epId, Charsets.UTF_8.name())
 
-        val amazonApi = client.newCall(GET("https://www.amazon.com/drive/v1/nodes/$encodedEpId/children?resourceVersion=V2&ContentType=JSON&limit=200&sort=%5B%22kind+DESC%22%2C%22modifiedDate+DESC%22%5D&asset=ALL&tempLink=true&shareId=$encodedShareId"))
-            .awaitSuccess().useAsJsoup()
+        val amazonApi = client.newCall(GET(amazonChildrenUrl(epId, shareId))).awaitSuccess().useAsJsoup()
         val videoUrl = parseAmazonVideoUrl(amazonApi.toString()) ?: return emptyList()
         return listOf(Video(videoUrl, "$prefix Amazon", videoUrl))
     }
+
+    internal fun amazonSharesUrl(shareId: String): String = "https://www.amazon.com/drive/v1/shares/${encodeAmazonId(shareId)}?resourceVersion=V2&ContentType=JSON&asset=ALL"
+
+    internal fun amazonChildrenUrl(epId: String, shareId: String): String = "https://www.amazon.com/drive/v1/nodes/${encodeAmazonId(epId)}/children?resourceVersion=V2&ContentType=JSON&limit=200&sort=%5B%22kind+DESC%22%2C%22modifiedDate+DESC%22%5D&asset=ALL&tempLink=true&shareId=${encodeAmazonId(shareId)}"
+
+    private fun encodeAmazonId(id: String): String = URLEncoder.encode(id, Charsets.UTF_8.name())
 
     internal fun parseAmazonShareId(document: Document): String? {
         val script = document.selectFirst("script:containsData(var shareId)")?.data() ?: return null
