@@ -38,14 +38,13 @@ jobs:
           cache-read-only: true
 
       - name: Run spotlessCheck on changed modules
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          BASE_SHA="$(git rev-parse HEAD^1)"
           HEAD_SHA="$(git rev-parse HEAD)"
           export SPOTLESS_RATCHET_FROM="$BASE_SHA"
           TASKS=($(python3 ./.github/scripts/spotless-changed-modules.py "$BASE_SHA" "$HEAD_SHA"))
-          if [ "${TASKS[0]:-}" = "ALL" ]; then
-            ./gradlew spotlessCheck
-          elif [ ${#TASKS[@]} -eq 0 ]; then
+          if [ ${#TASKS[@]} -eq 0 ]; then
             echo "No changed modules need spotlessCheck."
           else
             ./gradlew "${TASKS[@]}"

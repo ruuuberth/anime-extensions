@@ -7,7 +7,6 @@ from pathlib import Path
 
 ROOT_FILES = ("build.gradle.kts", "settings.gradle.kts")
 ROOT_PREFIXES = ("gradle/build-logic/",)
-GLOBAL_PATHS = (".editorconfig", "gradle/libs.versions.toml", "gradle/kei.versions.toml")
 MODULE_PATTERNS = (
     (re.compile(r"^src/(?P<lang>\w+)/(?P<extension>\w+)/"), "src/{lang}/{extension}"),
     (re.compile(r"^lib/(?P<name>\w+)/"), "lib/{name}"),
@@ -39,8 +38,6 @@ def spotless_task(path):
         module = project.format(**match.groupdict())
         if not Path(module).is_dir():
             continue
-        if path.startswith(f"{module}/test/"):
-            return ":spotlessCheck"
         return f":{module.replace('/', ':')}:spotlessCheck"
     return None
 
@@ -52,9 +49,6 @@ def main():
 
     base, head = sys.argv[1:]
     changed = run_git("diff", "--name-only", "--diff-filter=ACMR", "--end-of-options", f"{base}...{head}").splitlines()
-    if any(path in GLOBAL_PATHS for path in changed):
-        print("ALL")
-        return 0
     tasks = sorted({task for path in changed if (task := spotless_task(path))})
     print(" ".join(tasks))
     return 0

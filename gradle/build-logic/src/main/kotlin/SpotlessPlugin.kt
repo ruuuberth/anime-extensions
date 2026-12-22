@@ -27,7 +27,7 @@ class SpotlessPlugin : Plugin<Project> {
                 ratchetFrom(ratchetRef)
             }
             kotlin {
-                target("src/**/*.kt", "*.kts")
+                target("src/**/*.kt", "test/**/*.kt", "*.kts")
                 ktlint(ktlintVersion)
                     .editorConfigOverride(
                         mapOf(

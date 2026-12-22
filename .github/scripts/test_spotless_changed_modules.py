@@ -75,13 +75,21 @@ class SpotlessChangedModulesTest(unittest.TestCase):
             },
         )
 
-    def test_maps_extension_test_files_to_root_task(self):
+    def test_maps_extension_test_files_to_module_task(self):
         self.write("src/all/animexin/test/kotlin/FooTest.kt", "val x = 1\n")
         base = self.commit("test")
         self.write("src/all/animexin/test/kotlin/FooTest.kt", "val x = 2\n")
         head = self.commit("change")
 
-        self.assertEqual(self.tasks(base, head), {":spotlessCheck"})
+        self.assertEqual(self.tasks(base, head), {":src:all:animexin:spotlessCheck"})
+
+    def test_maps_library_test_files_to_module_task(self):
+        self.write("lib/foo/test/kotlin/FooTest.kt", "val x = 1\n")
+        base = self.commit("test")
+        self.write("lib/foo/test/kotlin/FooTest.kt", "val x = 2\n")
+        head = self.commit("change")
+
+        self.assertEqual(self.tasks(base, head), {":lib:foo:spotlessCheck"})
 
     def test_maps_build_logic_and_settings_files_to_root_task(self):
         self.write("gradle/build-logic/src/Plugin.kt", "val x = 1\n")
@@ -115,17 +123,19 @@ class SpotlessChangedModulesTest(unittest.TestCase):
 
         self.assertEqual(self.tasks(base, head), set())
 
-    def test_maps_format_config_changes_to_full_spotless_check(self):
+    def test_ignores_format_config_changes(self):
         self.write(".editorconfig", "root = true\n")
         self.write("gradle/libs.versions.toml", 'ktlint = "1.8.0"\n')
+        self.write("gradle/kei.versions.toml", 'ktlint = "1.8.0"\n')
         base = self.commit("config")
         self.write(".editorconfig", "root = false\n")
         self.write("gradle/libs.versions.toml", 'ktlint = "1.9.0"\n')
+        self.write("gradle/kei.versions.toml", 'ktlint = "1.9.0"\n')
         head = self.commit("change")
 
-        self.assertEqual(self.tasks(base, head), {"ALL"})
+        self.assertEqual(self.tasks(base, head), set())
 
-    def test_format_config_change_overrides_module_tasks(self):
+    def test_format_config_change_does_not_override_module_tasks(self):
         self.write("src/all/animexin/src/Foo.kt", "val x = 1\n")
         self.write(".editorconfig", "root = true\n")
         base = self.commit("files")
@@ -133,7 +143,7 @@ class SpotlessChangedModulesTest(unittest.TestCase):
         self.write(".editorconfig", "root = false\n")
         head = self.commit("change")
 
-        self.assertEqual(self.tasks(base, head), {"ALL"})
+        self.assertEqual(self.tasks(base, head), {":src:all:animexin:spotlessCheck"})
 
     def test_reports_missing_git_without_traceback(self):
         result = subprocess.run(
