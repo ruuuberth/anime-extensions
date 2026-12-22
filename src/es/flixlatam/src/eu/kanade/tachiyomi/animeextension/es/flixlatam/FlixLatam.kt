@@ -290,7 +290,12 @@ abstract class FlixLatam : DooPlay() {
         val quality = preferences.getString(prefQualityKey, prefQualityDefault)!!
         val lang = preferences.getString(PREF_LANG_KEY, PREF_LANG_DEFAULT)!!
         val server = (preferences.getString(PREF_SERVER_KEY, PREF_SERVER_DEFAULT) ?: PREF_SERVER_DEFAULT).let {
-            if (it == "StreamHideVid") "VidHide" else it
+            if (it == "StreamHideVid") {
+                preferences.edit().putString(PREF_SERVER_KEY, "VidHide").apply()
+                "VidHide"
+            } else {
+                it
+            }
         }
         return sortedWith(
             compareBy(
