@@ -28,6 +28,7 @@ import keiyoushi.annotation.Source
 import keiyoushi.utils.bodyString
 import keiyoushi.utils.decodeHexToString
 import keiyoushi.utils.getPreferencesLazy
+import keiyoushi.utils.preferredVideoComparator
 import keiyoushi.utils.useAsJsoup
 import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -222,13 +223,9 @@ abstract class AnimeBum :
     }
 
     override fun List<Video>.sortVideos(): List<Video> {
-        val quality = preferences.getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT)!!
+        val quality = preferences.getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT) ?: PREF_QUALITY_DEFAULT
         val server = preferredServer()
-        return sortedWith(
-            compareByDescending<Video> { it.videoTitle.contains(server, true) }
-                .thenByDescending { it.videoTitle.contains(quality, true) }
-                .thenByDescending { QUALITY_REGEX.find(it.videoTitle)?.groupValues?.get(1)?.toIntOrNull() ?: 0 },
-        )
+        return sortedWith(preferredVideoComparator(server, quality))
     }
 
     // ============================== Filters ===============================
@@ -366,6 +363,5 @@ abstract class AnimeBum :
         private val OPTION_TAG_REGEX = Regex("""<li[^>]*>""")
         private val ENCRYPT_REGEX = Regex("encrypt=\"([0-9a-fA-F]+)\"")
         private val TITLE_REGEX = Regex("title=\"([^\"]*)\"")
-        private val QUALITY_REGEX = Regex("""(\d+)p""")
     }
 }
