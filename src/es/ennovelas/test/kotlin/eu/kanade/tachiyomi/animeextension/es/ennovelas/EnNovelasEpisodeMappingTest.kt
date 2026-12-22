@@ -9,6 +9,7 @@ import java.io.IOException
 
 class EnNovelasEpisodeMappingTest {
 
+    @Suppress("PropertyName")
     private class FakeEpisode : SEpisode {
         override var url: String = ""
         override var name: String = ""

@@ -73,17 +73,16 @@ class DtubeExtractorTest {
         assertNull(extractor.streamUrl("""{"status":"ready","video_url":"https://nas1.d.tube/videos/abc/mast"""))
     }
 
-    private fun apiClient(code: Int, body: String, requests: MutableList<Request>): OkHttpClient =
-        OkHttpClient.Builder().addInterceptor { chain ->
-            requests += chain.request()
-            Response.Builder()
-                .request(chain.request())
-                .protocol(Protocol.HTTP_1_1)
-                .code(code)
-                .message("Fixture")
-                .body(body.toResponseBody("application/json".toMediaType()))
-                .build()
-        }.build()
+    private fun apiClient(code: Int, body: String, requests: MutableList<Request>): OkHttpClient = OkHttpClient.Builder().addInterceptor { chain ->
+        requests += chain.request()
+        Response.Builder()
+            .request(chain.request())
+            .protocol(Protocol.HTTP_1_1)
+            .code(code)
+            .message("Fixture")
+            .body(body.toResponseBody("application/json".toMediaType()))
+            .build()
+    }.build()
 
     @Test
     fun `videos request the dtube api with the video id and pass the stream url to the hls extractor`() {

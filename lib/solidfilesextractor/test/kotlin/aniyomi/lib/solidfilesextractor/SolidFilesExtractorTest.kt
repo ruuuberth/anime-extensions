@@ -11,8 +11,7 @@ class SolidFilesExtractorTest {
 
     private val extractor = SolidFilesExtractor(OkHttpClient())
 
-    private fun page(script: String): Document =
-        Jsoup.parse("""<html><body><script>$script</script></body></html>""")
+    private fun page(script: String): Document = Jsoup.parse("""<html><body><script>$script</script></body></html>""")
 
     @Test
     fun `blank download url is skipped`() {

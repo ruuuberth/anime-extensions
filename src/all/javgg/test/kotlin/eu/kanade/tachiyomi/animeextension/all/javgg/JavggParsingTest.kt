@@ -19,8 +19,7 @@ class JavggParsingTest {
 
     // The site dates are read in the device's local timezone, so the expected value
     // must be built the same way or the assertion breaks on other machines.
-    private fun epoch(date: String): Long =
-        SimpleDateFormat("MMM. dd, yyyy", Locale.ENGLISH).parse(date)?.time ?: error("Fixture date should parse")
+    private fun epoch(date: String): Long = SimpleDateFormat("MMM. dd, yyyy", Locale.ENGLISH).parse(date)?.time ?: error("Fixture date should parse")
 
     @Test
     fun `date reads the published date from the page`() {
