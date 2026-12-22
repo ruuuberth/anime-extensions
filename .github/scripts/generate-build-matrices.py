@@ -8,8 +8,9 @@ import json
 import os
 import re
 import subprocess
-import sys
 from pathlib import Path
+
+from module_graph import ModuleIndex
 
 EXTENSION_REGEX = re.compile(r"^src/(?P<lang>\w+)/(?P<extension>\w+)")
 MULTISRC_LIB_REGEX = re.compile(r"^lib-multisrc/(?P<multisrc>\w+)")
@@ -26,102 +27,6 @@ def run_command(command: str) -> str:
         sys.exit(result.returncode)
     return result.stdout.strip()
 
-
-def resolve_dependent_libs(libs: set[str]) -> set[str]:
-    """
-    returns all libs which depend on any of the passed libs (/lib),
-    recursively resolving transitive dependencies
-    """
-    if not libs:
-        return set()
-
-    all_dependent_libs = set()
-    to_process = set(libs)
-
-    while to_process:
-        current_libs = to_process
-        to_process = set()
-
-        lib_dependency = re.compile(
-            rf"project\((?:path(?: =|:) )?[\"']:(?:lib):({'|'.join(map(re.escape, current_libs))})[\"']\)"
-        )
-
-        for lib in Path("lib").iterdir():
-            if lib.name in all_dependent_libs or lib.name in libs:
-                continue
-
-            build_file = lib / "build.gradle.kts"
-            if not build_file.is_file():
-                continue
-
-            content = build_file.read_text("utf-8")
-
-            if lib_dependency.search(content):
-                all_dependent_libs.add(lib.name)
-                to_process.add(lib.name)
-
-    return all_dependent_libs
-
-
-def resolve_multisrc_lib(libs: set[str]) -> set[str]:
-    """
-    returns all multisrc which depend on any of the
-    passed libs (/lib)
-    """
-    if not libs:
-        return set()
-
-    lib_dependency = re.compile(
-        rf"project\((?:path(?: =|:) )?[\"']:(?:lib):({'|'.join(map(re.escape, libs))})[\"']\)"
-    )
-
-    multisrcs = set()
-
-    for multisrc in Path("lib-multisrc").iterdir():
-        build_file = multisrc / "build.gradle.kts"
-        if not build_file.is_file():
-            continue
-
-        content = build_file.read_text("utf-8")
-
-        if (lib_dependency.search(content)):
-            multisrcs.add(multisrc.name)
-
-    return multisrcs
-
-def resolve_ext(multisrcs: set[str], libs: set[str]) -> set[tuple[str, str]]:
-    """
-    returns all extensions which depend on any of the
-    passed multisrcs or libs
-    """
-    if not multisrcs and not libs:
-        return set()
-
-    multisrc_pattern = '|'.join(map(re.escape, multisrcs)) if multisrcs else None
-    lib_pattern = '|'.join(map(re.escape, libs)) if libs else None
-
-    patterns = []
-    if multisrc_pattern:
-        patterns.append(rf"theme\s*=\s*['\"]({multisrc_pattern})['\"]")
-    if lib_pattern:
-        patterns.append(rf"project\((?:path(?: =|:) )?[\"']:(?:lib):({lib_pattern})[\"']\)")
-
-    regex = re.compile('|'.join(patterns))
-
-    extensions = set()
-
-    for lang in Path("src").iterdir():
-        for extension in lang.iterdir():
-            build_file = extension / "build.gradle.kts"
-            if not build_file.is_file():
-                continue
-
-            content = build_file.read_text("utf-8")
-
-            if regex.search(content):
-                extensions.add((lang.name, extension.name))
-
-    return extensions
 
 def get_module_list(ref: str) -> tuple[list[str], list[str], bool]:
     diff_output = run_command(f"git diff --name-status {ref}").splitlines()
@@ -168,20 +73,13 @@ def get_module_list(ref: str) -> tuple[list[str], list[str], bool]:
 
         return list(modules), list(deleted), True
 
-    # Resolve libs that depend on the changed libs (recursively)
-    libs.update(
-        resolve_dependent_libs(libs)
-    )
-
-    # Resolve multisrcs that depend on the changed libs
-    multisrcs.update(
-        resolve_multisrc_lib(libs)
-    )
-
-    # Resolve extensions that depend on the changed multisrcs or libs
-    extensions = resolve_ext(multisrcs, libs)
-    modules.update([f":src:{lang}:{extension}" for lang, extension in extensions])
-    deleted.update([f"{lang}.{extension}" for lang, extension in extensions])
+    if libs or multisrcs:
+        index = ModuleIndex.build()
+        libs.update(index.lib_dependents(libs))
+        multisrcs.update(index.multisrc_dependents(libs))
+        extensions = index.extension_dependents(libs, multisrcs)
+        modules.update([f":src:{lang}:{extension}" for lang, extension in extensions])
+        deleted.update([f"{lang}.{extension}" for lang, extension in extensions])
 
     return list(modules), list(deleted), False
 
