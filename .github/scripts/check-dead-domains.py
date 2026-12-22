@@ -469,6 +469,16 @@ def check(
     return declarations, dead, lookup_errors, invalid_urls
 
 
+def report_declarations(
+    heading: str, declarations: list[BaseUrl], count: int
+) -> None:
+    if not declarations:
+        return
+    print(f"{heading} ({count}):")
+    for declaration in declarations:
+        print(f"  {declaration.path.as_posix()}: {declaration.host} ({declaration.url})")
+
+
 def load_published_index(path: Path) -> dict[str, PublishedExtension]:
     try:
         text = path.read_text(encoding="utf-8")
@@ -615,19 +625,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Source parse errors ({len(parse_errors)}):")
         for path, message in parse_errors:
             print(f"  {path.as_posix()}: {message}")
-    if dead:
-        dead_hosts = {declaration.host for declaration in dead}
-        print(f"Dead baseUrl domains ({len(dead_hosts)}):")
-        for declaration in dead:
-            print(
-                f"  {declaration.path.as_posix()}: {declaration.host} ({declaration.url})"
-            )
-    if lookup_errors:
-        print(f"DNS lookup errors ({len(lookup_errors)}):")
-        for declaration in lookup_errors:
-            print(
-                f"  {declaration.path.as_posix()}: {declaration.host} ({declaration.url})"
-            )
+    report_declarations(
+        "Dead baseUrl domains",
+        dead,
+        len({declaration.host for declaration in dead}),
+    )
+    report_declarations("DNS lookup errors", lookup_errors, len(lookup_errors))
     index_errors = []
     if args.index is not None:
         try:
