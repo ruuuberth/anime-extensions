@@ -600,6 +600,46 @@ class CheckDeadDomainsReviewTest(unittest.TestCase):
         self.assertIn("Index coherence errors (1):", output)
         self.assertIn("entry 1", output)
 
+    def test_reports_module_without_name_against_published_index(self):
+        self.write(
+            "src/en/nameless/build.gradle.kts",
+            "yuzono {\n"
+            "    source {\n"
+            '        name = "Source"\n'
+            '        lang = "en"\n'
+            '        baseUrl = "https://nameless.example"\n'
+            "    }\n"
+            "}\n",
+        )
+        self.write(
+            "index.min.json",
+            json.dumps(
+                [
+                    {
+                        "name": "Aniyomi: Nameless",
+                        "pkg": "eu.kanade.tachiyomi.animeextension.en.nameless",
+                        "sources": [
+                            {
+                                "name": "Source",
+                                "lang": "en",
+                                "id": "1",
+                                "baseUrl": "https://nameless.example",
+                            }
+                        ],
+                    }
+                ]
+            ),
+        )
+
+        status, output = self.run_check(
+            extra_args=("--index", str(self.root / "index.min.json"))
+        )
+
+        self.assertEqual(status, 1)
+        self.assertIn("Index coherence errors (1):", output)
+        self.assertIn("module en.nameless does not define a name", output)
+        self.assertNotIn("Aniyomi: None", output)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -559,11 +559,14 @@ def compare_index(
         module = modules_by_key[key]
         extension = published[key]
         path = module.path.as_posix()
-        expected_name = f"Aniyomi: {module.name}"
-        if extension.name != expected_name:
-            issues.append(
-                f"{path}: extension name is {expected_name!r} in source but {extension.name!r} in the published index"
-            )
+        if module.name is None:
+            issues.append(f"{path}: module {key} does not define a name")
+        else:
+            expected_name = f"Aniyomi: {module.name}"
+            if extension.name != expected_name:
+                issues.append(
+                    f"{path}: extension name is {expected_name!r} in source but {extension.name!r} in the published index"
+                )
         if len(module.sources) != len(extension.sources):
             issues.append(
                 f"{path}: source count is {len(module.sources)} in source but {len(extension.sources)} in the published index"
