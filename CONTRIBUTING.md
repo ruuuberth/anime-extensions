@@ -326,11 +326,14 @@ Your extension code must be placed in the package `eu.kanade.tachiyomi.animeexte
 > should NOT repeat the extension name (e.g. use `Dto.kt` instead of `MySourceNameDto.kt`).
 > Note: While older extensions might use the repeated name pattern, avoiding it is a newly enforced convention to maintain consistency across the repository.
 >
-> Parsing seams are the deliberate exception: name them `<SourceName>Parsing.kt`
-> (e.g. `EnNovelasParsing.kt`, `TiodonghuaParsing.kt`). The source name in the type keeps the
-> object unambiguous in stack traces, issues and references from other extensions — note
-> `TvanimeParsing.kt` lives in the `animemovil` package — while the object itself stays a pure,
-> JVM-testable seam with no Android source-class dependencies.
+> Parsing seams are the deliberate exception: name them `<SourceName>Parsing.kt`,
+> where `<SourceName>` is the source's brand name in PascalCase, not necessarily the
+> package slug, and with domain suffixes dropped where the repo already does so
+> (e.g. `EnNovelasParsing.kt`, `TiodonghuaParsing.kt`; `TvanimeParsing.kt` lives in the
+> `animemovil` package). The source name keeps the object unambiguous in stack traces
+> and issues; existing seams are not renamed. Keep the seam pure and JVM-testable: it may
+> use `animesource` model types and shared constants or helpers from themes, but parsing
+> functions must not call Android framework APIs or perform their own network or I/O.
 
 #### build.gradle.kts
 
