@@ -48,6 +48,7 @@ or fix them directly by submitting a Pull Request.
         - [SharedPreferences - `getPreferences` / `getPreferencesLazy`](#sharedpreferences---getpreferences--getpreferenceslazy)
         - [Next.js data extraction - `extractNextJs` / `extractNextJsRsc`](#nextjs-data-extraction---extractnextjs--extractnextjsrsc)
         - [Extracting URLs - `setUrlWithoutDomain` + `absUrl`](#extracting-urls---seturlwithoutdomain--absurl)
+        - [Host matching - `isSameHostAs`](#host-matching---issamehostas)
         - [GraphQL Requests - `graphQLPost` / `parseGraphQLAs`](#graphql-requests---graphqlpost--parsegraphqlas)
         - [GraphQL GET requests - `graphQLGet`](#graphql-get-requests---graphqlget)
         - [JsonElement accessor helpers](#jsonelement-accessor-helpers)
@@ -91,6 +92,7 @@ or fix them directly by submitting a Pull Request.
   - [Building](#building)
   - [Submitting the changes](#submitting-the-changes)
     - [Pull Request checklist](#pull-request-checklist)
+    - [Dependency update pull requests](#dependency-update-pull-requests)
 
 ## Prerequisites
 
@@ -889,6 +891,19 @@ setUrlWithoutDomain(element.attr("href"))
 setUrlWithoutDomain(element.absUrl("href"))
 ```
 
+##### Host matching - `isSameHostAs`
+
+Use `keiyoushi.utils.isSameHostAs` in URL-intent guards to check that an incoming `HttpUrl` belongs to the source's `baseUrl`. It compares only the host, so scheme and port are ignored, and `baseUrl` is parsed with `toHttpUrl()`. Pass `ignoreWww = true` when the source accepts both `host` and `www.host`.
+
+```kotlin
+import keiyoushi.utils.isSameHostAs
+
+val url = query.toHttpUrl()
+if (!url.isSameHostAs(baseUrl, ignoreWww = true)) {
+    throw Exception("Unsupported url")
+}
+```
+
 ##### GraphQL Requests - `graphQLPost` / `parseGraphQLAs`
 
 If a source uses a GraphQL API, use the dedicated `keiyoushi.utils` helpers to build requests and
@@ -1389,7 +1404,7 @@ Once deeplinks are declared, implement URL handling inside `getSearchAnime`. Whe
 ```kotlin
 override suspend fun getSearchAnime(page: Int, query: String, filters: AnimeFilterList): AnimesPage {
     val url = query.toHttpUrlOrNull()
-    if (url != null && url.host == baseUrl.toHttpUrl().host) {
+    if (url != null && url.isSameHostAs(baseUrl)) {
         val segments = url.pathSegments
         val slug = segments.getOrNull(1).takeIf { segments.firstOrNull() == "anime" }
         if (!slug.isNullOrEmpty()) {
@@ -1410,7 +1425,7 @@ override suspend fun getSearchAnime(page: Int, query: String, filters: AnimeFilt
 ```
 
 > [!NOTE]
-> Avoid checking for hardcoded host strings (e.g., `url.host == "site.com"`). Prefer dynamically comparing against the source's `baseUrl` to maintain mirror support.
+> Avoid checking for hardcoded host strings (e.g., `url.host == "site.com"`). Use `url.isSameHostAs(baseUrl)` instead to maintain mirror support.
 
 To test whether the URL intent filter is working as expected, use the `adb` command below:
 
@@ -1799,3 +1814,16 @@ Please **test your changes by compiling through Android Studio** before submitti
 - Have tested the modifications by compiling and running the extension through Android Studio
 - Have removed `web_hi_res_512.png` when adding a new extension
 - This PR is AI-assisted, I have reviewed the changes manually and confirmed they are not slop
+
+### Dependency update pull requests
+
+GitHub Actions updates are opened by Dependabot and use the same review process as any other PR. Before merging a Dependabot bump:
+
+- The pinned commit SHA matches the upstream release tag and the version comment is updated.
+- All references to the action are updated in the same PR.
+- `zizmor` and the workflows affected by the update pass. For workflow-only changes, the unit tests that exercise the action are enough; `Build extensions` can stay skipped when no extension files changed.
+- The release is older than the 7-day cooldown configured in `.github/dependabot.yml`.
+- The release notes have been checked for input or behaviour changes that affect our workflows.
+- Major version bumps require a manual review of breaking changes and merging must not rely on green checks alone.
+
+Merging stays manual. Do not enable auto-merge until `main` enforces required status checks.

@@ -7,6 +7,7 @@ on:
       - '!**.md'
       - '!.github/**'
       - '.github/workflows/**'
+      - '.github/scripts/**'
 
 permissions: {}
 
@@ -42,6 +43,9 @@ jobs:
         run: |
           python3 ./.github/scripts/test_check_code_comments.py
           python3 ./.github/scripts/check-code-comments.py "$BASE_SHA" "$HEAD_SHA"
+
+      - name: Test baseUrl domain scanner
+        run: python3 ./.github/scripts/test_check_dead_domains.py
 
       - name: Set env
         id: set-env
@@ -132,7 +136,7 @@ jobs:
           distribution: temurin
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-read-only: true
 
