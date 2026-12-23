@@ -22,6 +22,7 @@ import keiyoushi.utils.addListPreference
 import keiyoushi.utils.addSetPreference
 import keiyoushi.utils.get
 import keiyoushi.utils.getPreferencesLazy
+import keiyoushi.utils.isSameHostAs
 import keiyoushi.utils.parseAs
 import keiyoushi.utils.toJsonString
 import keiyoushi.utils.useAsJsoup
@@ -175,7 +176,7 @@ abstract class AniHQ :
     ): AnimesPage {
         if (query.startsWith("https://")) {
             val url = query.toHttpUrl()
-            if (url.host != baseUrl.toHttpUrl().host) {
+            if (!url.isSameHostAs(baseUrl)) {
                 throw Exception("Unsupported url")
             }
             val id = when (url.pathSegments.getOrNull(0)) {
