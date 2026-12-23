@@ -325,6 +325,12 @@ Your extension code must be placed in the package `eu.kanade.tachiyomi.animeexte
 > Additional files in the extension package (like `Dto.kt`, `Filters.kt`)
 > should NOT repeat the extension name (e.g. use `Dto.kt` instead of `MySourceNameDto.kt`).
 > Note: While older extensions might use the repeated name pattern, avoiding it is a newly enforced convention to maintain consistency across the repository.
+>
+> Parsing seams are the deliberate exception: name them `<SourceName>Parsing.kt`
+> (e.g. `EnNovelasParsing.kt`, `TiodonghuaParsing.kt`). The source name in the type keeps the
+> object unambiguous in stack traces, issues and references from other extensions — note
+> `TvanimeParsing.kt` lives in the `animemovil` package — while the object itself stays a pure,
+> JVM-testable seam with no Android source-class dependencies.
 
 #### build.gradle.kts
 
