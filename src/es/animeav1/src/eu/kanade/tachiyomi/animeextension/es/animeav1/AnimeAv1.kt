@@ -26,6 +26,7 @@ import keiyoushi.annotation.Source
 import keiyoushi.utils.addSwitchPreference
 import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.parseAs
+import keiyoushi.utils.preferredVideoComparator
 import keiyoushi.utils.toJsonString
 import keiyoushi.utils.useAsJsoup
 import kotlinx.serialization.Serializable
@@ -71,7 +72,6 @@ abstract class AnimeAv1 :
 
         private val MEGA_HOSTS = listOf("mega.nz", "mega.co.nz")
 
-        private val QUALITY_REGEX = Regex("""(\d+)p""")
         private val SERVER_REGEX = Regex("""\{\s*server\s*:\s*"([^"]*)"\s*,\s*url\s*:\s*"([^"]*)"\s*\}""")
         private val SUB_REGEX = Regex("""SUB\s*:\s*\[([^]]*)]""")
         private val DUB_REGEX = Regex("""DUB\s*:\s*\[([^]]*)]""")
@@ -324,14 +324,7 @@ abstract class AnimeAv1 :
         val quality = preferences.getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT) ?: PREF_QUALITY_DEFAULT
         val server = preferredServer()
         val langPref = preferences.getString(PREF_LANG_KEY, PREF_LANG_DEFAULT) ?: PREF_LANG_DEFAULT
-        return this.sortedWith(
-            compareBy(
-                { it.videoTitle.contains(langPref, true) },
-                { it.videoTitle.contains(server, true) },
-                { it.videoTitle.contains(quality) },
-                { QUALITY_REGEX.find(it.videoTitle)?.groupValues?.get(1)?.toIntOrNull() ?: 0 },
-            ),
-        ).reversed()
+        return sortedWith(preferredVideoComparator(server, quality, langPref))
     }
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) {
