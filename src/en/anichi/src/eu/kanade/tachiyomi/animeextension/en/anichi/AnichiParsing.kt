@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.animeextension.en.anichi
 
+import eu.kanade.tachiyomi.multisrc.anikototheme.AnikotoTheme
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
@@ -81,5 +82,5 @@ internal object AnichiParsing {
         }
     }
 
-    private val EP_URL_SUFFIX_REGEX = Regex("""/ep-\d+$""")
+    private val EP_URL_SUFFIX_REGEX = AnikotoTheme.EP_URL_SUFFIX_REGEX
 }
