@@ -24,6 +24,7 @@ import eu.kanade.tachiyomi.network.awaitSuccess
 import keiyoushi.annotation.Source
 import keiyoushi.utils.addListPreference
 import keiyoushi.utils.getPreferencesLazy
+import keiyoushi.utils.isSameHostAs
 import keiyoushi.utils.parallelMapNotNullBlocking
 import keiyoushi.utils.tryParse
 import keiyoushi.utils.useAsJsoup
@@ -127,7 +128,7 @@ abstract class JavGuru :
 
     override suspend fun getSearchAnime(page: Int, query: String, filters: AnimeFilterList): AnimesPage {
         val queryUrl = query.toHttpUrlOrNull()
-        if (queryUrl?.host == baseUrl.toHttpUrl().host) {
+        if (queryUrl?.isSameHostAs(baseUrl) == true) {
             val cleanSegments = queryUrl.pathSegments.filter { it.isNotEmpty() }
             if (cleanSegments.size == 1) {
                 val idOrSlug = cleanSegments[0]

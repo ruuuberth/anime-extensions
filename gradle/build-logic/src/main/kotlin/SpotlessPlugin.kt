@@ -18,9 +18,16 @@ class SpotlessPlugin : Plugin<Project> {
 
         // Configuration should be synced with [/gradle/build-logic/build.gradle.kts]
         val ktlintVersion = libs.ktlint.bom.get().version
+        val ratchetRef = providers.environmentVariable("SPOTLESS_RATCHET_FROM").orNull
         spotless {
+            if (ratchetRef != null) {
+                require(ratchetRef.matches(Regex("[0-9a-f]{40}"))) {
+                    "SPOTLESS_RATCHET_FROM must be a full 40-character commit SHA, got '$ratchetRef'"
+                }
+                ratchetFrom(ratchetRef)
+            }
             kotlin {
-                target("src/**/*.kt", "*.kts")
+                target("src/**/*.kt", "test/**/*.kt", "*.kts")
                 ktlint(ktlintVersion)
                     .editorConfigOverride(
                         mapOf(

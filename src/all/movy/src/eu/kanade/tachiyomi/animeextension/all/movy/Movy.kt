@@ -22,6 +22,7 @@ import keiyoushi.utils.addSetPreference
 import keiyoushi.utils.delegate
 import keiyoushi.utils.get
 import keiyoushi.utils.getPreferencesLazy
+import keiyoushi.utils.isSameHostAs
 import keiyoushi.utils.parallelCatchingMapNotNull
 import keiyoushi.utils.parallelMapNotNull
 import keiyoushi.utils.parseAs
@@ -119,7 +120,7 @@ abstract class Movy :
     ): AnimesPage {
         if (query.startsWith("https://")) {
             val url = query.toHttpUrl()
-            if (url.host.removePrefix("www.") != baseUrl.toHttpUrl().host.removePrefix("www.")) {
+            if (!url.isSameHostAs(baseUrl, ignoreWww = true)) {
                 throw Exception("Unsupported url")
             }
             val type = url.pathSegments.getOrNull(0)

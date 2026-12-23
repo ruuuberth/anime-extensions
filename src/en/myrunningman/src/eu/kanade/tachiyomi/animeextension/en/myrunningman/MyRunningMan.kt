@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.util.asJsoup
 import keiyoushi.annotation.Source
 import keiyoushi.utils.ParsedAnimeHttpLegacySource
+import keiyoushi.utils.isSameHostAs
 import keiyoushi.utils.parallelCatchingFlatMapBlocking
 import keiyoushi.utils.parseAs
 import kotlinx.serialization.Serializable
@@ -57,7 +58,7 @@ abstract class MyRunningMan : ParsedAnimeHttpLegacySource() {
     override suspend fun getSearchAnime(page: Int, query: String, filters: AnimeFilterList): AnimesPage {
         if (query.startsWith("https://")) {
             val url = query.toHttpUrl()
-            if (url.host != baseUrl.toHttpUrl().host) {
+            if (!url.isSameHostAs(baseUrl)) {
                 throw Exception("Unsupported url")
             }
             val id = url.pathSegments.getOrNull(1)

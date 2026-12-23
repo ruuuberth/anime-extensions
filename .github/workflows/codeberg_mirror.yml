@@ -23,11 +23,14 @@ jobs:
       - name: Setup SSH key
         run: |
           mkdir -p ~/.ssh
-          echo "${{ secrets.CODEBERG_SSH }}" >> ~/.ssh/id_rsa
+          printf '%s\n' "${{ secrets.CODEBERG_SSH }}" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
+          # Codeberg's ed25519 host key, fingerprint SHA256:mIlxA9k46MmM6qdJOdMnAQpzGxF4WIVVL+fj+wZbw0g
+          # published at https://docs.codeberg.org/security/ssh-fingerprint/
+          printf '%s\n' 'codeberg.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIVIC02vnjFyL+I4RHfvIGNtOgJMe769VTF1VR4EB3ZB' > ~/.ssh/known_hosts
       - name: Mirror repository
         run: |
           git remote add mirror "git@codeberg.org:cuong-tran/aniyomi-extensions.git"
           git push --force --prune mirror "refs/remotes/origin/master:refs/heads/master"
         env:
-          GIT_SSH_COMMAND: "ssh -v -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no -l git"
+          GIT_SSH_COMMAND: "ssh -v -i ~/.ssh/id_rsa -o StrictHostKeyChecking=yes -l git"

@@ -19,17 +19,16 @@ class GdrivePlayerExtractorTest {
     private val packedPassword =
         """null,"118a97a114a32a112a97a115a115a32a61a32a34a115a101a99a114a101a116a34";"""
 
-    private fun client(body: String, requests: MutableList<Request> = mutableListOf()) =
-        OkHttpClient.Builder().addInterceptor { chain ->
-            requests += chain.request()
-            Response.Builder()
-                .request(chain.request())
-                .protocol(Protocol.HTTP_1_1)
-                .code(200)
-                .message("Fixture")
-                .body(body.toResponseBody("text/html".toMediaType()))
-                .build()
-        }.build()
+    private fun client(body: String, requests: MutableList<Request> = mutableListOf()) = OkHttpClient.Builder().addInterceptor { chain ->
+        requests += chain.request()
+        Response.Builder()
+            .request(chain.request())
+            .protocol(Protocol.HTTP_1_1)
+            .code(200)
+            .message("Fixture")
+            .body(body.toResponseBody("text/html".toMediaType()))
+            .build()
+    }.build()
 
     private fun packed(data: String): String = "x}('$data',62,1,''.split('|'),0,{}))"
 

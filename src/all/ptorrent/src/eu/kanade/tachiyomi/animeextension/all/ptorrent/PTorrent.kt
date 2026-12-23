@@ -17,8 +17,8 @@ import eu.kanade.tachiyomi.util.asJsoup
 import keiyoushi.annotation.Source
 import keiyoushi.utils.ParsedAnimeHttpLegacySource
 import keiyoushi.utils.getPreferencesLazy
+import keiyoushi.utils.isSameHostAs
 import okhttp3.Headers
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import okhttp3.Response
@@ -67,7 +67,7 @@ abstract class PTorrent :
     // =============================== Search ===============================
     override suspend fun getSearchAnime(page: Int, query: String, filters: AnimeFilterList): AnimesPage {
         val url = query.toHttpUrlOrNull()
-        if (url != null && url.host.removePrefix("www.") == baseUrl.toHttpUrl().host.removePrefix("www.")) {
+        if (url != null && url.isSameHostAs(baseUrl, ignoreWww = true)) {
             val path = url.encodedPath
             if (!path.endsWith(".html")) throw Exception("Unsupported url")
             return client.newCall(GET(baseUrl + path, headers))
