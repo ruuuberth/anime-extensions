@@ -27,82 +27,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  core:
-    name: Core unit tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          java-version: 25
-          distribution: temurin
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-
-      - name: Run core unit tests
-        run: ./gradlew :core:testDebugUnitTest
-
   # Extensions have no test source set by default. A module that adds one (see
   # src/es/tiodonghua/test/kotlin) is listed here so its tests run on every change.
-  tiodonghua:
-    name: Tiodonghua payload tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          java-version: 25
-          distribution: temurin
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-
-      - name: Run extension unit tests
-        run: ./gradlew :src:es:tiodonghua:testDebugUnitTest
-
-  torbox:
-    name: Torbox filter tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          java-version: 25
-          distribution: temurin
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-
-      - name: Run extension unit tests
-        run: ./gradlew :src:all:torbox:testDebugUnitTest
-
-  javgg:
-    name: JavGG episode date tests
+  unit-tests:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Core unit tests
+            run: ./gradlew :core:testDebugUnitTest
+          - name: Tiodonghua payload tests
+            run: ./gradlew :src:es:tiodonghua:testDebugUnitTest
+          - name: Torbox filter tests
+            run: ./gradlew :src:all:torbox:testDebugUnitTest
+          - name: JavGG episode date tests
+            run: ./gradlew :src:all:javgg:testDebugUnitTest
+          - name: AniZone x-data scanning tests
+            run: ./gradlew :src:all:anizone:testDebugUnitTest
+          - name: AnimeXin hoster gate tests
+            run: ./gradlew :src:all:animexin:testDebugUnitTest
+          - name: TVAnime parsing tests
+            run: ./gradlew :src:es:animemovil:testDebugUnitTest
+          - name: LegionAnime URL tests
+            run: ./gradlew :src:es:legionanime:testDebugUnitTest
+          - name: Shared extractor tests
+            run: ./gradlew :lib:jkanimeextractor:testDebugUnitTest :lib:mediafireextractor:testDebugUnitTest :lib:solidfilesextractor:testDebugUnitTest :lib:doodextractor:testDebugUnitTest :lib:megaextractor:testDebugUnitTest :lib:gdriveplayerextractor:testDebugUnitTest :lib:unpacker:testDebugUnitTest :lib:serverresolver:testDebugUnitTest
+          - name: EnNovelas season parsing tests
+            run: ./gradlew :src:es:ennovelas:testDebugUnitTest
+          - name: GoogleDriveIndex base URL tests
+            run: ./gradlew :src:all:googledriveindex:testDebugUnitTest
+          - name: Anichi related anime parsing tests
+            run: ./gradlew :src:en:anichi:testDebugUnitTest
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -118,197 +78,5 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      - name: Run extension unit tests
-        run: ./gradlew :src:all:javgg:testDebugUnitTest
-
-  anizone:
-    name: AniZone x-data scanning tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          java-version: 25
-          distribution: temurin
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-
-      - name: Run extension unit tests
-        run: ./gradlew :src:all:anizone:testDebugUnitTest
-
-  animexin:
-    name: AnimeXin hoster gate tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          java-version: 25
-          distribution: temurin
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-
-      - name: Run extension unit tests
-        run: ./gradlew :src:all:animexin:testDebugUnitTest
-
-  tvanime:
-    name: TVAnime parsing tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          java-version: 25
-          distribution: temurin
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-
-      - name: Run extension unit tests
-        run: ./gradlew :src:es:animemovil:testDebugUnitTest
-
-  legionanime:
-    name: LegionAnime URL tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          java-version: 25
-          distribution: temurin
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-
-      - name: Run extension unit tests
-        run: ./gradlew :src:es:legionanime:testDebugUnitTest
-
-  shared_extractors:
-    name: Shared extractor tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          java-version: 25
-          distribution: temurin
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-
-      - name: Run shared extractor unit tests
-        run: ./gradlew :lib:jkanimeextractor:testDebugUnitTest :lib:mediafireextractor:testDebugUnitTest :lib:solidfilesextractor:testDebugUnitTest :lib:doodextractor:testDebugUnitTest :lib:megaextractor:testDebugUnitTest :lib:gdriveplayerextractor:testDebugUnitTest :lib:unpacker:testDebugUnitTest :lib:serverresolver:testDebugUnitTest
-
-  ennovelas:
-    name: EnNovelas season parsing tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          java-version: 25
-          distribution: temurin
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-
-      - name: Run extension unit tests
-        run: ./gradlew :src:es:ennovelas:testDebugUnitTest
-
-  googledriveindex:
-    name: GoogleDriveIndex base URL tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          java-version: 25
-          distribution: temurin
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-
-      - name: Run extension unit tests
-        run: ./gradlew :src:all:googledriveindex:testDebugUnitTest
-
-  anichi:
-    name: Anichi related anime parsing tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          java-version: 25
-          distribution: temurin
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-
-      - name: Run extension unit tests
-        run: ./gradlew :src:en:anichi:testDebugUnitTest
+      - name: Run unit tests
+        run: ${{ matrix.run }}
