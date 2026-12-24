@@ -45,6 +45,28 @@ class EnNovelasEpisodeMappingTest {
     }
 
     @Test
+    fun `logs failures from episodes parsed on a page without seasons`() {
+        val failureError = IllegalArgumentException("Invalid episode number")
+        val parsed = EnNovelasParsing.ParseResult(
+            episodes = emptyList(),
+            failures = listOf(
+                EnNovelasParsing.Failure(EnNovelasParsing.Season("", ""), failureError),
+            ),
+        )
+        val logged = mutableListOf<Pair<String, Exception>>()
+
+        EnNovelasParsing.toSEpisodes(
+            parsed,
+            logFailure = { message, exception -> logged.add(message to exception) },
+            createEpisode = { error("should not create episodes") },
+            setUrlWithoutDomain = { error("should not map urls") },
+        )
+
+        assertEquals(listOf("Failed to parse episodes on a page without seasons"), logged.map { it.first })
+        assertSame(failureError, logged.single().second)
+    }
+
+    @Test
     fun `logs every failed season with its number series id and error`() {
         val firstError = IOException("down")
         val secondError = IllegalStateException("broken html")

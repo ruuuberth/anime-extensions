@@ -29,7 +29,7 @@ internal object EnNovelasParsing {
     fun loadEpisodes(document: Document, fetchSeason: (Season) -> Document): ParseResult {
         val seasons = seasons(document)
         if (seasons.isEmpty()) {
-            return ParseResult(parseEpisodes(document), emptyList())
+            return parseEpisodes(document)
         }
         val episodes = mutableListOf<Episode>()
         val failures = mutableListOf<Failure>()
@@ -67,10 +67,12 @@ internal object EnNovelasParsing {
         setUrlWithoutDomain: SEpisode.(String) -> Unit,
     ): List<SEpisode> {
         result.failures.forEach { failure ->
-            logFailure(
-                "Failed to load episodes for season ${failure.season.number} (seriesID=${failure.season.id})",
-                failure.error,
-            )
+            val message = if (failure.season.id.isEmpty() && failure.season.number.isEmpty()) {
+                "Failed to parse episodes on a page without seasons"
+            } else {
+                "Failed to load episodes for season ${failure.season.number} (seriesID=${failure.season.id})"
+            }
+            logFailure(message, failure.error)
         }
         return result.episodes.map { episode ->
             createEpisode().apply {
@@ -85,13 +87,31 @@ internal object EnNovelasParsing {
         Season(it.attr("data-season"), digits(it.text()))
     }.reversed()
 
-    private fun parseEpisodes(document: Document): List<Episode> = document.select(".block-post").map { element ->
-        val episodeNumber = digits(element.selectFirst("a .episodeNum span:nth-child(2)")!!.text())
-        Episode(
-            url = element.selectFirst("a")!!.attr("href"),
-            name = "Cap" + element.selectFirst("a .title")!!.text().substringAfter("Cap"),
-            number = episodeNumber.toFloat(),
-        )
+    private fun parseEpisodes(document: Document): ParseResult {
+        val episodes = mutableListOf<Episode>()
+        val failures = mutableListOf<Failure>()
+        document.select(".block-post").forEach { element ->
+            try {
+                val link = element.selectFirst("a") ?: error("Missing episode link")
+                val url = link.attr("href")
+                require(url.isNotBlank()) { "Missing episode link" }
+                val title = link.selectFirst(".title")?.text()
+                require(!title.isNullOrBlank()) { "Missing episode title" }
+                val badge = link.selectFirst(".episodeNum span:nth-child(2)")?.text()
+                val episodeNumber = digits(badge.orEmpty()).toFloatOrNull()
+                    ?: throw IllegalArgumentException("Invalid episode number: $badge")
+                episodes.add(
+                    Episode(
+                        url = url,
+                        name = "Cap" + title.substringAfter("Cap"),
+                        number = episodeNumber,
+                    ),
+                )
+            } catch (e: Exception) {
+                failures.add(Failure(Season("", ""), e))
+            }
+        }
+        return ParseResult(episodes, failures)
     }
 
     private fun digits(text: String): String = text.filter { it.isDigit() }
