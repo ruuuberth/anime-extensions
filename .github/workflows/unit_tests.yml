@@ -56,7 +56,7 @@ jobs:
           - name: LegionAnime URL tests
             run: ./gradlew :src:es:legionanime:testDebugUnitTest
           - name: Shared extractor tests
-            run: ./gradlew :lib:jkanimeextractor:testDebugUnitTest :lib:mediafireextractor:testDebugUnitTest :lib:solidfilesextractor:testDebugUnitTest :lib:doodextractor:testDebugUnitTest :lib:megaextractor:testDebugUnitTest :lib:gdriveplayerextractor:testDebugUnitTest :lib:unpacker:testDebugUnitTest :lib:serverresolver:testDebugUnitTest
+            run: ./gradlew :lib:jkanimeextractor:testDebugUnitTest :lib:mediafireextractor:testDebugUnitTest :lib:solidfilesextractor:testDebugUnitTest :lib:doodextractor:testDebugUnitTest :lib:megaextractor:testDebugUnitTest :lib:gdriveplayerextractor:testDebugUnitTest :lib:unpacker:testDebugUnitTest :lib:serverresolver:testDebugUnitTest :lib:playlistutils:testDebugUnitTest
           - name: EnNovelas season parsing tests
             run: ./gradlew :src:es:ennovelas:testDebugUnitTest
           - name: GoogleDriveIndex base URL tests

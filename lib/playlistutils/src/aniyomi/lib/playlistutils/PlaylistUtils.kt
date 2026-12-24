@@ -4,7 +4,6 @@ import android.net.Uri
 import android.util.Log
 import eu.kanade.tachiyomi.animesource.model.Track
 import eu.kanade.tachiyomi.animesource.model.Video
-import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.awaitSuccess
 import keiyoushi.utils.bodyString
 import keiyoushi.utils.commonEmptyHeaders
@@ -13,6 +12,7 @@ import keiyoushi.utils.useAsJsoup
 import okhttp3.Headers
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.io.File
 import kotlin.math.abs
 
@@ -99,8 +99,9 @@ class PlaylistUtils(
     ): List<Video> {
         val masterHeaders = masterHeadersGen(headers, referer)
 
-        val masterPlaylist = client.newCall(GET(playlistUrl, masterHeaders))
-            .execute().bodyString()
+        val masterPlaylist = client.newCall(
+            Request.Builder().url(playlistUrl).headers(masterHeaders).build(),
+        ).execute().bodyString()
 
         val variants = parseHlsMasterPlaylist(playlistUrl, masterPlaylist)
             ?: return listOf(
@@ -319,8 +320,9 @@ class PlaylistUtils(
     ): List<Video> {
         val mpdHeaders = mpdHeadersGen(headers, referer)
 
-        val doc = client.newCall(GET(mpdUrl, mpdHeaders))
-            .execute().useAsJsoup()
+        val doc = client.newCall(
+            Request.Builder().url(mpdUrl).headers(mpdHeaders).build(),
+        ).execute().useAsJsoup()
 
         // Get audio tracks
         val audioTracks = audioList + doc.select("Representation[mimetype~=audio]").map { audioSrc ->
@@ -386,7 +388,7 @@ class PlaylistUtils(
      */
     fun fixSubtitles(subtitleList: List<Track>): List<Track> = subtitleList.parallelMapNotNullBlocking { track ->
         runCatching {
-            val subData = client.newCall(GET(track.url))
+            val subData = client.newCall(Request.Builder().url(track.url).build())
                 .awaitSuccess().bodyString()
 
             val file = File.createTempFile("subs", ".vtt")
