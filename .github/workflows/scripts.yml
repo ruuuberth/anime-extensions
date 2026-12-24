@@ -30,6 +30,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Cache protoc
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -44,6 +45,14 @@ jobs:
           python3 .github/scripts/test_module_graph.py
           python3 .github/scripts/test_bump_versions.py
           python3 .github/scripts/test_generate_index_pb2.py
+          python3 .github/scripts/test_check_code_comments.py
+
+      - name: Check code comments
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 .github/scripts/check-code-comments.py "$BASE_SHA" "$HEAD_SHA"
 
       - name: Check protobuf bindings
         run: python3 .github/scripts/generate-index-pb2.py --check

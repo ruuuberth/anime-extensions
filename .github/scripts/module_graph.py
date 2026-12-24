@@ -10,6 +10,9 @@ LIB_PROJECT_PREFIX = ":lib:"
 
 @dataclass(frozen=True)
 class BuildModule:
+    kind: str
+    name: str
+    lang: str | None
     build_file: Path
     lib_deps: frozenset[str]
     themes: frozenset[str]
@@ -45,30 +48,37 @@ class ModuleIndex:
     @classmethod
     def build(cls, root: Path = Path(".")) -> "ModuleIndex":
         libs = {
-            build_file.parent.name: BuildModule(build_file, lib_deps, themes)
-            for build_file, lib_deps, themes in cls._scan(root, "lib/*/build.gradle.kts")
+            module.name: module
+            for module in cls._scan(root, "lib/*/build.gradle.kts", "lib")
         }
         multisrcs = {
-            build_file.parent.name: BuildModule(build_file, lib_deps, themes)
-            for build_file, lib_deps, themes in cls._scan(
-                root, "lib-multisrc/*/build.gradle.kts"
+            module.name: module
+            for module in cls._scan(
+                root, "lib-multisrc/*/build.gradle.kts", "multisrc"
             )
         }
         extensions = {
-            (build_file.parent.parent.name, build_file.parent.name): BuildModule(
-                build_file, lib_deps, themes
-            )
-            for build_file, lib_deps, themes in cls._scan(
-                root, "src/*/*/build.gradle.kts"
+            (module.lang, module.name): module
+            for module in cls._scan(
+                root, "src/*/*/build.gradle.kts", "extension"
             )
         }
         return cls(libs, multisrcs, extensions)
 
-    @staticmethod
-    def _scan(root: Path, pattern: str):
+    @classmethod
+    def _scan(cls, root: Path, pattern: str, kind: str):
         for build_file in sorted(root.glob(pattern)):
             lib_deps, themes = parse_build_file(build_file)
-            yield build_file, lib_deps, themes
+            name = build_file.parent.name
+            lang = build_file.parent.parent.name if kind == "extension" else None
+            yield BuildModule(
+                kind=kind,
+                name=name,
+                lang=lang,
+                build_file=build_file,
+                lib_deps=lib_deps,
+                themes=themes,
+            )
 
     def lib_dependents(self, seeds: Iterable[str]) -> set[str]:
         seed_set = set(seeds)
@@ -108,3 +118,11 @@ class ModuleIndex:
             for key, module in self.extensions.items()
             if theme in module.themes
         }
+
+    def multisrc_build_file(self, name: str) -> Path:
+        return self.multisrcs[name].build_file
+
+    def extension_build_files(
+        self, keys: Iterable[tuple[str, str]]
+    ) -> list[Path]:
+        return [self.extensions[key].build_file for key in keys]

@@ -123,6 +123,54 @@ class ModuleGraphTest(unittest.TestCase):
         self.assertEqual(index.extensions_with_theme("shared"), {("en", "one"), ("es", "two")})
         self.assertEqual(index.extensions_with_theme("missing"), set())
 
+    def test_exposes_explicit_module_metadata(self):
+        self.write_build("lib/a", "")
+        self.write_build("lib-multisrc/theme", "")
+        self.write_build("src/en/one", "")
+
+        index = ModuleIndex.build(self.root)
+
+        lib = index.libs["a"]
+        self.assertEqual(lib.kind, "lib")
+        self.assertEqual(lib.name, "a")
+        self.assertIsNone(lib.lang)
+        self.assertEqual(lib.build_file, self.root / "lib/a/build.gradle.kts")
+        multisrc = index.multisrcs["theme"]
+        self.assertEqual(multisrc.kind, "multisrc")
+        self.assertEqual(multisrc.name, "theme")
+        self.assertIsNone(multisrc.lang)
+        self.assertEqual(
+            multisrc.build_file, self.root / "lib-multisrc/theme/build.gradle.kts"
+        )
+        extension = index.extensions[("en", "one")]
+        self.assertEqual(extension.kind, "extension")
+        self.assertEqual(extension.name, "one")
+        self.assertEqual(extension.lang, "en")
+        self.assertEqual(
+            extension.build_file, self.root / "src/en/one/build.gradle.kts"
+        )
+
+    def test_resolves_build_files_through_public_accessors(self):
+        self.write_build("lib-multisrc/theme", "")
+        self.write_build("src/en/one", "")
+        self.write_build("src/es/two", "")
+
+        index = ModuleIndex.build(self.root)
+
+        self.assertEqual(
+            index.multisrc_build_file("theme"),
+            self.root / "lib-multisrc/theme/build.gradle.kts",
+        )
+        self.assertEqual(
+            index.extension_build_files([("es", "two"), ("en", "one")]),
+            [
+                self.root / "src/es/two/build.gradle.kts",
+                self.root / "src/en/one/build.gradle.kts",
+            ],
+        )
+        with self.assertRaises(KeyError):
+            index.multisrc_build_file("missing")
+
     def test_ignores_directories_without_build_file(self):
         (self.root / "lib" / "empty").mkdir(parents=True)
         (self.root / "src" / "en" / "empty").mkdir(parents=True)
