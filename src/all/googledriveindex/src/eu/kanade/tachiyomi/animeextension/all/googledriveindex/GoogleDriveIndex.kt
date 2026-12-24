@@ -717,4 +717,6 @@ abstract class GoogleDriveIndex :
 
 internal fun firstDomain(domains: List<String>): String = domains.firstOrNull().orEmpty().removeName()
 
-private fun String.removeName(): String = Regex("""^(\[[^\[\];]+\])""").replace(this, "")
+private val REMOVE_NAME_REGEX = Regex("""^(\[[^\[\];]+\])""")
+
+private fun String.removeName(): String = REMOVE_NAME_REGEX.replace(this, "")
