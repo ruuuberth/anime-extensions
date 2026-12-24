@@ -8,6 +8,22 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
+internal enum class Hoster {
+    STREAM_WISH,
+    MEDIA_FIRE,
+    STREAM_TAPE,
+    JKANIME,
+    AMAZON,
+    YOUR_UPLOAD,
+    MP4_UPLOAD,
+    DOOD,
+    OKRU,
+    FLV_VIDEO,
+    ANIME_CEN,
+    UQLOAD,
+    UNKNOWN,
+}
+
 internal object LegionAnimeParsing {
 
     data class AnimeDetails(
@@ -61,6 +77,24 @@ internal object LegionAnimeParsing {
         val jpg = images?.get("jpg").asObject()
 
         return jpg?.string("large_image_url")?.takeIf { it.isNotBlank() }
+    }
+
+    fun hoster(url: String): Hoster = when {
+        url.contains("streamwish") -> Hoster.STREAM_WISH
+        url.contains("mediafire") -> Hoster.MEDIA_FIRE
+        url.contains("streamtape") -> Hoster.STREAM_TAPE
+        url.contains("jkanime") -> Hoster.JKANIME
+        url.contains("/stream/amz.php?") -> Hoster.AMAZON
+        url.contains("yourupload") -> Hoster.YOUR_UPLOAD
+        url.contains("mp4upload") -> Hoster.MP4_UPLOAD
+        url.contains("dood") -> Hoster.DOOD
+        url.contains("ok.ru") -> Hoster.OKRU
+        url.startsWith("http") && url.contains("flvvideo") && (url.endsWith(".m3u8") || url.endsWith(".mp4")) -> Hoster.FLV_VIDEO
+        url.startsWith("http") &&
+            url.contains("cdnlat4animecen") &&
+            (url.endsWith(".class") || url.endsWith(".m3u8") || url.endsWith(".mp4")) -> Hoster.ANIME_CEN
+        url.contains("uqload") -> Hoster.UQLOAD
+        else -> Hoster.UNKNOWN
     }
 
     fun episodes(json: Json, payload: String): List<EpisodeItem> {
