@@ -1,8 +1,10 @@
 package keiyoushi.zip
 
+import keiyoushi.utils.readUIntLittleEndian
 import okhttp3.Request
 import okio.Buffer
 import okio.BufferedSource
+import okio.buffer
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
