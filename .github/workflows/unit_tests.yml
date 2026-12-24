@@ -27,6 +27,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Extensions have no test source set by default. A module that adds one (see
+  # src/es/tiodonghua/test/kotlin) is listed in this matrix so its tests run on every change.
   unit-tests:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
