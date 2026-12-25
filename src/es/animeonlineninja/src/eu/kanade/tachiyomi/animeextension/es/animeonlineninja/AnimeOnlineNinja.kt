@@ -150,7 +150,7 @@ abstract class AnimeOnlineNinja : DooPlay() {
             "saidochesto" in source || "multiserver" in source -> extractFromMulti(url)
             "mixdrop" in source -> mixDropExtractor.videoFromUrl(url, prefix = "$lang ")
             "wolfstream" in source -> {
-                client.newCall(GET(url, headers)).awaitSuccess()
+                val videoUrl = client.newCall(GET(url, headers)).awaitSuccess()
                     .useAsJsoup()
                     .selectFirst("script:containsData(sources)")
                     ?.data()
@@ -158,8 +158,8 @@ abstract class AnimeOnlineNinja : DooPlay() {
                         jsData.substringAfter("{file:\"", "")
                             .substringBefore("\"")
                             .takeIf { it.isNotBlank() }
-                            ?.let { videoUrl -> listOf(Video(videoUrl, "$lang WolfStream", videoUrl, headers = headers)) }
                     }
+                videoUrl?.let { listOf(Video(it, "$lang WolfStream", it, headers = headers)) } ?: emptyList()
             }
             else -> emptyList()
         }
