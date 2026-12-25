@@ -144,10 +144,12 @@ abstract class AnimeOnlineNinja : DooPlay() {
     private val mixDropExtractor by lazy { MixDropExtractor(client) }
 
     private suspend fun extractVideos(url: String, lang: String): List<Video> {
-        serverResolver.resolve(url, prefix = lang, serverName = lang)?.let { return it }
         val source = (url + " " + lang).lowercase()
+        if ("saidochesto" in source || "multiserver" in source) {
+            return extractFromMulti(url)
+        }
+        serverResolver.resolve(url, prefix = lang)?.let { return it }
         return when {
-            "saidochesto" in source || "multiserver" in source -> extractFromMulti(url)
             "mixdrop" in source -> mixDropExtractor.videoFromUrl(url, prefix = "$lang ")
             "wolfstream" in source -> {
                 val videoUrl = client.newCall(GET(url, headers)).awaitSuccess()

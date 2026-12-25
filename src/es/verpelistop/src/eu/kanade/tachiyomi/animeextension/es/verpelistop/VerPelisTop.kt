@@ -116,7 +116,7 @@ abstract class VerPelisTop : DooPlay() {
             return hexloadExtractor.videosFromUrl(url, "$lang - HexLoad")
         }
 
-        if ("earn" in source || serverResolver.match(url) == "vidhide" || serverResolver.match(server) == "vidhide") {
+        if (listOf("hgcloud", "hglink", "dintezuvio").any { it in source }) {
             val redirectUrl = url.redirectHgCloudHgLink().replace("dintezuvio", "callistanise")
             return vidHideExtractor.videosFromUrl(redirectUrl, videoNameGen = { "$lang - VidHide: $it" })
         }

@@ -46,7 +46,7 @@ class ServerVideoResolver(
     private val streamSilkExtractor by lazy { StreamSilkExtractor(client) }
     private val vidGuardExtractor by lazy { VidGuardExtractor(client) }
 
-    fun match(url: String, serverName: String? = null): String? {
+    internal fun match(url: String, serverName: String? = null): String? {
         val source = (serverName?.ifEmpty { url } ?: url).lowercase()
         return conventions.firstOrNull { (_, names) -> names.any { it.lowercase() in source } }?.first
     }
