@@ -38,7 +38,7 @@ class LegionAnimeJikanTest {
         body: String,
         requests: MutableList<Request> = mutableListOf(),
         block: (OkHttpClient) -> T,
-    ): T = client(code, body, requests).use(block)
+    ): T = block(client(code, body, requests))
 
     @Test
     fun `jikan thumbnail requests the mal id url and reads the large image`() {
@@ -81,13 +81,12 @@ class LegionAnimeJikanTest {
 
     @Test
     fun `jikan thumbnail returns null on network failure`() {
-        OkHttpClient
+        val client = OkHttpClient
             .Builder()
             .addInterceptor { throw IOException("offline") }
             .build()
-            .use {
-                assertNull(fetchJikanThumbnail(it, json, "1"))
-            }
+
+        assertNull(fetchJikanThumbnail(client, json, "1"))
     }
 
     @Test
