@@ -6,7 +6,7 @@ plugins {
 
 yuzono {
     name = "Latanime"
-    versionCode = 50
+    versionCode = 49
     contentWarning = ContentWarning.SAFE
     libVersion = "14"
 
@@ -19,7 +19,15 @@ yuzono {
 }
 
 dependencies {
-    implementation(project(":lib:serverresolver"))
+    implementation(project(":lib:uqloadextractor"))
+    implementation(project(":lib:mp4uploadextractor"))
+    implementation(project(":lib:youruploadextractor"))
+    implementation(project(":lib:okruextractor"))
+    implementation(project(":lib:doodextractor"))
+    implementation(project(":lib:voeextractor"))
     implementation(project(":lib:mixdropextractor"))
+    implementation(project(":lib:streamwishextractor"))
+    implementation(project(":lib:filemoonextractor"))
+    implementation(project(":lib:vidguardextractor"))
     implementation(project(":lib:universalextractor"))
 }
