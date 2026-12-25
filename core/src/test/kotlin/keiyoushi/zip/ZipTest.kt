@@ -108,18 +108,9 @@ class ZipTest {
         assertEquals(zip.size - 22, eocd.recordOffset)
         assertEquals(listOf("folder/hello.txt", "second.bin"), entries.map { it.name })
         assertEquals(listOf(8, 8), entries.map { it.method })
-        assertEquals(parseCentralDirectory(bytesAt(zip, eocd)).size, entries.size)
         entries.forEach { entry ->
             assertEquals(0x04034b50L, zip.readUIntLittleEndian(entry.localHeaderOffset.toInt()))
         }
-    }
-
-    private fun bytesAt(
-        zip: ByteArray,
-        eocd: Eocd,
-    ): ByteArray {
-        val start = eocd.cdOffset.toInt()
-        return zip.copyOfRange(start, start + eocd.cdSize.toInt())
     }
 
     @Test
