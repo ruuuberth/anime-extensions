@@ -148,11 +148,34 @@ class AzanimexAListTest {
 
     @Test
     fun `error excerpts redact signed urls`() {
-        val error = assertThrows(IOException::class.java) {
+        val coded = assertThrows(IOException::class.java) {
+            AzanimexAList.episodes(sourceUrl, """{"code":403,"message":"sign=abc123 expired","data":null}""")
+        }
+
+        assertTrue(coded.message.orEmpty().contains("sign=<redacted>"))
+        assertFalse(coded.message.orEmpty().contains("abc123"))
+
+        val uncoded = assertThrows(IOException::class.java) {
             AzanimexAList.episodes(sourceUrl, """{"error":"sign=abc123 expired"}""")
         }
 
-        assertTrue(error.message.orEmpty().contains("sign=<redacted>"))
-        assertFalse(error.message.orEmpty().contains("abc123"))
+        assertTrue(uncoded.message.orEmpty().contains("sign=<redacted>"))
+        assertFalse(uncoded.message.orEmpty().contains("abc123"))
+    }
+
+    @Test
+    fun `episode list tolerates malformed protocol fields`() {
+        assertEquals(emptyList<AzanimexAList.Episode>(), AzanimexAList.episodes(sourceUrl, """{"code":200,"data":null}"""))
+        assertEquals(emptyList<AzanimexAList.Episode>(), AzanimexAList.episodes(sourceUrl, """{"code":200,"data":"oops"}"""))
+        assertEquals(emptyList<AzanimexAList.Episode>(), AzanimexAList.episodes(sourceUrl, """{"code":200,"data":{"content":"not-an-array"}}"""))
+    }
+
+    @Test
+    fun `invalid source url reports an IO error`() {
+        val error = assertThrows(IOException::class.java) {
+            AzanimexAList.episodes("not-a-url", """{"code":200,"data":{"content":[]}}""")
+        }
+
+        assertTrue(error.message.orEmpty().contains("not-a-url"))
     }
 }

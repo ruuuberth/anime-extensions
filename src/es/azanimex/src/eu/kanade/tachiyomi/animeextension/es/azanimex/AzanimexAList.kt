@@ -3,12 +3,13 @@ package eu.kanade.tachiyomi.animeextension.es.azanimex
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -58,19 +59,20 @@ internal object AzanimexAList {
     }
 
     fun episodes(sourceUrl: String, body: String): List<Episode> {
+        val source = runCatching { sourceUrl.toHttpUrl() }
+            .getOrElse { throw IOException("Invalid AList source URL: $sourceUrl", it) }
         val root = runCatching { json.parseToJsonElement(body).jsonObject }
             .getOrElse { throw IOException("AList response was not valid JSON: ${sanitize(body)}", it) }
-        val code = root["code"]?.jsonPrimitive?.intOrNull
+        val code = (root["code"] as? JsonPrimitive)?.intOrNull
             ?: throw IOException("AList response did not include a status code: ${sanitize(body)}")
         if (code != 200) {
-            val message = root["message"]?.jsonPrimitive?.content?.takeIf(String::isNotBlank)
-            throw IOException("AList request failed with code $code: ${message ?: sanitize(body)}")
+            val message = (root["message"] as? JsonPrimitive)?.content?.takeIf(String::isNotBlank)
+            throw IOException("AList request failed with code $code: ${message?.let(::sanitize) ?: sanitize(body)}")
         }
 
-        val content = root["data"]?.jsonObject?.get("content")?.let { element ->
-            runCatching { element.jsonArray }.getOrElse { return emptyList() }
-        } ?: return emptyList()
-        val source = sourceUrl.toHttpUrl()
+        val content = (root["data"] as? JsonObject)?.get("content")
+            ?.let { element -> runCatching { element.jsonArray }.getOrNull() }
+            ?: return emptyList()
         val sourcePath = sourcePath(sourceUrl)
 
         return content.mapNotNull { element ->
