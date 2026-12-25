@@ -5,6 +5,7 @@ import org.jsoup.Jsoup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -178,5 +179,36 @@ class AzanimexParsingTest {
         val document = Jsoup.parse("""<nav><a class="page-numbers" href="https://www.az-animex.com/page/152/?s=a">152</a><span aria-current="page" class="page-numbers current">153</span><a class="page-numbers next" href="https://www.az-animex.com/page/154/?s=a">Next</a></nav>""")
 
         assertFalse(AzanimexParsing.hasNextPage(document))
+    }
+
+    @Test
+    fun `deeplink urls resolve to the slug search`() {
+        val baseUrl = "https://www.az-animex.com"
+
+        assertEquals("look-back", AzanimexParsing.searchQueryFromUrl("https://www.az-animex.com/look-back/", baseUrl))
+        assertEquals("look-back", AzanimexParsing.searchQueryFromUrl("https://www.az-animex.com/look-back", baseUrl))
+        assertEquals("look-back", AzanimexParsing.searchQueryFromUrl("https://az-animex.com/look-back/", baseUrl))
+        assertEquals("look-back", AzanimexParsing.searchQueryFromUrl("http://www.az-animex.com/look-back/", baseUrl))
+        assertEquals("look-back", AzanimexParsing.searchQueryFromUrl("http://az-animex.com/look-back", baseUrl))
+    }
+
+    @Test
+    fun `foreign host and empty path urls are rejected`() {
+        val baseUrl = "https://www.az-animex.com"
+
+        assertThrows(Exception::class.java) {
+            AzanimexParsing.searchQueryFromUrl("https://example.com/look-back/", baseUrl)
+        }
+        assertThrows(Exception::class.java) {
+            AzanimexParsing.searchQueryFromUrl("https://www.az-animex.com/", baseUrl)
+        }
+    }
+
+    @Test
+    fun `plain queries and non web urls are not deeplinks`() {
+        val baseUrl = "https://www.az-animex.com"
+
+        assertNull(AzanimexParsing.searchQueryFromUrl("look back", baseUrl))
+        assertNull(AzanimexParsing.searchQueryFromUrl("magnet:?xt=urn:btih:x", baseUrl))
     }
 }

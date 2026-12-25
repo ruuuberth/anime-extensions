@@ -11,7 +11,6 @@ import eu.kanade.tachiyomi.network.awaitSuccess
 import keiyoushi.annotation.Source
 import keiyoushi.utils.ParsedAnimeHttpLegacySource
 import keiyoushi.utils.bodyString
-import keiyoushi.utils.isSameHostAs
 import keiyoushi.utils.parseAs
 import keiyoushi.utils.useAsJsoup
 import kotlinx.coroutines.CancellationException
@@ -128,19 +127,8 @@ abstract class Azanimex : ParsedAnimeHttpLegacySource() {
     override fun searchAnimeSelector(): String = popularAnimeSelector()
 
     override suspend fun getSearchAnime(page: Int, query: String, filters: AnimeFilterList): AnimesPage {
-        if (query.startsWith("https://")) {
-            val url = query.toHttpUrl()
-            if (!url.isSameHostAs(baseUrl)) {
-                throw Exception("Unsupported url")
-            }
-            val id = url.pathSegments.getOrNull(1)
-                ?: throw Exception("Unsupported url")
-            return getSearchAnime(page, "$PREFIX_SEARCH$id", filters)
-        } else if (query.startsWith(PREFIX_SEARCH)) {
-            val id = query.removePrefix(PREFIX_SEARCH)
-            return super.getSearchAnime(page, id, filters)
-        }
-        return super.getSearchAnime(page, query, filters)
+        val slug = AzanimexParsing.searchQueryFromUrl(query, baseUrl)
+        return super.getSearchAnime(page, slug ?: query, filters)
     }
 
     override fun searchAnimeRequest(page: Int, query: String, filters: AnimeFilterList): Request = GET(
@@ -168,8 +156,4 @@ abstract class Azanimex : ParsedAnimeHttpLegacySource() {
     override fun latestUpdatesFromElement(element: Element): SAnime = throw UnsupportedOperationException()
 
     override fun latestUpdatesNextPageSelector() = throw UnsupportedOperationException()
-
-    companion object {
-        const val PREFIX_SEARCH = "id:"
-    }
 }
