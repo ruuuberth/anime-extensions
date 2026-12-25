@@ -58,7 +58,7 @@ internal object AzanimexParsing {
         val fansub = labeledValue(document, "Fansub") ?: infoValue(fields, "Fansub")
         val version = document.selectFirst(".taxonomy-version.eversion a")?.text()?.trim()?.takeIf(String::isNotEmpty)
         val year = infoValue(fields, "Fecha de emisión")
-            ?.let { Regex("(\\d{4})").find(it)?.value }
+            ?.let { YEAR_REGEX.find(it)?.value }
         val extras = buildList {
             year?.let { add("Año" to it) }
             episodes?.let { add("Episodios" to it) }
@@ -89,8 +89,8 @@ internal object AzanimexParsing {
 
     fun infoRequestUrl(document: Document): String? {
         val config = document.selectFirst("[data-atb-config]")?.attr("data-atb-config") ?: return null
-        val instanceKey = Regex("""\"instanceKey\"\s*:\s*\"([^\"]+)\"""").find(config)?.groupValues?.get(1) ?: return null
-        val restUrl = Regex("""\"restUrl\"\s*:\s*\"([^\"]+)\"""").find(config)?.groupValues?.get(1)?.replace("\\/", "/") ?: return null
+        val instanceKey = INSTANCE_KEY_REGEX.find(config)?.groupValues?.get(1) ?: return null
+        val restUrl = REST_URL_REGEX.find(config)?.groupValues?.get(1)?.replace("\\/", "/") ?: return null
         val separator = if ('?' in restUrl) "&" else "?"
         return "$restUrl${separator}instance_key=$instanceKey&tab_index=1"
     }
@@ -111,11 +111,17 @@ internal object AzanimexParsing {
         ?.takeIf(String::isNotEmpty)
 
     private fun episodeStatus(episodes: String?): Int {
-        val match = Regex("""(\d+)\s+de\s+(\d+)""", RegexOption.IGNORE_CASE).find(episodes.orEmpty())
+        val match = EPISODE_STATUS_REGEX.find(episodes.orEmpty())
         val watched = match?.groupValues?.get(1)?.toIntOrNull()
         val total = match?.groupValues?.get(2)?.toIntOrNull()
         return if (watched != null && watched == total && total != null) SAnime.COMPLETED else SAnime.ONGOING
     }
 
-    private fun String.cleanText(): String = replace(Regex("\\s+"), " ").trim()
+    private fun String.cleanText(): String = replace(WHITESPACE_REGEX, " ").trim()
+
+    private val YEAR_REGEX = Regex("(\\d{4})")
+    private val INSTANCE_KEY_REGEX = Regex("""\"instanceKey\"\s*:\s*\"([^\"]+)\"""")
+    private val REST_URL_REGEX = Regex("""\"restUrl\"\s*:\s*\"([^\"]+)\"""")
+    private val EPISODE_STATUS_REGEX = Regex("""(\d+)\s+de\s+(\d+)""", RegexOption.IGNORE_CASE)
+    private val WHITESPACE_REGEX = Regex("\\s+")
 }

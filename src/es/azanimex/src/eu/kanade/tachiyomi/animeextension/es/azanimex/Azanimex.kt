@@ -16,6 +16,7 @@ import keiyoushi.utils.useAsJsoup
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import okhttp3.Response
 import org.jsoup.nodes.Document
@@ -149,6 +150,8 @@ abstract class Azanimex : ParsedAnimeHttpLegacySource() {
 
     private suspend fun fetchDetailsInfo(document: Document): String? = try {
         val infoUrl = AzanimexParsing.infoRequestUrl(document) ?: return null
+        val url = infoUrl.toHttpUrlOrNull() ?: return null
+        if (!url.isSameHostAs(baseUrl, ignoreWww = true)) return null
         client.newCall(GET(infoUrl, headers)).awaitSuccess().parseAs<TabContentResponse>().html
     } catch (e: CancellationException) {
         throw e
