@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.animeextension.es.azanimex
 
 import org.jsoup.Jsoup
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class AzanimexParsingTest {
@@ -31,6 +32,15 @@ class AzanimexParsingTest {
         assertEquals("Look Back", parsed.title)
         assertEquals("https://img.example/look-back.jpg", parsed.thumbnail)
         assertEquals("Drama, Shounen, Tipo: Película", parsed.genre)
+    }
+
+    @Test
+    fun `card without a usable image has no thumbnail`() {
+        val withoutImg = AzanimexParsing.card(Jsoup.parse("<li><div class=\"taxonomy-tipo\"><a>Película</a></div></li>").selectFirst("li")!!)
+        val blankAttrs = AzanimexParsing.card(Jsoup.parse("<li><figure class=\"wp-block-post-featured-image\"><img src=\"\" data-src=\"\"></figure></li>").selectFirst("li")!!)
+
+        assertNull(withoutImg.thumbnail)
+        assertNull(blankAttrs.thumbnail)
     }
 
     @Test
