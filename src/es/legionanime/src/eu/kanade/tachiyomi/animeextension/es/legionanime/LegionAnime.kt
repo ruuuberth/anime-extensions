@@ -32,6 +32,8 @@ import okhttp3.Response
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import uy.kohesive.injekt.injectLazy
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -290,8 +292,10 @@ internal fun fetchJikanThumbnail(
 ): String? {
     if (malId == null) return null
 
+    val encodedMalId = URLEncoder.encode(malId, StandardCharsets.UTF_8)
+
     return try {
-        val request = Request.Builder().url("https://api.jikan.moe/v4/anime/$malId").build()
+        val request = Request.Builder().url("https://api.jikan.moe/v4/anime/$encodedMalId").build()
         client.newCall(request).execute().use { response ->
             if (response.isSuccessful) {
                 LegionAnimeParsing.jikanThumbnail(json, response.body.string())

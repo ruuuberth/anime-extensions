@@ -33,55 +33,72 @@ class LegionAnimeJikanTest {
                 .build()
         }.build()
 
+    private fun <T> withClient(
+        code: Int,
+        body: String,
+        requests: MutableList<Request> = mutableListOf(),
+        block: (OkHttpClient) -> T,
+    ): T = client(code, body, requests).use(block)
+
     @Test
     fun `jikan thumbnail requests the mal id url and reads the large image`() {
         val requests = mutableListOf<Request>()
-        val client =
-            client(
-                200,
-                """{"data":{"images":{"jpg":{"large_image_url":"https://cdn.example/frieren.jpg"}}}}""",
-                requests,
-            )
 
-        val thumbnail = fetchJikanThumbnail(client, json, "52991")
+        val thumbnail = withClient(
+            200,
+            """{"data":{"images":{"jpg":{"large_image_url":"https://cdn.example/frieren.jpg"}}}}""",
+            requests,
+        ) { fetchJikanThumbnail(it, json, "52991") }
 
         assertEquals("https://cdn.example/frieren.jpg", thumbnail)
         assertEquals(listOf("https://api.jikan.moe/v4/anime/52991"), requests.map { it.url.toString() })
     }
 
     @Test
+    fun `jikan thumbnail encodes reserved characters in the mal id`() {
+        val requests = mutableListOf<Request>()
+
+        withClient(200, """{"data":{"images":{"jpg":{}}}}""", requests) {
+            fetchJikanThumbnail(it, json, "12 3/4?x=y")
+        }
+
+        assertEquals(listOf("https://api.jikan.moe/v4/anime/12+3%2F4%3Fx%3Dy"), requests.map { it.url.toString() })
+    }
+
+    @Test
     fun `jikan thumbnail returns null for invalid json`() {
-        assertNull(fetchJikanThumbnail(client(200, "<html>not json</html>"), json, "1"))
+        withClient(200, "<html>not json</html>") {
+            assertNull(fetchJikanThumbnail(it, json, "1"))
+        }
     }
 
     @Test
     fun `jikan thumbnail returns null for an http error`() {
-        val client =
-            client(
-                500,
-                """{"data":{"images":{"jpg":{"large_image_url":"https://cdn.example/error.jpg"}}}}""",
-            )
-
-        assertNull(fetchJikanThumbnail(client, json, "1"))
+        withClient(500, """{"data":{"images":{"jpg":{"large_image_url":"https://cdn.example/error.jpg"}}}}""") {
+            assertNull(fetchJikanThumbnail(it, json, "1"))
+        }
     }
 
     @Test
     fun `jikan thumbnail returns null on network failure`() {
-        val client =
-            OkHttpClient
-                .Builder()
-                .addInterceptor { throw IOException("offline") }
-                .build()
-
-        assertNull(fetchJikanThumbnail(client, json, "1"))
+        OkHttpClient
+            .Builder()
+            .addInterceptor { throw IOException("offline") }
+            .build()
+            .use {
+                assertNull(fetchJikanThumbnail(it, json, "1"))
+            }
     }
 
     @Test
     fun `jikan thumbnail skips the request without mal id`() {
         val requests = mutableListOf<Request>()
-        val client = client(200, "{}", requests)
 
-        assertNull(fetchJikanThumbnail(client, json, null))
+        assertNull(
+            withClient(200, "{}", requests) {
+                fetchJikanThumbnail(it, json, null)
+            },
+        )
         assertEquals(emptyList<Request>(), requests)
     }
 }
