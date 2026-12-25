@@ -362,7 +362,7 @@ abstract class AnikotoTheme(
     }
 
     override fun relatedAnimeListParse(response: Response): List<SAnime> = throw UnsupportedOperationException(
-        "Related anime are fetched by fetchRelatedAnimeList",
+        "Related anime are fetched by fetchRelatedAnimeList"
     )
 
     protected open suspend fun parseRelatedAnimeList(response: Response): List<SAnime> = try {
