@@ -79,7 +79,7 @@ internal object AzanimexParsing {
         }.trim()
 
         return Details(
-            title = document.selectFirst("h1.post-title")?.text()?.trim().orEmpty(),
+            title = document.selectFirst("h1.wp-block-post-title")?.text()?.trim().orEmpty(),
             description = description,
             genre = document.select(".taxonomy-genero.egenero a").joinToString(", ") { it.text().trim() },
             author = infoValue(fields, "Estudio").orEmpty(),
