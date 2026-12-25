@@ -1,8 +1,18 @@
 package eu.kanade.tachiyomi.animeextension.es.azanimex
 
+import eu.kanade.tachiyomi.animesource.model.SAnime
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 
 internal object AzanimexParsing {
+    data class Details(
+        val title: String,
+        val description: String,
+        val genre: String,
+        val author: String,
+        val status: Int,
+    )
     data class Card(
         val url: String,
         val title: String,
@@ -30,4 +40,82 @@ internal object AzanimexParsing {
             genre = genres.joinToString(", "),
         )
     }
+
+    fun details(
+        document: Document,
+        infoHtml: String?,
+    ): Details {
+        val info = infoDocument(infoHtml)
+        val fields = info?.select(".aij-field")
+            ?.mapNotNull { field ->
+                val key = field.selectFirst(".aij-key")?.text()?.trim().orEmpty()
+                val value = field.selectFirst(".aij-val")?.text()?.cleanText().orEmpty()
+                if (key.isBlank() || value.isBlank()) null else key to value
+            }
+            ?.toMap()
+            .orEmpty()
+        val episodes = labeledValue(document, "Episodios")
+        val fansub = labeledValue(document, "Fansub") ?: infoValue(fields, "Fansub")
+        val version = document.selectFirst(".taxonomy-version.eversion a")?.text()?.trim()?.takeIf(String::isNotEmpty)
+        val year = infoValue(fields, "Fecha de emisión")
+            ?.let { Regex("(\\d{4})").find(it)?.value }
+        val extras = buildList {
+            year?.let { add("Año" to it) }
+            episodes?.let { add("Episodios" to it) }
+            infoValue(fields, "Duración")?.let { add("Duración" to it) }
+            fansub?.let { add("Fansub" to it) }
+            version?.let { add("Versión" to it) }
+            infoValue(fields, "Resolución")?.let { add("Resolución" to it) }
+            infoValue(fields, "Formato")?.let { add("Formato" to it) }
+        }
+        val synopsis = document.selectFirst(".wp-block-post-excerpt__excerpt")?.wholeText()?.cleanText().orEmpty()
+        val description = buildString {
+            append(synopsis)
+            if (extras.isNotEmpty()) {
+                if (isNotBlank()) append("\n\n")
+                append("Información:\n")
+                extras.forEach { (key, value) -> append("• $key: $value\n") }
+            }
+        }.trim()
+
+        return Details(
+            title = document.selectFirst("h1.post-title")?.text()?.trim().orEmpty(),
+            description = description,
+            genre = document.select(".taxonomy-genero.egenero a").joinToString(", ") { it.text().trim() },
+            author = infoValue(fields, "Estudio").orEmpty(),
+            status = episodeStatus(episodes),
+        )
+    }
+
+    fun infoRequestUrl(document: Document): String? {
+        val config = document.selectFirst("[data-atb-config]")?.attr("data-atb-config") ?: return null
+        val instanceKey = Regex("""\"instanceKey\"\s*:\s*\"([^\"]+)\"""").find(config)?.groupValues?.get(1) ?: return null
+        val restUrl = Regex("""\"restUrl\"\s*:\s*\"([^\"]+)\"""").find(config)?.groupValues?.get(1)?.replace("\\/", "/") ?: return null
+        val separator = if ('?' in restUrl) "&" else "?"
+        return "$restUrl${separator}instance_key=$instanceKey&tab_index=1"
+    }
+
+    private fun infoDocument(infoHtml: String?): Document? = infoHtml?.let { Jsoup.parse(it, "https://www.az-animex.com") }
+
+    private fun infoValue(info: Map<String, String>, key: String): String? = info.entries.firstOrNull { it.key.equals(key, ignoreCase = true) }?.value?.takeIf(String::isNotBlank)
+
+    private fun labeledValue(
+        document: Document,
+        label: String,
+    ): String? = document.select(".col1-main")
+        .firstOrNull { it.selectFirst(".col1-topspan")?.text()?.trim().equals(label, ignoreCase = true) }
+        ?.nextElementSibling()
+        ?.takeIf { it.hasClass("col1-maintrans") }
+        ?.text()
+        ?.cleanText()
+        ?.takeIf(String::isNotEmpty)
+
+    private fun episodeStatus(episodes: String?): Int {
+        val match = Regex("""(\d+)\s+de\s+(\d+)""", RegexOption.IGNORE_CASE).find(episodes.orEmpty())
+        val watched = match?.groupValues?.get(1)?.toIntOrNull()
+        val total = match?.groupValues?.get(2)?.toIntOrNull()
+        return if (watched != null && watched == total && total != null) SAnime.COMPLETED else SAnime.ONGOING
+    }
+
+    private fun String.cleanText(): String = replace(Regex("\\s+"), " ").trim()
 }

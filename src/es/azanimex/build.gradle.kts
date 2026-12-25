@@ -25,7 +25,7 @@ tasks.matching { it.name == "kspDebugUnitTestKotlin" }.configureEach {
 
 yuzono {
     name = "az-animex"
-    versionCode = 5
+    versionCode = 6
     contentWarning = ContentWarning.SAFE
     libVersion = "14"
 

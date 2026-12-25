@@ -14,6 +14,11 @@ data class Folder(
 )
 
 @Serializable
+data class TabContentResponse(
+    val html: String,
+)
+
+@Serializable
 data class FileInfo(
     val mimeType: String,
 )
