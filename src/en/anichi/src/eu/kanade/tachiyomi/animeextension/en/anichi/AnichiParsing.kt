@@ -13,13 +13,13 @@ internal object AnichiParsing {
         val thumbnailUrl: String?,
     )
 
-    fun loadRelated(
+    suspend fun loadRelated(
         document: Document,
         currentAnimePath: String,
         animeId: String?,
         watchOrderItemSelector: String,
         recommendedSectionSelector: String,
-        loadWatchOrder: (String) -> Document,
+        loadWatchOrder: suspend (String) -> Document,
         title: (Element) -> String,
         logFailure: (String, Exception) -> Unit,
     ): List<RelatedAnime> {

@@ -19,6 +19,7 @@ import eu.kanade.tachiyomi.multisrc.anikototheme.AnikotoThemeFilters.addListQuer
 import eu.kanade.tachiyomi.multisrc.anikototheme.AnikotoThemeFilters.addQueryParameterIfNotEmpty
 import eu.kanade.tachiyomi.multisrc.anikototheme.dto.ResultResponse
 import eu.kanade.tachiyomi.network.GET
+import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.get
 import eu.kanade.tachiyomi.util.asJsoup
 import keiyoushi.network.rateLimit
@@ -354,9 +355,19 @@ abstract class AnikotoTheme(
         }
     }
 
-    override fun relatedAnimeListParse(response: Response): List<SAnime> {
-        return try {
+    override suspend fun fetchRelatedAnimeList(
+        anime: SAnime,
+    ): List<SAnime> = client.newCall(relatedAnimeListRequest(anime)).awaitSuccess().use { response ->
+        parseRelatedAnimeList(response)
+    }
+
+    override fun relatedAnimeListParse(response: Response): List<SAnime> = throw UnsupportedOperationException(
+        "Related anime are fetched by fetchRelatedAnimeList",
+    )
+
+    protected open suspend fun parseRelatedAnimeList(response: Response): List<SAnime> = try {
             val document = response.asJsoup()
+            val responseUrl = response.request.url.toString()
             val currentAnimePath = response.request.url.encodedPath
             val animeId = response.request.header("X-Anime-Id")
                 ?: document.selectFirst("[data-id]")?.attr("data-id")
@@ -367,29 +378,28 @@ abstract class AnikotoTheme(
                 try {
                     val listHeaders = headers.newBuilder().apply {
                         add("Accept", "application/json, text/javascript, */*; q=0.01")
-                        add("Referer", response.request.url.toString())
+                        add("Referer", responseUrl)
                         add("X-Requested-With", "XMLHttpRequest")
                     }.build()
-
-                    client.newCall(GET("$baseUrl/api/watch-order/$animeId", listHeaders)).execute().use { apiResponse ->
-                        val relatedDoc = apiResponse.parseAs<ResultResponse>().toDocument()
-                        relatedDoc.select(watchOrderItemSelector).forEach { element ->
-                            val href = element.selectFirst("a[href*=/watch/]")?.attr("href")
-                                ?: element.attr("href").takeIf { it.contains("/watch/") }
-                                ?: return@forEach
-                            val path = extractAnimePath(href.substringBefore("?").trim()) ?: return@forEach
-                            if (path == currentAnimePath) return@forEach
-                            val nameElement = element.selectFirst(".info .name") ?: return@forEach
-                            resultList.add(
-                                SAnime.create().apply {
-                                    url = path
-                                    title = getTitle(nameElement)
-                                    thumbnail_url = extractRelatedThumbnail(element)
-                                },
-                            )
-                        }
+                    val relatedDoc = client.get("$baseUrl/api/watch-order/$animeId", listHeaders).parseAs<ResultResponse>().toDocument()
+                    relatedDoc.select(watchOrderItemSelector).forEach { element ->
+                        val href = element.selectFirst("a[href*=/watch/]")?.attr("href")
+                            ?: element.attr("href").takeIf { it.contains("/watch/") }
+                            ?: return@forEach
+                        val path = extractAnimePath(href.substringBefore("?").trim()) ?: return@forEach
+                        if (path == currentAnimePath) return@forEach
+                        val nameElement = element.selectFirst(".info .name") ?: return@forEach
+                        resultList.add(
+                            SAnime.create().apply {
+                                url = path
+                                title = getTitle(nameElement)
+                                thumbnail_url = extractRelatedThumbnail(element)
+                            },
+                        )
                     }
-                } catch (_: Exception) { }
+                } catch (e: Exception) {
+                    Log.w("AnikotoTheme", "Failed to load watch order for anime $animeId", e)
+                }
             }
 
             document.select(recommendedSectionSelector).firstOrNull {
@@ -415,6 +425,7 @@ abstract class AnikotoTheme(
             emptyList()
         }
     }
+
     // ============================== Episodes ==============================
 
     override fun seasonListParse(response: Response) = throw UnsupportedOperationException()

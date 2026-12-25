@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.animeextension.en.anichi
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -42,19 +43,21 @@ class AnichiParsingTest {
         pageDocument: Document,
         animeId: String? = "123",
         currentAnimePath: String = "/watch/current",
-        loadWatchOrder: (String) -> Document = { document("") },
+        loadWatchOrder: suspend (String) -> Document = { document("") },
         title: (Element) -> String = { it.text() },
         logFailure: (String, Exception) -> Unit = { _, _ -> },
-    ): List<AnichiParsing.RelatedAnime> = AnichiParsing.loadRelated(
-        document = pageDocument,
-        currentAnimePath = currentAnimePath,
-        animeId = animeId,
-        watchOrderItemSelector = ".item.flexserieslist",
-        recommendedSectionSelector = "section.series-reco",
-        loadWatchOrder = loadWatchOrder,
-        title = title,
-        logFailure = logFailure,
-    )
+    ): List<AnichiParsing.RelatedAnime> = runBlocking {
+        AnichiParsing.loadRelated(
+            document = pageDocument,
+            currentAnimePath = currentAnimePath,
+            animeId = animeId,
+            watchOrderItemSelector = ".item.flexserieslist",
+            recommendedSectionSelector = "section.series-reco",
+            loadWatchOrder = loadWatchOrder,
+            title = title,
+            logFailure = logFailure,
+        )
+    }
 
     @Test
     fun `loads watch order before recommended and skips current and duplicate entries`() {

@@ -4,7 +4,7 @@ import android.util.Log
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.multisrc.anikototheme.AnikotoTheme
 import eu.kanade.tachiyomi.multisrc.anikototheme.dto.ResultResponse
-import eu.kanade.tachiyomi.network.GET
+import eu.kanade.tachiyomi.network.get
 import eu.kanade.tachiyomi.util.asJsoup
 import keiyoushi.annotation.Source
 import keiyoushi.utils.parseAs
@@ -36,8 +36,9 @@ abstract class Anichi :
 
     // ======================= Related Anime Override =======================
 
-    override fun relatedAnimeListParse(response: Response): List<SAnime> = try {
+    override suspend fun parseRelatedAnimeList(response: Response): List<SAnime> = try {
         val document = response.asJsoup()
+        val responseUrl = response.request.url.toString()
         val currentAnimePath = response.request.url.encodedPath
         val animeId = response.request.header("X-Anime-Id")
             ?: document.selectFirst("[data-id]")?.attr("data-id")
@@ -51,13 +52,11 @@ abstract class Anichi :
             loadWatchOrder = { id ->
                 val listHeaders = headers.newBuilder().apply {
                     add("Accept", "application/json, text/javascript, */*; q=0.01")
-                    add("Referer", response.request.url.toString())
+                    add("Referer", responseUrl)
                     add("X-Requested-With", "XMLHttpRequest")
                 }.build()
 
-                client.newCall(GET("$baseUrl/api/watch-order/$id", listHeaders)).execute().use { apiResponse ->
-                    apiResponse.parseAs<ResultResponse>().toDocument()
-                }
+                client.get("$baseUrl/api/watch-order/$id", listHeaders).parseAs<ResultResponse>().toDocument()
             },
             title = { getTitle(it) },
             logFailure = { message, error -> Log.w(TAG, message, error) },
