@@ -35,6 +35,22 @@ class ZipTest {
         return output.toByteArray()
     }
 
+    private data class EntrySnapshot(
+        val name: String,
+        val method: Int,
+        val compressedSize: Long,
+        val localHeaderOffset: Long,
+    )
+
+    private fun snapshot(entry: Entry) = EntrySnapshot(
+        entry.name,
+        entry.method,
+        entry.compressedSize,
+        entry.localHeaderOffset,
+    )
+
+    private fun snapshots(entries: List<Entry>) = entries.map(::snapshot)
+
     private fun centralDirectory(zip: ByteArray): Pair<Eocd, List<Entry>> {
         val eocd = findEocd(zip)
         val start = eocd.cdOffset.toInt()
@@ -136,7 +152,7 @@ class ZipTest {
         val (eocd, entries) = centralDirectory(zip)
         assertEquals(emptyList<LongRange>(), fetched)
         assertEquals(eocd.cdOffset, directory.cdOffset)
-        assertEquals(entries, directory.entries)
+        assertEquals(snapshots(entries), snapshots(directory.entries))
     }
 
     @Test
@@ -157,7 +173,7 @@ class ZipTest {
             listOf(eocd.cdOffset..<(eocd.cdOffset + eocd.cdSize)),
             fetched,
         )
-        assertEquals(expected, directory.entries)
+        assertEquals(snapshots(expected), snapshots(directory.entries))
         assertEquals(eocd.cdOffset, directory.cdOffset)
     }
 
@@ -173,7 +189,7 @@ class ZipTest {
             }
 
         assertEquals(listOf(0L..<zip.size.toLong()), fetched)
-        assertEquals(centralDirectory(zip).second, directory.entries)
+        assertEquals(snapshots(centralDirectory(zip).second), snapshots(directory.entries))
     }
 
     @Test

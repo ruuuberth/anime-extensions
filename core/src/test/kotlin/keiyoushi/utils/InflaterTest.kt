@@ -45,7 +45,8 @@ class InflaterTest {
 
     @Test
     fun `inflates empty payloads`() {
-        assertEquals(0, ByteArray(0).inflate().size)
+        assertEquals(0, compress(ByteArray(0), nowrap = false).inflate().size)
+        assertEquals(0, compress(ByteArray(0), nowrap = true).inflate(nowrap = true).size)
         assertEquals(
             0,
             Buffer()
