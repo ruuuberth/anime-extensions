@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.animeextension.es.ennovelas
 
-import eu.kanade.tachiyomi.network.GET
 import okhttp3.Headers
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -18,10 +17,10 @@ internal object EnNovelasSeasonRequests {
         seasonId: String,
         responseUrl: String,
         baseHeaders: Headers,
-    ): Request = GET(
-        "$baseUrl/wp-content/themes/vo2022/temp/ajax/seasons.php?seriesID=$seasonId",
-        headers = seasonHeaders(baseHeaders, responseUrl),
-    )
+    ): Request = Request.Builder()
+        .url("$baseUrl/wp-content/themes/vo2022/temp/ajax/seasons.php?seriesID=$seasonId")
+        .headers(seasonHeaders(baseHeaders, responseUrl))
+        .build()
 
     private fun seasonHeaders(
         baseHeaders: Headers,
