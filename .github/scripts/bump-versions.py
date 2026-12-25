@@ -83,7 +83,7 @@ def main() -> None:
         multi_src_names = [
             name
             for name in sorted(index.multisrc_dependents({lib_name}))
-            if index.multisrcs[name].build_file not in BUMPED_FILES
+            if index.multisrc_build_file(name) not in BUMPED_FILES
         ]
         if not multi_src_names:
             print(f"  No files found matching query '{project_path}' for version bumping.")
@@ -91,10 +91,9 @@ def main() -> None:
         for multisrc_name in multi_src_names:
             print(f"\n    Bumping multisrc theme: {multisrc_name} (triggered by {project_path})")
             files_to_skip_for_single.update(
-                index.extensions[key].build_file
-                for key in sorted(index.extensions_with_theme(multisrc_name))
+                index.extension_build_files(index.extensions_with_theme(multisrc_name))
             )
-            target_file = index.multisrcs[multisrc_name].build_file
+            target_file = index.multisrc_build_file(multisrc_name)
             if should_bump_theme and target_file.exists():
                 bump_version(target_file)
 
@@ -102,9 +101,11 @@ def main() -> None:
         project_path = f":lib:{lib_name}"
         print(f"\nProcessing single extension version bump for library: {project_path}")
         single_files = [
-            index.extensions[key].build_file
-            for key in sorted(index.extension_dependents({lib_name}, set()))
-            if index.extensions[key].build_file not in BUMPED_FILES
+            build_file
+            for build_file in index.extension_build_files(
+                sorted(index.extension_dependents({lib_name}, set()))
+            )
+            if build_file not in BUMPED_FILES
         ]
         if not single_files:
             print(f"  No files found matching query '{project_path}' for version bumping.")
