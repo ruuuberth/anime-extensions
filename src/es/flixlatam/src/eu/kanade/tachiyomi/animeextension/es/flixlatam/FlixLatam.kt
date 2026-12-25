@@ -16,6 +16,7 @@ import keiyoushi.utils.bodyString
 import keiyoushi.utils.parallelCatchingFlatMap
 import keiyoushi.utils.parallelCatchingFlatMapBlocking
 import keiyoushi.utils.parseAs
+import keiyoushi.utils.preferredVideoComparator
 import keiyoushi.utils.useAsJsoup
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -297,13 +298,7 @@ abstract class FlixLatam : DooPlay() {
                 it
             }
         }
-        return sortedWith(
-            compareBy(
-                { it.videoTitle.contains(lang) },
-                { it.videoTitle.contains(server, true) },
-                { it.videoTitle.contains(quality) },
-            ),
-        ).reversed()
+        return sortedWith(preferredVideoComparator(server, quality, lang))
     }
 
     override val prefQualityValues = arrayOf("480p", "720p", "1080p")

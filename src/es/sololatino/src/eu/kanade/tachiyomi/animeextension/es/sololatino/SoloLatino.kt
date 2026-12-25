@@ -17,6 +17,7 @@ import keiyoushi.lib.cryptoaes.CryptoAES
 import keiyoushi.utils.bodyString
 import keiyoushi.utils.parallelCatchingFlatMap
 import keiyoushi.utils.parseAs
+import keiyoushi.utils.preferredVideoComparator
 import keiyoushi.utils.tryParse
 import keiyoushi.utils.useAsJsoup
 import kotlinx.serialization.Serializable
@@ -503,16 +504,10 @@ abstract class SoloLatino : DooPlay() {
     private val dateFormat = SimpleDateFormat("MMM. dd, yyyy", Locale.ENGLISH)
 
     override fun List<Video>.sortVideos(): List<Video> {
-        val quality = preferences.getString(prefQualityKey, prefQualityDefault)!!
-        val server = preferences.getString(PREF_SERVER_KEY, PREF_SERVER_DEFAULT)!!
-        val lang = preferences.getString(PREF_LANG_KEY, PREF_LANG_DEFAULT)!!
-        return sortedWith(
-            compareBy(
-                { it.videoTitle.contains(lang) },
-                { it.videoTitle.contains(server, true) },
-                { it.videoTitle.contains(quality.substringBefore("p")) },
-            ),
-        ).reversed()
+        val quality = preferences.getString(prefQualityKey, prefQualityDefault) ?: prefQualityDefault
+        val server = preferences.getString(PREF_SERVER_KEY, PREF_SERVER_DEFAULT) ?: PREF_SERVER_DEFAULT
+        val lang = preferences.getString(PREF_LANG_KEY, PREF_LANG_DEFAULT) ?: PREF_LANG_DEFAULT
+        return sortedWith(preferredVideoComparator(server, quality.substringBefore("p"), lang))
     }
 
     override val prefQualityValues = arrayOf("480p", "720p", "1080p")

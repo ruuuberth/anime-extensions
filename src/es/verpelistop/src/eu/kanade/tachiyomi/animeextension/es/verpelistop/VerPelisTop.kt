@@ -17,6 +17,7 @@ import keiyoushi.annotation.Source
 import keiyoushi.utils.bodyString
 import keiyoushi.utils.catchingFlatMapBlocking
 import keiyoushi.utils.parallelCatchingFlatMap
+import keiyoushi.utils.preferredVideoComparator
 import keiyoushi.utils.useAsJsoup
 import okhttp3.FormBody
 import okhttp3.Request
@@ -197,16 +198,10 @@ abstract class VerPelisTop : DooPlay() {
     }
 
     override fun List<Video>.sortVideos(): List<Video> {
-        val quality = preferences.getString(prefQualityKey, prefQualityDefault)!!
-        val lang = preferences.getString(PREF_LANG_KEY, PREF_LANG_DEFAULT)!!
-        val server = preferences.getString(PREF_SERVER_KEY, PREF_SERVER_DEFAULT)!!
-        return sortedWith(
-            compareBy(
-                { it.videoTitle.contains(lang, true) },
-                { it.videoTitle.contains(server, true) },
-                { it.videoTitle.contains(quality) },
-            ),
-        ).reversed()
+        val quality = preferences.getString(prefQualityKey, prefQualityDefault) ?: prefQualityDefault
+        val lang = preferences.getString(PREF_LANG_KEY, PREF_LANG_DEFAULT) ?: PREF_LANG_DEFAULT
+        val server = preferences.getString(PREF_SERVER_KEY, PREF_SERVER_DEFAULT) ?: PREF_SERVER_DEFAULT
+        return sortedWith(preferredVideoComparator(server, quality, lang))
     }
 
     override val prefQualityValues = arrayOf("480p", "720p", "1080p")
