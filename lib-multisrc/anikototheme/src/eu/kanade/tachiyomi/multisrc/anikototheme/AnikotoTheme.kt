@@ -365,7 +365,8 @@ abstract class AnikotoTheme(
         "Related anime are fetched by fetchRelatedAnimeList"
     )
 
-    protected open suspend fun parseRelatedAnimeList(response: Response): List<SAnime> = try {
+    protected open suspend fun parseRelatedAnimeList(response: Response): List<SAnime> {
+        return try {
             val document = response.asJsoup()
             val responseUrl = response.request.url.toString()
             val currentAnimePath = response.request.url.encodedPath
