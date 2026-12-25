@@ -149,4 +149,27 @@ class AzanimexParsingTest {
         assertEquals(listOf("page", "2"), url.pathSegments)
         assertEquals(query, url.queryParameter("s"))
     }
+
+    @Test
+    fun `pagination has a next page after pages one and two`() {
+        val first = Jsoup.parse("""<nav><span class="page-numbers current">1</span><a class="page-numbers" href="?query-22-page=2">2</a><a class="page-numbers" href="?query-22-page=153">153</a></nav>""")
+        val second = Jsoup.parse("""<nav><a class="page-numbers" href="?query-22-page=1">1</a><span class="page-numbers current">2</span><a class="page-numbers" href="?query-22-page=3">3</a><span class="page-numbers dots">…</span><a class="page-numbers" href="?query-22-page=153">153</a></nav>""")
+
+        assertTrue(AzanimexParsing.hasNextPage(first))
+        assertTrue(AzanimexParsing.hasNextPage(second))
+    }
+
+    @Test
+    fun `pagination has a next page on an intermediate page including escaped ampersands`() {
+        val document = Jsoup.parse("""<nav><a class="page-numbers" href="https://www.az-animex.com/?s=a">1</a><span class="page-numbers current">2</span><a class="page-numbers" href="https://www.az-animex.com/page/3/?s=a&amp;query-22-page=2">3</a></nav>""")
+
+        assertTrue(AzanimexParsing.hasNextPage(document))
+    }
+
+    @Test
+    fun `pagination stops on the last page`() {
+        val document = Jsoup.parse("""<nav><a class="page-numbers" href="https://www.az-animex.com/?s=a">1</a><span class="page-numbers dots">…</span><a class="page-numbers" href="https://www.az-animex.com/page/152/?s=a">152</a><span aria-current="page" class="page-numbers current">153</span></nav>""")
+
+        assertFalse(AzanimexParsing.hasNextPage(document))
+    }
 }

@@ -7,6 +7,7 @@ import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 
 internal object AzanimexParsing {
+    const val NEXT_PAGE_SELECTOR = ".page-numbers.current ~ a.page-numbers"
     data class Details(
         val title: String,
         val description: String,
@@ -87,6 +88,8 @@ internal object AzanimexParsing {
             status = episodeStatus(episodes),
         )
     }
+
+    fun hasNextPage(document: Document): Boolean = document.selectFirst(NEXT_PAGE_SELECTOR) != null
 
     fun searchUrl(
         baseUrl: String,
