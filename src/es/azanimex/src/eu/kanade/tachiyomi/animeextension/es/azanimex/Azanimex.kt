@@ -188,15 +188,10 @@ abstract class Azanimex : ParsedAnimeHttpLegacySource() {
         return super.getSearchAnime(page, query, filters)
     }
 
-    override fun searchAnimeRequest(page: Int, query: String, filters: AnimeFilterList): Request {
-        val url = if (page > 1) {
-            "$baseUrl/page/$page/?s=$query"
-        } else {
-            "$baseUrl/?s=$query"
-        }
-
-        return GET(url, headers)
-    }
+    override fun searchAnimeRequest(page: Int, query: String, filters: AnimeFilterList): Request = GET(
+        AzanimexParsing.searchUrl(baseUrl, page, query),
+        headers,
+    )
 
     // ============================ Video URLS =============================
 

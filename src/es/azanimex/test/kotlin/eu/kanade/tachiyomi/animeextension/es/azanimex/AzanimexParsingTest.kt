@@ -1,7 +1,9 @@
 package eu.kanade.tachiyomi.animeextension.es.azanimex
 
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.jsoup.Jsoup
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -125,5 +127,25 @@ class AzanimexParsingTest {
 
         assertNull(withoutImg.thumbnail)
         assertNull(blankAttrs.thumbnail)
+    }
+
+    @Test
+    fun `search url encodes the complete query and keeps it in the s parameter`() {
+        val query = "Naruto & Friends #1 ñ"
+
+        val url = AzanimexParsing.searchUrl("https://www.az-animex.com", 1, query).toHttpUrl()
+
+        assertEquals(listOf(query), url.queryParameterValues("s"))
+        assertFalse(url.toString().contains(query))
+    }
+
+    @Test
+    fun `search url keeps page path while encoding the query`() {
+        val query = "A & B"
+
+        val url = AzanimexParsing.searchUrl("https://www.az-animex.com", 2, query).toHttpUrl()
+
+        assertEquals(listOf("page", "2"), url.pathSegments)
+        assertEquals(query, url.queryParameter("s"))
     }
 }
