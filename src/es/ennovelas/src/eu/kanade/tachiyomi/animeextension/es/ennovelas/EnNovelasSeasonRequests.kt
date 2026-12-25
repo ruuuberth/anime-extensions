@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.animeextension.es.ennovelas
 
 import okhttp3.Headers
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import kotlin.time.Duration.Companion.seconds
@@ -22,11 +23,24 @@ internal object EnNovelasSeasonRequests {
         .headers(seasonHeaders(baseHeaders, responseUrl))
         .build()
 
+    private fun authority(responseUrl: String): String {
+        val parsed = responseUrl.toHttpUrlOrNull()
+        if (parsed != null) {
+            val defaultPort = when (parsed.scheme) {
+                "http" -> 80
+                "https" -> 443
+                else -> null
+            }
+            return if (parsed.port == defaultPort) parsed.host else "${parsed.host}:${parsed.port}"
+        }
+        return responseUrl.substringAfter("://", responseUrl).substringBefore('/')
+    }
+
     private fun seasonHeaders(
         baseHeaders: Headers,
         responseUrl: String,
     ): Headers = baseHeaders.newBuilder()
-        .add("authority", responseUrl.substringAfter("://", responseUrl).substringBefore("/"))
+        .add("authority", authority(responseUrl))
         .add("referer", responseUrl)
         .add("accept", "*/*")
         .add("accept-language", "es-MX,es;q=0.9,en;q=0.8")

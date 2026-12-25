@@ -41,6 +41,34 @@ class EnNovelasSeasonRequestsTest {
     }
 
     @Test
+    fun `season request omits the default https port from authority`() {
+        val baseHeaders = Headers.Builder().build()
+
+        val request = EnNovelasSeasonRequests.request(
+            baseUrl = "https://l.ennovelas-tv.com",
+            seasonId = "9",
+            responseUrl = "https://example.com:443/wp-content/foo",
+            baseHeaders = baseHeaders,
+        )
+
+        assertEquals("example.com", request.header("authority"))
+    }
+
+    @Test
+    fun `season request falls back when the response url cannot be parsed`() {
+        val baseHeaders = Headers.Builder().build()
+
+        val request = EnNovelasSeasonRequests.request(
+            baseUrl = "https://l.ennovelas-tv.com",
+            seasonId = "9",
+            responseUrl = "not a valid url/with/path",
+            baseHeaders = baseHeaders,
+        )
+
+        assertEquals("not a valid url", request.header("authority"))
+    }
+
+    @Test
     fun `season client uses the dedicated timeouts`() {
         val baseClient = OkHttpClient.Builder()
             .connectTimeout(1, TimeUnit.SECONDS)
