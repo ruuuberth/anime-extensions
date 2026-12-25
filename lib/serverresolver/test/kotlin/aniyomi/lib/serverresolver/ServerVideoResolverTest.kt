@@ -19,6 +19,9 @@ class ServerVideoResolverTest {
     fun `alias matching is case insensitive`() {
         assertEquals("voe", resolver.match("https://cdn.example/VOE/e/1"))
         assertEquals("streamwish", resolver.match("https://cdn.example/KSWPLAYER/embed/1"))
+        assertEquals("streamtape", resolver.match("https://cdn.example/streamadblock/embed/1"))
+        assertEquals("filemoon", resolver.match("https://bysezoxexe.example/e/1"))
+        assertEquals("vidhide", resolver.match("https://hgcloud.example/e/1"))
     }
 
     @Test

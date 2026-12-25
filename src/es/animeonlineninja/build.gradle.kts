@@ -6,7 +6,7 @@ plugins {
 
 yuzono {
     name = "AnimeOnline.Ninja"
-    versionCode = 66
+    versionCode = 67
     contentWarning = ContentWarning.SAFE
     libVersion = "14"
     theme = "dooplay"
@@ -20,12 +20,6 @@ yuzono {
 }
 
 dependencies {
-    implementation(project(":lib:streamtapeextractor"))
-    implementation(project(":lib:doodextractor"))
-    implementation(project(":lib:filemoonextractor"))
+    implementation(project(":lib:serverresolver"))
     implementation(project(":lib:mixdropextractor"))
-    implementation(project(":lib:uqloadextractor"))
-    implementation(project(":lib:vidhideextractor"))
-    implementation(project(":lib:streamwishextractor"))
-    implementation(project(":lib:mp4uploadextractor"))
 }

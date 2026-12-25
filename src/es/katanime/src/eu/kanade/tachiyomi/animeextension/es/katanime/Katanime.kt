@@ -3,13 +3,8 @@ package eu.kanade.tachiyomi.animeextension.es.katanime
 
 import android.content.SharedPreferences
 import androidx.preference.PreferenceScreen
-import aniyomi.lib.doodextractor.DoodExtractor
-import aniyomi.lib.filemoonextractor.FilemoonExtractor
-import aniyomi.lib.mp4uploadextractor.Mp4uploadExtractor
 import aniyomi.lib.sendvidextractor.SendvidExtractor
-import aniyomi.lib.streamtapeextractor.StreamTapeExtractor
-import aniyomi.lib.streamwishextractor.StreamWishExtractor
-import aniyomi.lib.vidguardextractor.VidGuardExtractor
+import aniyomi.lib.serverresolver.ServerVideoResolver
 import eu.kanade.tachiyomi.animeextension.es.katanime.extractors.UnpackerExtractor
 import eu.kanade.tachiyomi.animeextension.es.katanime.model.CryptoDto
 import eu.kanade.tachiyomi.animeextension.es.katanime.model.EpisodeList
@@ -214,39 +209,19 @@ abstract class Katanime :
         }
     }
 
-    private val doodExtractor by lazy { DoodExtractor(client) }
-    private val streamTapeExtractor by lazy { StreamTapeExtractor(client) }
-    private val filemoonExtractor by lazy { FilemoonExtractor(client) }
+    private val serverResolver by lazy { ServerVideoResolver(client, headers) }
     private val sendvidExtractor by lazy { SendvidExtractor(client, headers) }
-    private val vidGuardExtractor by lazy { VidGuardExtractor(client) }
-    private val mp4uploadExtractor by lazy { Mp4uploadExtractor(client) }
     private val unpackerExtractor by lazy { UnpackerExtractor(client, headers) }
 
     private suspend fun serverVideoResolver(url: String, serverOpt: String): List<Video> {
-        val matched = conventions.firstOrNull { (_, names) -> names.any { it.lowercase() in url.lowercase() || it.lowercase() in serverOpt.lowercase() } }?.first
-        return when (matched) {
-            "streamwish" -> StreamWishExtractor(client, headers).videosFromUrl(url, videoNameGen = { "StreamWish:$it" })
-            "doodstream" -> doodExtractor.videosFromUrl(url, "DoodStream")
-            "streamtape" -> streamTapeExtractor.videosFromUrl(url, quality = "StreamTape")
-            "filemoon" -> filemoonExtractor.videosFromUrl(url, prefix = "Filemoon:")
-            "sendvid" -> sendvidExtractor.videosFromUrl(url)
-            "lulu" -> unpackerExtractor.videosFromUrl(url)
-            "vidguard" -> vidGuardExtractor.videosFromUrl(url)
-            "mp4upload" -> mp4uploadExtractor.videosFromUrl(url, headers)
+        serverResolver.resolve(url, serverName = serverOpt)?.let { return it }
+        val source = (url + " " + serverOpt).lowercase()
+        return when {
+            "sendvid" in source -> sendvidExtractor.videosFromUrl(url)
+            "lulu" in source -> unpackerExtractor.videosFromUrl(url)
             else -> emptyList()
         }
     }
-
-    private val conventions = listOf(
-        "streamwish" to listOf("wishembed", "streamwish", "strwish", "wish", "Kswplayer", "Swhoi", "Multimovies", "Uqloads", "neko-stream", "swdyu", "iplayerhls", "streamgg", "streamw"),
-        "doodstream" to listOf("doodstream", "dood.", "ds2play", "doods.", "ds2video", "dooood", "d000d", "d0000d"),
-        "streamtape" to listOf("streamtape", "stp", "stape", "shavetape"),
-        "filemoon" to listOf("filemoon", "moonplayer", "moviesm4u", "files.im"),
-        "vidguard" to listOf("vembed", "guard", "listeamed", "bembed", "vgfplay"),
-        "mp4upload" to listOf("mp4upload"),
-        "sendvid" to listOf("sendvid"),
-        "lulu" to listOf("lulu"),
-    )
 
     override fun List<Video>.sortVideos(): List<Video> {
         val quality = preferences.getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT)!!

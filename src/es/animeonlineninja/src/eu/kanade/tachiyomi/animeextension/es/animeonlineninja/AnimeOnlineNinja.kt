@@ -3,14 +3,8 @@ package eu.kanade.tachiyomi.animeextension.es.animeonlineninja
 import androidx.preference.CheckBoxPreference
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceScreen
-import aniyomi.lib.doodextractor.DoodExtractor
-import aniyomi.lib.filemoonextractor.FilemoonExtractor
 import aniyomi.lib.mixdropextractor.MixDropExtractor
-import aniyomi.lib.mp4uploadextractor.Mp4uploadExtractor
-import aniyomi.lib.streamtapeextractor.StreamTapeExtractor
-import aniyomi.lib.streamwishextractor.StreamWishExtractor
-import aniyomi.lib.uqloadextractor.UqloadExtractor
-import aniyomi.lib.vidhideextractor.VidHideExtractor
+import aniyomi.lib.serverresolver.ServerVideoResolver
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.animesource.model.Video
@@ -146,31 +140,16 @@ abstract class AnimeOnlineNinja : DooPlay() {
         }
     }
 
-    private val filemoonExtractor by lazy { FilemoonExtractor(client) }
-    private val doodExtractor by lazy { DoodExtractor(client) }
-    private val streamTapeExtractor by lazy { StreamTapeExtractor(client) }
+    private val serverResolver by lazy { ServerVideoResolver(client, headers) }
     private val mixDropExtractor by lazy { MixDropExtractor(client) }
-    private val uqloadExtractor by lazy { UqloadExtractor(client) }
-    private val vidHideExtractor by lazy { VidHideExtractor(client, headers) }
-    private val streamWishExtractor by lazy { StreamWishExtractor(client, headers) }
-    private val mp4uploadExtractor by lazy { Mp4uploadExtractor(client) }
 
     private suspend fun extractVideos(url: String, lang: String): List<Video> {
-        val matched = conventions.firstOrNull { (_, names) -> names.any { it.lowercase() in url.lowercase() || it.lowercase() in lang.lowercase() } }?.first
-        return when (matched) {
-            "saidochesto" -> extractFromMulti(url)
-
-            "filemoon" -> filemoonExtractor.videosFromUrl(url, "$lang Filemoon:", headers)
-
-            "doodstream" -> doodExtractor.videosFromUrl(url, "$lang DoodStream", false)
-
-            "streamtape" -> streamTapeExtractor.videosFromUrl(url, "$lang StreamTape")
-
-            "mixdrop" -> mixDropExtractor.videoFromUrl(url, prefix = "$lang ")
-
-            "uqload" -> uqloadExtractor.videosFromUrl(url, prefix = lang)
-
-            "wolfstream" -> {
+        serverResolver.resolve(url, prefix = lang, serverName = lang)?.let { return it }
+        val source = (url + " " + lang).lowercase()
+        return when {
+            "saidochesto" in source || "multiserver" in source -> extractFromMulti(url)
+            "mixdrop" in source -> mixDropExtractor.videoFromUrl(url, prefix = "$lang ")
+            "wolfstream" in source -> {
                 client.newCall(GET(url, headers)).awaitSuccess()
                     .useAsJsoup()
                     .selectFirst("script:containsData(sources)")
@@ -182,29 +161,9 @@ abstract class AnimeOnlineNinja : DooPlay() {
                             ?.let { videoUrl -> listOf(Video(videoUrl, "$lang WolfStream", videoUrl, headers = headers)) }
                     }
             }
-
-            "mp4upload" -> mp4uploadExtractor.videosFromUrl(url, headers, prefix = "$lang ")
-
-            "vidhide" -> vidHideExtractor.videosFromUrl(url) { "$lang - VidHide:$it" }
-
-            "streamwish" -> streamWishExtractor.videosFromUrl(url, videoNameGen = { "$lang StreamWish:$it" })
-
-            else -> null
-        } ?: emptyList()
+            else -> emptyList()
+        }
     }
-
-    private val conventions = listOf(
-        "saidochesto" to listOf("saidochesto", "multiserver"),
-        "filemoon" to listOf("filemoon", "moonplayer", "moviesm4u", "files.im"),
-        "doodstream" to listOf("doodstream", "dood.", "ds2play", "doods.", "ds2video", "dooood", "d000d", "d0000d"),
-        "streamtape" to listOf("streamtape", "stp", "stape", "shavetape"),
-        "mixdrop" to listOf("mixdrop"),
-        "uqload" to listOf("uqload"),
-        "wolfstream" to listOf("wolfstream"),
-        "mp4upload" to listOf("mp4upload"),
-        "vidhide" to listOf("ahvsh", "streamhide", "guccihide", "streamvid", "vidhide", "kinoger", "smoothpre", "dhtpre", "peytonepre", "earnvids", "ryderjet"),
-        "streamwish" to listOf("wishembed", "streamwish", "strwish", "wish", "Kswplayer", "Swhoi", "Multimovies", "Uqloads", "neko-stream", "swdyu", "iplayerhls", "streamgg"),
-    )
 
     private suspend fun extractFromMulti(url: String): List<Video> {
         val document = client.newCall(GET(url)).awaitSuccess().useAsJsoup()

@@ -6,7 +6,7 @@ plugins {
 
 yuzono {
     name = "VerPelisTop"
-    versionCode = 12
+    versionCode = 13
     contentWarning = ContentWarning.SAFE
     libVersion = "14"
     theme = "dooplay"
@@ -20,11 +20,7 @@ yuzono {
 }
 
 dependencies {
-    implementation(project(":lib:streamwishextractor"))
-    implementation(project(":lib:uqloadextractor"))
-    implementation(project(":lib:streamtapeextractor"))
-    implementation(project(":lib:filemoonextractor"))
+    implementation(project(":lib:serverresolver"))
     implementation(project(":lib:vidhideextractor"))
     implementation(project(":lib:universalextractor"))
-    implementation(project(":lib:playlistutils"))
 }

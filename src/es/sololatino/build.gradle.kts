@@ -6,7 +6,7 @@ plugins {
 
 yuzono {
     name = "SoloLatino"
-    versionCode = 29
+    versionCode = 30
     contentWarning = ContentWarning.SAFE
     libVersion = "14"
     theme = "dooplay"
@@ -20,12 +20,6 @@ yuzono {
 }
 
 dependencies {
-    implementation(project(":lib:streamwishextractor"))
-    implementation(project(":lib:uqloadextractor"))
-    implementation(project(":lib:vidhideextractor"))
-    implementation(project(":lib:vidguardextractor"))
-    implementation(project(":lib:voeextractor"))
-    implementation(project(":lib:doodextractor"))
-    implementation(project(":lib:filemoonextractor"))
+    implementation(project(":lib:serverresolver"))
     implementation(project(":lib:cryptoaes"))
 }

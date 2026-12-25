@@ -5,16 +5,10 @@ import android.util.Log
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceScreen
 import aniyomi.lib.doodextractor.DoodExtractor
-import aniyomi.lib.filemoonextractor.FilemoonExtractor
 import aniyomi.lib.luluextractor.LuluExtractor
 import aniyomi.lib.mixdropextractor.MixDropExtractor
-import aniyomi.lib.mp4uploadextractor.Mp4uploadExtractor
-import aniyomi.lib.okruextractor.OkruExtractor
-import aniyomi.lib.streamtapeextractor.StreamTapeExtractor
-import aniyomi.lib.streamwishextractor.StreamWishExtractor
+import aniyomi.lib.serverresolver.ServerVideoResolver
 import aniyomi.lib.universalextractor.UniversalExtractor
-import aniyomi.lib.uqloadextractor.UqloadExtractor
-import aniyomi.lib.voeextractor.VoeExtractor
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.AnimesPage
@@ -268,61 +262,19 @@ abstract class MonosChinos :
 
     // ====================== EXTRACTORES ======================
 
-    private val voeExtractor by lazy { VoeExtractor(client, headers) }
-    private val streamwishExtractor by lazy { StreamWishExtractor(client, headers) }
-    private val filemoonExtractor by lazy { FilemoonExtractor(client) }
-    private val mixdropExtractor by lazy { MixDropExtractor(client) }
+    private val serverResolver by lazy { ServerVideoResolver(client, headers) }
+    private val mixDropExtractor by lazy { MixDropExtractor(client) }
     private val doodExtractor by lazy { DoodExtractor(client) }
-    private val streamTapeExtractor by lazy { StreamTapeExtractor(client) }
-    private val uqloadExtractor by lazy { UqloadExtractor(client) }
-    private val okruExtractor by lazy { OkruExtractor(client) }
-    private val mp4uploadExtractor by lazy { Mp4uploadExtractor(client) }
     private val luluExtractor by lazy { LuluExtractor(client, headers) }
     private val universalExtractor by lazy { UniversalExtractor(client) }
 
-    private val conventions = listOf(
-        "voe" to listOf("voe", "tubelessceliolymph", "simpulumlamerop", "urochsunloath", "nathanfromsubject", "yip.", "metagnathtuggers", "donaldlineelse"),
-        "okru" to listOf("ok.ru", "okru"),
-        "filemoon" to listOf("filemoon", "moonplayer", "moviesm4u", "files.im", "filemoon.sx"),
-        "uqload" to listOf("uqload"),
-        "mp4upload" to listOf("mp4upload"),
-        "streamwish" to listOf("wishembed", "streamwish", "strwish", "wish", "kswplayer", "swhoi", "multimovies", "uqloads", "neko-stream", "swdyu", "iplayerhls", "streamgg"),
-        "doodstream" to listOf("doodstream", "dood.", "ds2play", "doods.", "ds2video", "dooood", "d000d", "d0000d"),
-        "mixdrop" to listOf("mixdrop"),
-        "streamtape" to listOf("streamtape", "stp", "stape", "shavetape"),
-        "lulu" to listOf("luluvdo", "lulu", "lulustream"),
-    )
-
     private suspend fun serverVideoResolver(url: String, serverName: String = ""): List<Video> {
-        val source = url.lowercase()
-        val serverKey = serverName.lowercase()
-
-        var matched = conventions.firstOrNull { (key, _) -> key == serverKey }?.first
-
-        if (matched == null) {
-            matched = conventions.firstOrNull { (_, aliases) ->
-                aliases.any { it in source }
-            }?.first
-        }
-
-        val effectiveMatched = matched ?: when {
-            serverKey.contains("dood") -> "doodstream"
-            serverKey.contains("filemoon") -> "filemoon"
-            serverKey.contains("lulu") -> "lulu"
-            else -> null
-        }
-
-        return when (effectiveMatched) {
-            "voe" -> voeExtractor.videosFromUrl(url)
-            "okru" -> okruExtractor.videosFromUrl(url)
-            "filemoon" -> filemoonExtractor.videosFromUrl(url, prefix = "Filemoon:")
-            "uqload" -> uqloadExtractor.videosFromUrl(url)
-            "mp4upload" -> mp4uploadExtractor.videosFromUrl(url, headers)
-            "streamwish" -> streamwishExtractor.videosFromUrl(url, videoNameGen = { "StreamWish:$it" })
-            "doodstream" -> doodExtractor.videosFromUrl(url, "DoodStream:")
-            "mixdrop" -> mixdropExtractor.videosFromUrl(url)
-            "streamtape" -> streamTapeExtractor.videosFromUrl(url)
-            "lulu" -> luluExtractor.videosFromUrl(url, prefix = "LuluStream:")
+        serverResolver.resolve(url, serverName = serverName)?.let { return it }
+        val source = (url + " " + serverName).lowercase()
+        return when {
+            "mixdrop" in source -> mixDropExtractor.videosFromUrl(url)
+            "lulu" in source || "luluvdo" in source || "lulustream" in source -> luluExtractor.videosFromUrl(url, prefix = "LuluStream:")
+            "dood" in source -> doodExtractor.videosFromUrl(url, "DoodStream:")
             else -> universalExtractor.videosFromUrl(url, headers)
         }
     }

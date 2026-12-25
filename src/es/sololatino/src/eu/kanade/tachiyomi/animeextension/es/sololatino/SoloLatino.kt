@@ -4,13 +4,7 @@ import android.util.Base64
 import android.util.Log
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceScreen
-import aniyomi.lib.doodextractor.DoodExtractor
-import aniyomi.lib.filemoonextractor.FilemoonExtractor
-import aniyomi.lib.streamwishextractor.StreamWishExtractor
-import aniyomi.lib.uqloadextractor.UqloadExtractor
-import aniyomi.lib.vidguardextractor.VidGuardExtractor
-import aniyomi.lib.vidhideextractor.VidHideExtractor
-import aniyomi.lib.voeextractor.VoeExtractor
+import aniyomi.lib.serverresolver.ServerVideoResolver
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
@@ -201,38 +195,12 @@ abstract class SoloLatino : DooPlay() {
         return client.newCall(request).awaitSuccess().bodyString()
     }
 
-    private val uqloadExtractor by lazy { UqloadExtractor(client) }
-    private val streamWishExtractor by lazy { StreamWishExtractor(client, headers) }
-    private val vidGuardExtractor by lazy { VidGuardExtractor(client) }
-    private val doodExtractor by lazy { DoodExtractor(client) }
-    private val vidHideExtractor by lazy { VidHideExtractor(client, headers) }
-    private val voeExtractor by lazy { VoeExtractor(client, headers) }
-    private val filemoonExtractor by lazy { FilemoonExtractor(client) }
+    private val serverResolver by lazy { ServerVideoResolver(client, headers) }
 
     private suspend fun extractVideos(url: String, lang: String): List<Video> {
         val prefix = if (lang == "unknown") "[UNK]" else lang
-        val matched = conventions.firstOrNull { (_, names) -> names.any { it.lowercase() in url.lowercase() } }?.first
-        return when (matched) {
-            "streamwish" -> streamWishExtractor.videosFromUrl(url, videoNameGen = { "$prefix StreamWish:$it" })
-            "uqload" -> uqloadExtractor.videosFromUrl(url, prefix)
-            "vidguard" -> vidGuardExtractor.videosFromUrl(url, "$prefix ")
-            "doodstream" -> doodExtractor.videosFromUrl(url, "$prefix ")
-            "voe" -> voeExtractor.videosFromUrl(url, "$prefix ")
-            "filemoon" -> filemoonExtractor.videosFromUrl(url, prefix = "$prefix Filemoon:")
-            "vidhide" -> vidHideExtractor.videosFromUrl(url, videoNameGen = { "$prefix - VidHide:$it" })
-            else -> emptyList()
-        }
+        return serverResolver.resolve(url, prefix) ?: emptyList()
     }
-
-    private val conventions = listOf(
-        "streamwish" to listOf("wishembed", "streamwish", "strwish", "wish", "Kswplayer", "Swhoi", "Multimovies", "Uqloads", "neko-stream", "swdyu", "iplayerhls", "streamgg"),
-        "uqload" to listOf("uqload"),
-        "vidguard" to listOf("vembed", "guard", "listeamed", "bembed", "vgfplay"),
-        "doodstream" to listOf("doodstream", "dood.", "ds2play", "doods.", "ds2video", "dooood", "d000d", "d0000d"),
-        "voe" to listOf("voe", "tubelessceliolymph", "simpulumlamerop", "urochsunloath", "nathanfromsubject", "yip.", "metagnathtuggers", "donaldlineelse"),
-        "filemoon" to listOf("filemoon", "moonplayer", "moviesm4u", "files.im"),
-        "vidhide" to listOf("ahvsh", "streamhide", "guccihide", "streamvid", "vidhide", "kinoger", "smoothpre", "dhtpre", "peytonepre", "earnvids", "ryderjet"),
-    )
 
     private fun getFirstMatch(regex: Regex, input: String): String = regex.find(input)?.groupValues?.get(1) ?: ""
 

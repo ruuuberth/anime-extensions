@@ -3,16 +3,11 @@ package eu.kanade.tachiyomi.animeextension.es.animeav1
 import android.content.SharedPreferences
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceScreen
-import aniyomi.lib.doodextractor.DoodExtractor
 import aniyomi.lib.megaextractor.MegaExtractor
-import aniyomi.lib.mp4uploadextractor.Mp4uploadExtractor
 import aniyomi.lib.pixeldrainextractor.PixelDrainExtractor
-import aniyomi.lib.streamtapeextractor.StreamTapeExtractor
+import aniyomi.lib.serverresolver.ServerVideoResolver
 import aniyomi.lib.streamwishextractor.StreamWishExtractor
 import aniyomi.lib.universalextractor.UniversalExtractor
-import aniyomi.lib.vidhideextractor.VidHideExtractor
-import aniyomi.lib.voeextractor.VoeExtractor
-import aniyomi.lib.youruploadextractor.YourUploadExtractor
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.AnimesPage
@@ -233,92 +228,65 @@ abstract class AnimeAv1 :
     private class HosterData(val server: String, val language: String)
 
     /*--------------------------------Video extractors------------------------------------*/
-    private val voeExtractor by lazy { VoeExtractor(client, headers) }
+    private val serverResolver by lazy { ServerVideoResolver(client, headers) }
     private val pixelDrainExtractor by lazy { PixelDrainExtractor() }
-    private val mp4uploadExtractor by lazy { Mp4uploadExtractor(client) }
-    private val streamWishExtractor by lazy { StreamWishExtractor(client, headers) }
-    private val vidHideExtractor by lazy { VidHideExtractor(client, headers) }
-    private val yourUploadExtractor by lazy { YourUploadExtractor(client) }
-    private val doodExtractor by lazy { DoodExtractor(client) }
-    private val universalExtractor by lazy { UniversalExtractor(client) }
-
     private val megaExtractor by lazy { MegaExtractor(client, headers) }
     private val unsExtractor by lazy { UnsExtractor(client, headers) }
-    private val streamTapeExtractor by lazy { StreamTapeExtractor(client) }
+    private val streamWishExtractor by lazy { StreamWishExtractor(client, headers) }
+    private val universalExtractor by lazy { UniversalExtractor(client) }
 
-    private suspend fun serverVideoResolver(url: String, prefix: String, serverName: String): List<Video> {
-        val host = url.toHttpUrlOrNull()?.host.orEmpty().lowercase(Locale.ROOT)
-        val matched = findServer(host) ?: findServer(serverName.lowercase(Locale.ROOT))
-        return when (matched) {
-            "mega" -> megaExtractor.videosFromUrl(url, "$prefix ").map { video ->
-                if (preferences.getBoolean(PREF_MEGA_SOFTWARE_DECODING_KEY, true)) {
-                    video.copy(mpvArgs = video.mpvArgs.filterNot { it.first == "hwdec" } + ("hwdec" to "no"))
-                } else {
-                    video
-                }
-            }
-            "uns" -> unsExtractor.videosFromUrl(url, "$prefix ")
-            "voe" -> voeExtractor.videosFromUrl(url, "$prefix ")
-            "pixeldrain" -> pixelDrainExtractor.videosFromUrl(url, "$prefix ")
-            "mp4upload" -> mp4uploadExtractor.videosFromUrl(url, headers, prefix = "$prefix ")
-            "streamwish" -> streamWishExtractor.videosFromUrl(url, videoNameGen = { "$prefix StreamWish:$it" })
-            "filelions" -> streamWishExtractor.videosFromUrl(url, videoNameGen = { "$prefix FileLions:$it" })
-            "doodstream" -> doodExtractor.videosFromUrl(url, prefix)
-            "streamtape" -> streamTapeExtractor.videosFromUrl(url, "$prefix StreamTape")
-            "vidhide" -> {
-                val name = if (host.contains("streamhide") || host.contains("streamvid")) "StreamHideVid" else "VidHide"
-                vidHideExtractor.videosFromUrl(url, videoNameGen = { "$prefix $name:$it" })
-            }
-            "yourupload" -> yourUploadExtractor.videoFromUrl(url, headers = headers, prefix = "$prefix ")
-            "player.zilla" -> {
-                // The CDN requires the browser's Sec-Fetch headers on the media segments
-                // (`/segs/*`), which OkHttp/ExoPlayer never send on their own; without
-                // them playback fails with a Cloudflare 403.
-                val m3u = url.replace("play/", "m3u8/")
-                val hlsHeaders = headers.newBuilder()
-                    .set("Sec-Fetch-Dest", "empty")
-                    .set("Sec-Fetch-Mode", "cors")
-                    .set("Sec-Fetch-Site", "same-origin")
-                    .build()
-                listOf(
-                    Video(
-                        videoUrl = m3u,
-                        videoTitle = "$prefix HLS",
-                        headers = hlsHeaders,
-                        // Downloads are muxed by ffmpeg, and its HLS demuxer shifts the
-                        // audio track forward by the length of the first fragment when it
-                        // hits the timestamp discontinuity of the fMP4 fragments, so the
-                        // saved file starts with the audio ~10s late. `-copyts` keeps the
-                        // demuxer timestamps, which are already aligned.
-                        ffmpegVideoArgs = listOf("copyts" to "1"),
-                    ),
-                )
-            }
-            else -> universalExtractor.videosFromUrl(url, headers, prefix = "$prefix ")
+    private fun specialServer(source: String): String? {
+        val normalized = source.lowercase(Locale.ROOT)
+        return when {
+            normalized == "mega" || normalized in MEGA_HOSTS -> "mega"
+            listOf("uns.bio", "upnshare").any { it in normalized } -> "uns"
+            "pixeldrain" in normalized -> "pixeldrain"
+            listOf("filelions", "lion", "fviplions").any { it in normalized } -> "filelions"
+            "player.zilla" in normalized -> "player.zilla"
+            else -> null
         }
     }
 
-    private fun findServer(source: String): String? = if (source == "mega" || source in MEGA_HOSTS) {
-        "mega"
-    } else {
-        conventions.firstOrNull { (_, names) ->
-            names.any { it.lowercase(Locale.ROOT) in source }
-        }?.first
-    }
+    private fun findServer(source: String): String? = specialServer(source) ?: serverResolver.match(source)
 
-    private val conventions = listOf(
-        "uns" to listOf("uns.bio", "upnshare"),
-        "streamtape" to listOf("streamtape", "strtape", "shavetape", "streamadblock"),
-        "voe" to listOf("voe", "tubelessceliolymph", "simpulumlamerop", "urochsunloath", "nathanfromsubject", "yip.", "metagnathtuggers", "donaldlineelse"),
-        "mp4upload" to listOf("mp4upload"),
-        "pixeldrain" to listOf("pixeldrain"),
-        "player.zilla" to listOf("player.zilla"),
-        "streamwish" to listOf("wishembed", "streamwish", "strwish", "wish", "Kswplayer", "Swhoi", "Multimovies", "Uqloads", "neko-stream", "swdyu", "iplayerhls", "streamgg"),
-        "filelions" to listOf("filelions", "lion", "fviplions"),
-        "doodstream" to listOf("doodstream", "dood.", "ds2play", "doods.", "ds2video", "dooood", "d000d", "d0000d"),
-        "yourupload" to listOf("yourupload", "upload"),
-        "vidhide" to listOf("ahvsh", "streamhide", "guccihide", "streamvid", "vidhide", "kinoger", "smoothpre", "dhtpre", "peytonepre", "earnvids", "ryderjet"),
-    )
+    private suspend fun serverVideoResolver(url: String, prefix: String, serverName: String): List<Video> {
+        val host = url.toHttpUrlOrNull()?.host.orEmpty().lowercase(Locale.ROOT)
+        val matched = specialServer(host) ?: specialServer(serverName)
+        if (matched != null) {
+            return when (matched) {
+                "mega" -> megaExtractor.videosFromUrl(url, "$prefix ").map { video ->
+                    if (preferences.getBoolean(PREF_MEGA_SOFTWARE_DECODING_KEY, true)) {
+                        video.copy(mpvArgs = video.mpvArgs.filterNot { it.first == "hwdec" } + ("hwdec" to "no"))
+                    } else {
+                        video
+                    }
+                }
+                "uns" -> unsExtractor.videosFromUrl(url, "$prefix ")
+                "pixeldrain" -> pixelDrainExtractor.videosFromUrl(url, "$prefix ")
+                "filelions" -> streamWishExtractor.videosFromUrl(url, videoNameGen = { "$prefix FileLions:$it" })
+                "player.zilla" -> {
+                    val m3u = url.replace("play/", "m3u8/")
+                    val hlsHeaders = headers.newBuilder()
+                        .set("Sec-Fetch-Dest", "empty")
+                        .set("Sec-Fetch-Mode", "cors")
+                        .set("Sec-Fetch-Site", "same-origin")
+                        .build()
+                    listOf(
+                        Video(
+                            videoUrl = m3u,
+                            videoTitle = "$prefix HLS",
+                            headers = hlsHeaders,
+                            ffmpegVideoArgs = listOf("copyts" to "1"),
+                        ),
+                    )
+                }
+                else -> emptyList()
+            }
+        }
+        return serverResolver.resolve(url, prefix)
+            ?: serverResolver.resolve(url, prefix, serverName)
+            ?: universalExtractor.videosFromUrl(url, headers, prefix = "$prefix ")
+    }
 
     override fun List<Video>.sortVideos(): List<Video> {
         val quality = preferences.getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT) ?: PREF_QUALITY_DEFAULT

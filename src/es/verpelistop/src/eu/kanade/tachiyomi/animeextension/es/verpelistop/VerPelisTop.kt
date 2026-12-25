@@ -2,11 +2,8 @@ package eu.kanade.tachiyomi.animeextension.es.verpelistop
 
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceScreen
-import aniyomi.lib.filemoonextractor.FilemoonExtractor
-import aniyomi.lib.streamtapeextractor.StreamTapeExtractor
-import aniyomi.lib.streamwishextractor.StreamWishExtractor
+import aniyomi.lib.serverresolver.ServerVideoResolver
 import aniyomi.lib.universalextractor.UniversalExtractor
-import aniyomi.lib.uqloadextractor.UqloadExtractor
 import aniyomi.lib.vidhideextractor.VidHideExtractor
 import eu.kanade.tachiyomi.animesource.model.AnimeFilter
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
@@ -19,7 +16,6 @@ import eu.kanade.tachiyomi.network.awaitSuccess
 import keiyoushi.annotation.Source
 import keiyoushi.utils.bodyString
 import keiyoushi.utils.catchingFlatMapBlocking
-import keiyoushi.utils.flatMapCatching
 import keiyoushi.utils.parallelCatchingFlatMap
 import keiyoushi.utils.useAsJsoup
 import okhttp3.FormBody
@@ -85,11 +81,8 @@ abstract class VerPelisTop : DooPlay() {
         }
     }
 
-    private val uqloadExtractor by lazy { UqloadExtractor(client) }
+    private val serverResolver by lazy { ServerVideoResolver(client, headers) }
     private val hexloadExtractor by lazy { HexloadExtractor(client, headers) }
-    private val streamWishExtractor by lazy { StreamWishExtractor(client, headers) }
-    private val streamTapeExtractor by lazy { StreamTapeExtractor(client) }
-    private val filemoonExtractor by lazy { FilemoonExtractor(client) }
     private val vidHideExtractor by lazy { VidHideExtractor(client, headers) }
     private val universalExtractor by lazy { UniversalExtractor(client) }
 
@@ -109,51 +102,28 @@ abstract class VerPelisTop : DooPlay() {
 
         val frameDoc = client.newCall(GET(iframeSource)).awaitSuccess().useAsJsoup()
 
-        return frameDoc.select(".OD li[onclick]")
-            .map { hoster ->
-                val server = hoster.select("span").text()
-                val lang = hoster.select("p").text().substringBefore("-").trim()
-                val url = hoster.attr("onclick").substringAfter("('").substringBefore("')")
-                val matched = conventions.firstOrNull { (_, names) -> names.any { it.lowercase() in url.lowercase() } }?.first
-                Pair(url, matched) to Pair(lang, server)
-            }
-            .partition { it.first.second != null }
-            .let { (matched, unmatched) ->
-                val extractors = matched.parallelCatchingFlatMap { (hoster, info) ->
-                    val (url, matched) = hoster
-                    val (lang, _) = info
-                    when (matched) {
-                        "streamtape" -> streamTapeExtractor.videosFromUrl(url, quality = "$lang - StreamTape")
-                        "filemoon" -> filemoonExtractor.videosFromUrl(url, prefix = "$lang - FileMoon: ")
-                        "hexload" -> hexloadExtractor.videosFromUrl(url, "$lang - HexLoad")
-                        "uqload" -> uqloadExtractor.videosFromUrl(url, "$lang -")
-                        "streamwish" -> streamWishExtractor.videosFromUrl(url, "$lang - StreamWish")
-                        "vidhide" -> {
-                            // Redirecting URLs
-                            val redirectUrl = url.redirectHgCloudHgLink()
-                                .replace("dintezuvio", "callistanise")
-                            vidHideExtractor.videosFromUrl(redirectUrl, videoNameGen = { "$lang - VidHide: $it" })
-                        }
-                        else -> emptyList()
-                    }
-                }
-                val universal = unmatched.flatMapCatching { (hoster, info) ->
-                    val (url, _) = hoster
-                    val (lang, server) = info
-                    universalExtractor.videosFromUrl(url, headers, prefix = "$lang $server")
-                }
-                extractors + universal
-            }
+        return frameDoc.select(".OD li[onclick]").parallelCatchingFlatMap { hoster ->
+            val server = hoster.select("span").text()
+            val lang = hoster.select("p").text().substringBefore("-").trim()
+            val url = hoster.attr("onclick").substringAfter("('").substringBefore("')")
+            resolveHoster(url, lang, server)
+        }
     }
 
-    private val conventions = listOf(
-        "uqload" to listOf("uqload"),
-        "hexload" to listOf("hexload"),
-        "streamwish" to listOf("wishembed", "streamwish", "strwish", "wish", "Kswplayer", "Swhoi", "Multimovies", "Uqloads", "neko-stream", "swdyu", "iplayerhls", "streamgg"),
-        "streamtape" to listOf("streamtape", "stp", "stape", "shavetape"),
-        "filemoon" to listOf("filemoon", "moonplayer", "moviesm4u", "files.im", "bysezoxexe"),
-        "vidhide" to listOf("ahvsh", "streamhide", "guccihide", "streamvid", "vidhide", "kinoger", "smoothpre", "dhtpre", "peytonepre", "earnvids", "ryderjet", "earn", "hgcloud", "hglink", "minochinos", "movearnpre", "dintezuvio"),
-    )
+    private suspend fun resolveHoster(url: String, lang: String, server: String): List<Video> {
+        val source = (url + " " + server + " " + lang).lowercase()
+        if ("hexload" in source) {
+            return hexloadExtractor.videosFromUrl(url, "$lang - HexLoad")
+        }
+
+        if ("earn" in source || serverResolver.match(url) == "vidhide" || serverResolver.match(server) == "vidhide") {
+            val redirectUrl = url.redirectHgCloudHgLink().replace("dintezuvio", "callistanise")
+            return vidHideExtractor.videosFromUrl(redirectUrl, videoNameGen = { "$lang - VidHide: $it" })
+        }
+
+        return serverResolver.resolve(url, "$lang -", serverName = server)
+            ?: universalExtractor.videosFromUrl(url, headers, prefix = "$lang $server")
+    }
 
     // ============================== Filters ===============================
     override val fetchGenres = false

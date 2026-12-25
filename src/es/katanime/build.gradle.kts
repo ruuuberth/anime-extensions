@@ -6,7 +6,7 @@ plugins {
 
 yuzono {
     name = "Katanime"
-    versionCode = 28
+    versionCode = 29
     contentWarning = ContentWarning.SAFE
     libVersion = "14"
 
@@ -19,13 +19,8 @@ yuzono {
 }
 
 dependencies {
-    implementation(project(":lib:streamwishextractor"))
-    implementation(project(":lib:streamtapeextractor"))
-    implementation(project(":lib:filemoonextractor"))
+    implementation(project(":lib:serverresolver"))
     implementation(project(":lib:sendvidextractor"))
-    implementation(project(":lib:vidguardextractor"))
-    implementation(project(":lib:mp4uploadextractor"))
-    implementation(project(":lib:doodextractor"))
     implementation(project(":lib:playlistutils"))
     implementation(project(":lib:unpacker"))
     implementation(project(":lib:cryptoaes"))
