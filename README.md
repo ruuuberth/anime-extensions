@@ -14,9 +14,9 @@ This repository contains the available extension catalogues for [Aniyomi [ES]](h
 the Spanish anime-only fork of Aniyomi, and also for the [Anikku](https://github.com/komikku-app/anikku) and
 [Animiru](https://github.com/animiruorg/animiru) forks.
 
-> **Scope:** this fork ships only extensions whose site serves content **in Spanish**. Extensions whose site is in
-> another language, or that have no Spanish track at all, are not included. The kind of content (anime, films,
-> series, adult, torrents) is not a criterion: only the language is.
+> **Scope:** this fork ships extensions whose site serves content **in Spanish or Arabic**. Extensions whose site is
+> in another language, or that have no Spanish or Arabic track at all, are not included unless the owner decides
+> otherwise. The kind of content (anime, films, series, adult, torrents) is not a criterion: only the language of the site is.
 
 ## Recommended apps
 
