@@ -121,7 +121,7 @@ internal object AzanimexAList {
     }
 
     private fun sanitize(body: String): String = body
-        .take(300)
         .replace(Regex(""""sign"\s*:\s*"[^"]*""""), "\"sign\":\"<redacted>\"")
         .replace(Regex("""sign=[^&\s,"]+"""), "sign=<redacted>")
+        .take(300)
 }
