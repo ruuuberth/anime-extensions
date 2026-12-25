@@ -69,6 +69,34 @@ class EnNovelasSeasonRequestsTest {
     }
 
     @Test
+    fun `season request handles response url without slash delimiter`() {
+        val baseHeaders = Headers.Builder().build()
+
+        val request = EnNovelasSeasonRequests.request(
+            baseUrl = "https://l.ennovelas-tv.com",
+            seasonId = "9",
+            responseUrl = "not a valid url",
+            baseHeaders = baseHeaders,
+        )
+
+        assertEquals("not a valid url", request.header("authority"))
+    }
+
+    @Test
+    fun `season request handles empty response url`() {
+        val baseHeaders = Headers.Builder().build()
+
+        val request = EnNovelasSeasonRequests.request(
+            baseUrl = "https://l.ennovelas-tv.com",
+            seasonId = "9",
+            responseUrl = "",
+            baseHeaders = baseHeaders,
+        )
+
+        assertEquals("", request.header("authority"))
+    }
+
+    @Test
     fun `season client uses the dedicated timeouts`() {
         val baseClient = OkHttpClient.Builder()
             .connectTimeout(1, TimeUnit.SECONDS)
