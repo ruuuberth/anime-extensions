@@ -175,6 +175,18 @@ class EnNovelasParsingTest {
     }
 
     @Test
+    fun `cancellation is not swallowed as a season failure`() {
+        val cancellation = kotlinx.coroutines.CancellationException("stop")
+
+        try {
+            EnNovelasParsing.loadEpisodes(document(seasonsHtml)) { throw cancellation }
+            org.junit.Assert.fail("CancellationException should be rethrown")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            assertEquals("stop", e.message)
+        }
+    }
+
+    @Test
     fun `a season without episode blocks records no failure and does not consume episode numbers`() {
         val requested = mutableListOf<String>()
         val result = EnNovelasParsing.loadEpisodes(document(seasonsHtml)) { season ->

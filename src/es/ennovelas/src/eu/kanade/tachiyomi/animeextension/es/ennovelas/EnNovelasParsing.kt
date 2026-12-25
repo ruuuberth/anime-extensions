@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.animeextension.es.ennovelas
 
 import eu.kanade.tachiyomi.animesource.model.SEpisode
+import kotlinx.coroutines.CancellationException
 import org.jsoup.nodes.Document
 
 internal object EnNovelasParsing {
@@ -37,6 +38,8 @@ internal object EnNovelasParsing {
         seasons.forEach { season ->
             val seasonDocument = try {
                 fetchSeason(season)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 failures.add(Failure(season, e))
                 return@forEach
@@ -52,6 +55,8 @@ internal object EnNovelasParsing {
                         ),
                     )
                     nextNumber += 1
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     failures.add(Failure(season, e))
                 }
@@ -107,6 +112,8 @@ internal object EnNovelasParsing {
                         number = episodeNumber,
                     ),
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 failures.add(Failure(Season("", ""), e))
             }
