@@ -135,7 +135,7 @@ class AzanimexParsingTest {
 
         val url = AzanimexParsing.searchUrl("https://www.az-animex.com", 1, query).toHttpUrl()
 
-        assertEquals(emptyList<String>(), url.pathSegments)
+        assertEquals("/", url.encodedPath)
         assertEquals(listOf(query), url.queryParameterValues("s"))
         assertFalse(url.toString().contains(query))
     }
