@@ -1,12 +1,12 @@
 package eu.kanade.tachiyomi.animeextension.es.azanimex
 
-import java.io.IOException
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 
 class AzanimexAListTest {
 
