@@ -7,5 +7,3 @@ import org.gradle.kotlin.dsl.the
 
 internal val Project.libs get() = the<LibrariesForLibs>()
 internal val Project.kei get() = the<LibrariesForKei>()
-
-internal fun Project.spotlessTaskName() = if (providers.environmentVariable("CI").orNull != "true") "spotlessApply" else "spotlessCheck"
