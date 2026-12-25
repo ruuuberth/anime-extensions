@@ -6,22 +6,22 @@ import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.network.GET
+import eu.kanade.tachiyomi.network.POST
 import eu.kanade.tachiyomi.network.awaitSuccess
-import eu.kanade.tachiyomi.util.asJsoup
 import keiyoushi.annotation.Source
 import keiyoushi.utils.ParsedAnimeHttpLegacySource
+import keiyoushi.utils.bodyString
 import keiyoushi.utils.isSameHostAs
 import keiyoushi.utils.parseAs
 import keiyoushi.utils.useAsJsoup
 import kotlinx.coroutines.CancellationException
-import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
-import okhttp3.Response
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
-import java.net.URLEncoder
 
 @Source
 abstract class Azanimex : ParsedAnimeHttpLegacySource() {
@@ -50,76 +50,32 @@ abstract class Azanimex : ParsedAnimeHttpLegacySource() {
 
     override fun episodeFromElement(element: Element): SEpisode = throw Exception("Not used")
 
-    private fun getPathFromUrl(url: String): String {
-        val cleanUrl = url.replace("https://", "").replace("http://", "")
-        return cleanUrl.substringAfter("/").replace("//", "/").replaceFirst("es/", "")
-    }
-
-    override fun episodeListParse(response: Response): List<SEpisode> {
-        val document = response.asJsoup()
-
-        val mainUrl = document.select("a.su-button[href*='.az-animex.com']").firstOrNull()
-            ?.attr("href") ?: throw Exception("No se encontró la URL de los episodios")
-
-        val updatedUrl = updateDomainInUrl(mainUrl)
-
-        val path = getPathFromUrl(updatedUrl)
-
-        val url1 = updatedUrl.substringAfter("https://").substringBefore("/")
-
-        val apiUrl = "https://$url1/api?path=$path"
-
-        val apiResponse = client.newCall(
-            GET(apiUrl, headers = headers),
-        ).execute()
-
-        return try {
-            val json = Json { ignoreUnknownKeys = true }
-            val responseBody = apiResponse.body.string()
-            val result = json.decodeFromString<OneDriveResponse>(responseBody)
-
-            val episodes = mutableListOf<SEpisode>()
-
-            result.file?.let { file ->
-                if (file.name.endsWith(".mp4")) {
-                    val episode = SEpisode.create().apply {
-                        val animeurl = "https://$url1/api/raw/?path=$path"
-                        name = file.name.substringAfter("] ").substringBeforeLast(" [")
-                        episode_number = parseEpisodeNumber(file.name)
-
-                        url = animeurl
-                    }
-                    episodes.add(episode)
-                }
+    override suspend fun getEpisodeList(anime: SAnime): List<SEpisode> {
+        val document = client.newCall(GET(baseUrl + anime.url, headers)).awaitSuccess().useAsJsoup()
+        val sourceUrl = alistSourceUrl(document)
+        val response = client.newCall(
+            POST(
+                AzanimexAList.apiUrl(sourceUrl),
+                headers,
+                AzanimexAList.requestBody(sourceUrl).toRequestBody("application/json".toMediaType()),
+            ),
+        ).awaitSuccess()
+        return AzanimexAList.episodes(sourceUrl, response.bodyString()).map { episode ->
+            SEpisode.create().apply {
+                name = episode.name
+                episode_number = episode.number
+                url = episode.url
             }
-
-            result.folder?.value?.forEach { file ->
-                if (file.name.endsWith(".mp4")) {
-                    val episode = SEpisode.create().apply {
-                        val fileUrl = URLEncoder.encode(file.name, "UTF-8")
-                        val animeurl = "https://$url1/api/raw/?path=$path/$fileUrl"
-
-                        // Ajuste para extraer correctamente el nombre del episodio
-                        name = file.name.substringAfter("] ").substringBeforeLast(" [")
-                        episode_number = parseEpisodeNumber(file.name)
-
-                        url = animeurl
-                    }
-                    episodes.add(episode)
-                }
-            }
-            episodes.sortedByDescending { it.name }
-        } catch (e: Exception) {
-            throw Exception("Error al procesar los episodios: ${e.message}, Respuesta JSON: ")
         }
     }
 
-    private fun parseEpisodeNumber(filename: String): Float = EPISODE_NUMBER_REGEX.find(filename)?.groupValues?.get(1)?.toFloatOrNull() ?: 0f
-
-    private fun updateDomainInUrl(url: String): String = when {
-        url.contains("series-am") -> url.replace("series-am", "series-am2")
-        url.contains("series-nz") -> url.replace("series-nz", "series-nz2")
-        else -> url
+    private fun alistSourceUrl(document: Document): String {
+        val siteHost = baseUrl.toHttpUrl().host
+        return document.select("a[href]").mapNotNull { anchor ->
+            anchor.absUrl("href").takeIf { url ->
+                url.toHttpUrlOrNull()?.let { it.host.endsWith("az-animex.com") && it.host != siteHost } == true
+            }
+        }.firstOrNull() ?: throw Exception("No se encontró la URL de los episodios")
     }
 
     // =========================== Anime Details ===========================
@@ -216,6 +172,5 @@ abstract class Azanimex : ParsedAnimeHttpLegacySource() {
 
     companion object {
         const val PREFIX_SEARCH = "id:"
-        private val EPISODE_NUMBER_REGEX = Regex("""-(\d+)\s*\[""")
     }
 }
