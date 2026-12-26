@@ -100,46 +100,17 @@ abstract class DonghuaArabic : Source() {
         filters: AnimeFilterList,
     ): AnimesPage {
         if (page < 1) return AnimesPage(emptyList(), false)
-        val searchQuery = sanitizeSearchQuery(query)
-        if (searchQuery.isEmpty()) return AnimesPage(emptyList(), false)
+        val plan = planSearch(query)
+        val queryUrls = plan.catalogUrl?.let { listOf(it) }
+            ?: listOfNotNull(plan.titleUrl, plan.genreUrl, plan.yearUrl)
 
-        val titleUrl = supabaseUrl(
-            "anime",
-            "select" to SELECT_ANIME,
-            "is_published" to "eq.true",
-            "or" to "(title.ilike.%$searchQuery%,title_en.ilike.%$searchQuery%,description.ilike.%$searchQuery%)",
-            "limit" to "200",
-        )
-        val genreUrl = supabaseUrl(
-            "anime",
-            "select" to SELECT_ANIME,
-            "is_published" to "eq.true",
-            "genres" to "cs.{${postgrestQuoted(searchQuery)}}",
-            "limit" to "200",
-        )
-
-        val (titleResults, genreResults) = supervisorScope {
-            val titleDeferred = async { fetchAnimeList(titleUrl) }
-            val genreDeferred = async { fetchAnimeList(genreUrl) }
-            titleDeferred.await() to genreDeferred.await()
-        }
-
-        val yearResults = if (isYearQuery(searchQuery)) {
-            val yearUrl = supabaseUrl(
-                "anime",
-                "select" to SELECT_ANIME,
-                "is_published" to "eq.true",
-                "year" to "eq.${searchQuery.toInt(10)}",
-                "limit" to "200",
-            )
-            fetchAnimeList(yearUrl)
-        } else {
-            emptyList()
+        val lists = supervisorScope {
+            queryUrls.map { url -> async { fetchAnimeList(url) } }.map { it.await() }
         }
 
         val params = DonghuaArabicFilters.searchParameters(filters)
         val results = filterAndSortAnime(
-            mergeAnimeResults(titleResults, genreResults, yearResults),
+            mergeAnimeResults(*lists.toTypedArray()),
             params.status,
             params.genre,
             params.sort,
@@ -331,12 +302,9 @@ abstract class DonghuaArabic : Source() {
         return listOf(Video(videoUrl = direct, videoTitle = label, headers = headers))
     }
 
-    private fun postgrestQuoted(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
-
     companion object {
         private const val TAG = "DonghuaArabic"
         private const val SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ1Zm1zbmhza2Z0YnJqdmFnZnR2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4NDIwMzcsImV4cCI6MjA5MzQxODAzN30.ZaBufGc1I8YEsXGtBd6-BGwt-2CHKv0l5q95laI4P44"
-        private const val SELECT_ANIME = "id,title,title_en,description,cover_image,banner_image,genres,episodes_count,rating,status,year,slug,is_published,created_at"
         private const val SELECT_LATEST_ANIME = "id,title,title_en,slug,cover_image,is_published"
         private const val SELECT_LATEST_EPISODE = "id,anime_id,episode_number,episode_end,quality,title,content_type,created_at,show_in_latest_updates"
         private const val SELECT_EPISODE = "id,anime_id,episode_number,episode_end,quality,title,created_at,show_in_latest_updates,is_published,content_type"
@@ -347,7 +315,56 @@ abstract class DonghuaArabic : Source() {
 }
 
 private const val SUPABASE_URL = "https://bufmsnhskftbrjvagftv.supabase.co/rest/v1"
+private const val SELECT_ANIME = "id,title,title_en,description,cover_image,banner_image,genres,episodes_count,rating,status,year,slug,is_published,created_at"
 private const val SELECT_EPISODE_SOURCES = "id,anime_id,episode_number,episode_end,quality,title,created_at,show_in_latest_updates,is_published,content_type,video_sources"
+
+private fun postgrestQuoted(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+internal data class SearchPlan(
+    val catalogUrl: String? = null,
+    val titleUrl: String? = null,
+    val genreUrl: String? = null,
+    val yearUrl: String? = null,
+)
+
+internal fun planSearch(rawQuery: String): SearchPlan {
+    val query = sanitizeSearchQuery(rawQuery)
+    if (query.isEmpty()) {
+        val catalogUrl = supabaseUrl(
+            "anime",
+            "select" to SELECT_ANIME,
+            "is_published" to "eq.true",
+            "limit" to "200",
+        )
+        return SearchPlan(catalogUrl = catalogUrl)
+    }
+    val titleUrl = supabaseUrl(
+        "anime",
+        "select" to SELECT_ANIME,
+        "is_published" to "eq.true",
+        "or" to "(title.ilike.%$query%,title_en.ilike.%$query%,description.ilike.%$query%)",
+        "limit" to "200",
+    )
+    val genreUrl = supabaseUrl(
+        "anime",
+        "select" to SELECT_ANIME,
+        "is_published" to "eq.true",
+        "genres" to "cs.{${postgrestQuoted(query)}}",
+        "limit" to "200",
+    )
+    val yearUrl = if (isYearQuery(query)) {
+        supabaseUrl(
+            "anime",
+            "select" to SELECT_ANIME,
+            "is_published" to "eq.true",
+            "year" to "eq.${query.toInt(10)}",
+            "limit" to "200",
+        )
+    } else {
+        null
+    }
+    return SearchPlan(titleUrl = titleUrl, genreUrl = genreUrl, yearUrl = yearUrl)
+}
 
 private val VIDEAS_EMBED_ID_REGEX = Regex("""/embed/([A-Za-z0-9-]+)""")
 
