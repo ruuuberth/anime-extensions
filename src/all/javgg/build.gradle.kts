@@ -26,7 +26,7 @@ tasks.matching { it.name == "kspDebugUnitTestKotlin" }.configureEach {
 
 yuzono {
     name = "JavGG"
-    versionCode = 27
+    versionCode = 28
     contentWarning = ContentWarning.NSFW
     libVersion = "14"
 
