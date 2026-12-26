@@ -7,7 +7,7 @@ import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 
 internal object AzanimexParsing {
-    const val NEXT_PAGE_SELECTOR = ".page-numbers.current ~ a.page-numbers"
+    const val NEXT_PAGE_SELECTOR = ".page-numbers.current ~ a.page-numbers:not(.prev):not(.next)"
     data class Details(
         val title: String,
         val description: String,

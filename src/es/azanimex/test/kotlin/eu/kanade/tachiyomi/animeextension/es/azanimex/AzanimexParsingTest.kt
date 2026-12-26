@@ -172,4 +172,11 @@ class AzanimexParsingTest {
 
         assertFalse(AzanimexParsing.hasNextPage(document))
     }
+
+    @Test
+    fun `pagination ignores next arrow after the current page`() {
+        val document = Jsoup.parse("""<nav><a class="page-numbers" href="https://www.az-animex.com/page/152/?s=a">152</a><span aria-current="page" class="page-numbers current">153</span><a class="page-numbers next" href="https://www.az-animex.com/page/154/?s=a">Next</a></nav>""")
+
+        assertFalse(AzanimexParsing.hasNextPage(document))
+    }
 }
