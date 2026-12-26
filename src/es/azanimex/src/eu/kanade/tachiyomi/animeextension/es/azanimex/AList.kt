@@ -19,6 +19,8 @@ import org.jsoup.nodes.Document
 import java.io.IOException
 
 internal object AList {
+    const val MAX_PAGES = 100
+
     data class Episode(
         val url: String,
         val name: String,
@@ -60,7 +62,7 @@ internal object AList {
                     link.host != siteHost
             } == true
         }
-    }.firstOrNull() ?: throw Exception("No se encontró la URL de los episodios")
+    }.firstOrNull() ?: throw IllegalStateException("No se encontró la URL de los episodios")
 
     fun requestBody(sourceUrl: String, page: Int = 1): String = buildJsonObject {
         put("path", sourcePath(sourceUrl))
@@ -144,7 +146,9 @@ internal object AList {
             .newBuilder()
             .addPathSegment("d")
 
-        virtualPath.trim('/').split('/').filter(String::isNotEmpty).forEach(builder::addPathSegment)
+        virtualPath.trim('/').split('/')
+            .filter { it.isNotEmpty() && it != "." && it != ".." }
+            .forEach(builder::addPathSegment)
 
         return builder.addQueryParameter("sign", sign).build().toString()
     }

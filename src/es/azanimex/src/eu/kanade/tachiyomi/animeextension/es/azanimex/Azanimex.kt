@@ -55,7 +55,7 @@ abstract class Azanimex : ParsedAnimeHttpLegacySource() {
         val sourceUrl = AList.sourceUrl(document, baseUrl.toHttpUrl().host)
         val episodes = mutableListOf<AList.Episode>()
         var page = 1
-        while (true) {
+        while (page <= AList.MAX_PAGES) {
             val response = client.newCall(
                 POST(
                     AList.apiUrl(sourceUrl),

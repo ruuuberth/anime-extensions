@@ -119,7 +119,19 @@ class AListTest {
         val insecure = Jsoup.parse("""<a href="http://dire.az-animex.com/es/Anime/Example/">insecure</a>""")
         assertThrows(Exception::class.java) { AList.sourceUrl(insecure, "www.az-animex.com") }
         val lookalike = Jsoup.parse("""<a href="https://evilaz-animex.com/es/Anime/Example/">lookalike</a>""")
-        assertThrows(Exception::class.java) { AList.sourceUrl(lookalike, "www.az-animex.com") }
+        assertThrows(IllegalStateException::class.java) { AList.sourceUrl(lookalike, "www.az-animex.com") }
+    }
+
+    @Test
+    fun `episode list drops traversal segments from virtual paths`() {
+        val body = listBody(
+            """{"name":"Example - 1.mp4","is_dir":false,"virtual_path":"/Anime/Example/../../etc/Example - 1.mp4","sign":"s"}""",
+        )
+
+        val episodes = AList.episodes(sourceUrl, body)
+
+        val url = episodes[0].url.toHttpUrl()
+        assertEquals(listOf("d", "Anime", "Example", "etc", "Example - 1.mp4"), url.pathSegments)
     }
 
     @Test
