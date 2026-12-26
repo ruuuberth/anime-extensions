@@ -161,6 +161,80 @@ class DonghuaArabicParsingTest {
     }
 
     @Test
+    fun `search planning fetches only the published catalog for empty text`() {
+        val plan = planSearch("  %() ")
+
+        val catalog = plan.catalogUrl
+        assertNotNull(catalog)
+        assertNull(plan.titleUrl)
+        assertNull(plan.genreUrl)
+        assertNull(plan.yearUrl)
+
+        val url = catalog!!.toHttpUrl()
+        assertEquals("anime", url.pathSegments.last())
+        assertEquals("eq.true", url.queryParameter("is_published"))
+        assertEquals("200", url.queryParameter("limit"))
+        assertNull(url.queryParameter("or"))
+        assertNull(url.queryParameter("genres"))
+        assertNull(url.queryParameter("year"))
+    }
+
+    @Test
+    fun `search planning queries title genre and year only for non empty text`() {
+        val plain = planSearch("action")
+        assertNull(plain.catalogUrl)
+        assertNull(plain.yearUrl)
+        val titleUrl = plain.titleUrl!!.toHttpUrl()
+        assertEquals("anime", titleUrl.pathSegments.last())
+        assertEquals("eq.true", titleUrl.queryParameter("is_published"))
+        assertEquals("200", titleUrl.queryParameter("limit"))
+        assertTrue(titleUrl.queryParameter("or").orEmpty().contains("action"))
+        val genreUrl = plain.genreUrl!!.toHttpUrl()
+        assertEquals("eq.true", genreUrl.queryParameter("is_published"))
+        assertEquals("200", genreUrl.queryParameter("limit"))
+        assertTrue(genreUrl.queryParameter("genres").orEmpty().contains("action"))
+
+        val year = planSearch("2025")
+        assertNull(year.catalogUrl)
+        assertNotNull(year.titleUrl)
+        assertNotNull(year.genreUrl)
+        val yearUrl = year.yearUrl!!.toHttpUrl()
+        assertEquals("eq.true", yearUrl.queryParameter("is_published"))
+        assertEquals("200", yearUrl.queryParameter("limit"))
+        assertEquals("eq.2025", yearUrl.queryParameter("year"))
+    }
+
+    @Test
+    fun `empty text catalog applies filters sorting and pagination`() {
+        val catalog = (1..15).map { index ->
+            anime(
+                id = "a$index",
+                title = "أنمي $index",
+                rating = index.toDouble(),
+                status = if (index % 3 == 0) "completed" else "ongoing",
+                genres = if (index % 2 == 0) listOf("أكشن") else listOf("دراما"),
+            )
+        }
+        val plan = planSearch("")
+        assertNotNull(plan.catalogUrl)
+
+        val filtered = filterAndSortAnime(catalog, "ongoing", "أكشن", "rating")
+        assertEquals(listOf("a14", "a10", "a8", "a4", "a2"), filtered.map { it.id })
+
+        val page = pageSlice(filtered, 1, 12)
+        assertEquals(listOf("a14", "a10", "a8", "a4", "a2"), page.items.map { it.id })
+        assertFalse(page.hasNext)
+        assertTrue(pageSlice(catalog, 1, 12).hasNext)
+
+        val fullCatalog = (1..13).map { index -> anime("a$index", "أنمي $index", rating = index.toDouble()) }
+        val first = pageSlice(fullCatalog, 1, 12)
+        assertEquals(12, first.items.size)
+        assertTrue(first.hasNext)
+        assertEquals(listOf("a13"), pageSlice(fullCatalog, 2, 12).items.map { it.id })
+        assertFalse(pageSlice(fullCatalog, 2, 12).hasNext)
+    }
+
+    @Test
     fun `search results merge first occurrence then filter and sort`() {
         val a = anime("a", "ب", rating = 8.5, status = "ongoing", genres = listOf("أكشن"), createdAt = "2026-01-01T00:00:00+00:00")
         val b = anime("b", "أ", rating = 9.0, status = "completed", genres = listOf("دراما"), createdAt = "2026-01-03T00:00:00+00:00")
