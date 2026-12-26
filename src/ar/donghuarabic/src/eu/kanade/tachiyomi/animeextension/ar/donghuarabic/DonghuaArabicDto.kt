@@ -38,8 +38,6 @@ internal data class EpisodeDto(
     val title: String? = null,
     @SerialName("created_at")
     val createdAt: String? = null,
-    @SerialName("is_published")
-    val isPublished: Boolean? = null,
     @SerialName("content_type")
     val contentType: String? = null,
     @SerialName("video_sources")

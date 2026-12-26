@@ -7,7 +7,6 @@ import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import keiyoushi.utils.parseAs
 import kotlinx.serialization.json.Json
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -17,6 +16,7 @@ import org.junit.BeforeClass
 import org.junit.Test
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.addSingleton
+import java.util.Locale
 
 class DonghuaArabicParsingTest {
 
@@ -167,7 +167,7 @@ class DonghuaArabicParsingTest {
         assertNull(plan.genreUrl)
         assertNull(plan.yearUrl)
 
-        val url = catalog!!.toHttpUrl()
+        val url = catalog!!
         assertEquals("anime", url.pathSegments.last())
         assertEquals("eq.true", url.queryParameter("is_published"))
         assertEquals("200", url.queryParameter("limit"))
@@ -177,32 +177,38 @@ class DonghuaArabicParsingTest {
     }
 
     @Test
-    fun `search planning queries title genre and year only for non empty text`() {
-        val plain = planSearch("action")
-        assertNull(plain.catalogUrl)
-        assertNull(plain.yearUrl)
-        val titleUrl = plain.titleUrl!!.toHttpUrl()
+    fun `non empty search plans title and genre queries without a year query`() {
+        val plan = planSearch("action")
+        assertNull(plan.catalogUrl)
+        assertNull(plan.yearUrl)
+
+        val titleUrl = plan.titleUrl!!
         assertEquals("anime", titleUrl.pathSegments.last())
         assertEquals("eq.true", titleUrl.queryParameter("is_published"))
         assertEquals("200", titleUrl.queryParameter("limit"))
         assertTrue(titleUrl.queryParameter("or").orEmpty().contains("action"))
-        val genreUrl = plain.genreUrl!!.toHttpUrl()
+
+        val genreUrl = plan.genreUrl!!
         assertEquals("eq.true", genreUrl.queryParameter("is_published"))
         assertEquals("200", genreUrl.queryParameter("limit"))
         assertTrue(genreUrl.queryParameter("genres").orEmpty().contains("action"))
+    }
 
-        val year = planSearch("2025")
-        assertNull(year.catalogUrl)
-        assertNotNull(year.titleUrl)
-        assertNotNull(year.genreUrl)
-        val yearUrl = year.yearUrl!!.toHttpUrl()
+    @Test
+    fun `year search adds a published year query`() {
+        val plan = planSearch("2025")
+        assertNull(plan.catalogUrl)
+        assertNotNull(plan.titleUrl)
+        assertNotNull(plan.genreUrl)
+
+        val yearUrl = plan.yearUrl!!
         assertEquals("eq.true", yearUrl.queryParameter("is_published"))
         assertEquals("200", yearUrl.queryParameter("limit"))
         assertEquals("eq.2025", yearUrl.queryParameter("year"))
     }
 
     @Test
-    fun `empty text catalog applies filters sorting and pagination`() {
+    fun `empty text catalog filters by status and genre and sorts by rating`() {
         val catalog = (1..15).map { index ->
             anime(
                 id = "a$index",
@@ -212,23 +218,39 @@ class DonghuaArabicParsingTest {
                 genres = if (index % 2 == 0) listOf("أكشن") else listOf("دراما"),
             )
         }
-        val plan = planSearch("")
-        assertNotNull(plan.catalogUrl)
 
         val filtered = filterAndSortAnime(catalog, "ongoing", "أكشن", "rating")
         assertEquals(listOf("a14", "a10", "a8", "a4", "a2"), filtered.map { it.id })
+    }
+
+    @Test
+    fun `empty text catalog pagination ends when filtered results fit one page`() {
+        val catalog = (1..15).map { index ->
+            anime(
+                id = "a$index",
+                title = "أنمي $index",
+                rating = index.toDouble(),
+                status = if (index % 3 == 0) "completed" else "ongoing",
+                genres = if (index % 2 == 0) listOf("أكشن") else listOf("دراما"),
+            )
+        }
+        val filtered = filterAndSortAnime(catalog, "ongoing", "أكشن", "rating")
 
         val page = pageSlice(filtered, 1, 12)
         assertEquals(listOf("a14", "a10", "a8", "a4", "a2"), page.items.map { it.id })
         assertFalse(page.hasNext)
+    }
+
+    @Test
+    fun `catalog pagination slices twelve entries and reports whether more remain`() {
+        val catalog = (1..13).map { index -> anime("a$index", "أنمي $index", rating = index.toDouble()) }
         assertTrue(pageSlice(catalog, 1, 12).hasNext)
 
-        val fullCatalog = (1..13).map { index -> anime("a$index", "أنمي $index", rating = index.toDouble()) }
-        val first = pageSlice(fullCatalog, 1, 12)
+        val first = pageSlice(catalog, 1, 12)
         assertEquals(12, first.items.size)
         assertTrue(first.hasNext)
-        assertEquals(listOf("a13"), pageSlice(fullCatalog, 2, 12).items.map { it.id })
-        assertFalse(pageSlice(fullCatalog, 2, 12).hasNext)
+        assertEquals(listOf("a13"), pageSlice(catalog, 2, 12).items.map { it.id })
+        assertFalse(pageSlice(catalog, 2, 12).hasNext)
     }
 
     @Test
@@ -313,7 +335,7 @@ class DonghuaArabicParsingTest {
         val episodes = buildList {
             for (index in 1..13) {
                 val id = "a$index"
-                val created = "2026-05-08T%02d:00:00+00:00".format(index)
+                val created = "2026-05-08T%02d:00:00+00:00".format(Locale.ROOT, index)
                 add(episode(animeId = id, created = created))
                 add(episode(animeId = id, created = created))
             }
@@ -352,39 +374,49 @@ class DonghuaArabicParsingTest {
     }
 
     @Test
-    fun `episode route urls resolve pv numeric and uuid published episodes`() {
-        val pv = episodeRouteUrl("anime-1", "pv")
-        assertNotNull(pv)
-        val pvUrl = pv!!.toHttpUrl()
+    fun `episode route pv resolves a published trailer`() {
+        val pvUrl = episodeRouteUrl("anime-1", "pv")!!
         assertEquals("episodes", pvUrl.pathSegments.last())
         assertEquals("eq.anime-1", pvUrl.queryParameter("anime_id"))
         assertEquals("eq.trailer", pvUrl.queryParameter("content_type"))
         assertEquals("eq.true", pvUrl.queryParameter("is_published"))
         assertEquals("1", pvUrl.queryParameter("limit"))
         assertNull(pvUrl.queryParameter("episode_number"))
+    }
 
-        val numericUrl = episodeRouteUrl("anime-1", "1")!!.toHttpUrl()
+    @Test
+    fun `episode route numeric resolves a published episode excluding trailers`() {
+        val numericUrl = episodeRouteUrl("anime-1", "1")!!
         assertEquals("eq.anime-1", numericUrl.queryParameter("anime_id"))
         assertEquals("eq.1", numericUrl.queryParameter("episode_number"))
         assertEquals("neq.trailer", numericUrl.queryParameter("content_type"))
         assertEquals("eq.true", numericUrl.queryParameter("is_published"))
         assertEquals("1", numericUrl.queryParameter("limit"))
         assertNull(numericUrl.queryParameter("id"))
+    }
 
-        val decimalUrl = episodeRouteUrl("anime-1", "12.5")!!.toHttpUrl()
+    @Test
+    fun `episode route decimal resolves a published episode excluding trailers`() {
+        val decimalUrl = episodeRouteUrl("anime-1", "12.5")!!
         assertEquals("eq.12.5", decimalUrl.queryParameter("episode_number"))
         assertEquals("neq.trailer", decimalUrl.queryParameter("content_type"))
         assertEquals("eq.true", decimalUrl.queryParameter("is_published"))
+    }
 
+    @Test
+    fun `episode route uuid resolves a published episode by id`() {
         val uuid = "8ab4d050-560e-4830-8f65-0b4d5e94ce69"
-        val uuidUrl = episodeRouteUrl("anime-1", uuid)!!.toHttpUrl()
+        val uuidUrl = episodeRouteUrl("anime-1", uuid)!!
         assertEquals("eq.$uuid", uuidUrl.queryParameter("id"))
         assertEquals("eq.true", uuidUrl.queryParameter("is_published"))
         assertEquals("1", uuidUrl.queryParameter("limit"))
         assertNull(uuidUrl.queryParameter("anime_id"))
         assertNull(uuidUrl.queryParameter("content_type"))
         assertNull(uuidUrl.queryParameter("episode_number"))
+    }
 
+    @Test
+    fun `episode route rejects invalid segments`() {
         assertNull(episodeRouteUrl("anime-1", "invalid"))
         assertNull(episodeRouteUrl("anime-1", ""))
     }
@@ -560,7 +592,6 @@ class DonghuaArabicParsingTest {
               "episode_end": 3.0,
               "title": "الحلقة الأولى",
               "created_at": "2026-05-08T17:11:19.944726+00:00",
-              "is_published": true,
               "content_type": "episode",
               "video_sources": [
                 {"name": "Dailymotion", "url": "https://dai.ly/x9abc1"},

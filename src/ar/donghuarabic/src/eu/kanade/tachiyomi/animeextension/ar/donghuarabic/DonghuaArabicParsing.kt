@@ -2,6 +2,8 @@ package eu.kanade.tachiyomi.animeextension.ar.donghuarabic
 
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import java.math.BigDecimal
 import java.net.URI
 import java.net.URLDecoder
@@ -440,4 +442,88 @@ private fun videasEmbedUrl(raw: String): String? {
     val value = extractIframeSrc(raw).ifBlank { raw }.trim()
     val match = VIDEAS_EMBED_REGEX.find(value) ?: return null
     return "https://app.videas.com/embed/${match.groupValues[1]}/"
+}
+
+internal const val SELECT_ANIME = "id,title,title_en,description,cover_image,banner_image,genres,rating,status,slug,created_at"
+internal const val SELECT_EPISODE_SOURCES = "anime_id,episode_number,episode_end,title,created_at,content_type,video_sources"
+private const val SUPABASE_URL = "https://bufmsnhskftbrjvagftv.supabase.co/rest/v1"
+internal val PUBLISHED_FILTER = "is_published" to "eq.true"
+
+private fun postgrestQuoted(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+internal data class SearchPlan(
+    val catalogUrl: HttpUrl? = null,
+    val titleUrl: HttpUrl? = null,
+    val genreUrl: HttpUrl? = null,
+    val yearUrl: HttpUrl? = null,
+)
+
+internal fun planSearch(rawQuery: String): SearchPlan {
+    val query = sanitizeSearchQuery(rawQuery)
+    if (query.isEmpty()) {
+        val catalogUrl = supabaseUrl(
+            "anime",
+            "select" to SELECT_ANIME,
+            PUBLISHED_FILTER,
+            "limit" to "200",
+        )
+        return SearchPlan(catalogUrl = catalogUrl)
+    }
+    val titleUrl = supabaseUrl(
+        "anime",
+        "select" to SELECT_ANIME,
+        PUBLISHED_FILTER,
+        "or" to "(title.ilike.%$query%,title_en.ilike.%$query%,description.ilike.%$query%)",
+        "limit" to "200",
+    )
+    val genreUrl = supabaseUrl(
+        "anime",
+        "select" to SELECT_ANIME,
+        PUBLISHED_FILTER,
+        "genres" to "cs.{${postgrestQuoted(query)}}",
+        "limit" to "200",
+    )
+    val yearUrl = if (isYearQuery(query)) {
+        supabaseUrl(
+            "anime",
+            "select" to SELECT_ANIME,
+            PUBLISHED_FILTER,
+            "year" to "eq.${query.toInt(10)}",
+            "limit" to "200",
+        )
+    } else {
+        null
+    }
+    return SearchPlan(titleUrl = titleUrl, genreUrl = genreUrl, yearUrl = yearUrl)
+}
+
+internal fun supabaseUrl(table: String, vararg params: Pair<String, String>): HttpUrl {
+    val builder = "$SUPABASE_URL/$table".toHttpUrl().newBuilder()
+    params.forEach { (key, value) -> builder.addQueryParameter(key, value) }
+    return builder.build()
+}
+
+internal fun episodeRouteUrl(animeId: String, segment: String): HttpUrl? {
+    val number = segment.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val routeParams = when {
+        segment.equals("pv", ignoreCase = true) -> arrayOf(
+            "anime_id" to "eq.$animeId",
+            "content_type" to "eq.trailer",
+            "order" to "created_at.asc",
+        )
+        number != null -> arrayOf(
+            "anime_id" to "eq.$animeId",
+            "episode_number" to "eq.${formatEpisodeNumber(number)}",
+            "content_type" to "neq.trailer",
+        )
+        isUuid(segment) -> arrayOf("id" to "eq.$segment")
+        else -> return null
+    }
+    return supabaseUrl(
+        "episodes",
+        "select" to SELECT_EPISODE_SOURCES,
+        *routeParams,
+        PUBLISHED_FILTER,
+        "limit" to "1",
+    )
 }
