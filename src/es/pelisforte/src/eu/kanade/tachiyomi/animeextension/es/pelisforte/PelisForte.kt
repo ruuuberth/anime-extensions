@@ -2,20 +2,7 @@ package eu.kanade.tachiyomi.animeextension.es.pelisforte
 
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceScreen
-import aniyomi.lib.burstcloudextractor.BurstCloudExtractor
-import aniyomi.lib.doodextractor.DoodExtractor
-import aniyomi.lib.fastreamextractor.FastreamExtractor
-import aniyomi.lib.filemoonextractor.FilemoonExtractor
-import aniyomi.lib.mp4uploadextractor.Mp4uploadExtractor
-import aniyomi.lib.okruextractor.OkruExtractor
-import aniyomi.lib.streamlareextractor.StreamlareExtractor
-import aniyomi.lib.streamtapeextractor.StreamTapeExtractor
-import aniyomi.lib.streamwishextractor.StreamWishExtractor
-import aniyomi.lib.upstreamextractor.UpstreamExtractor
-import aniyomi.lib.uqloadextractor.UqloadExtractor
-import aniyomi.lib.vidguardextractor.VidGuardExtractor
-import aniyomi.lib.voeextractor.VoeExtractor
-import aniyomi.lib.youruploadextractor.YourUploadExtractor
+import aniyomi.lib.serverresolver.ServerVideoResolver
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilter
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
@@ -36,7 +23,6 @@ import okhttp3.Request
 import okhttp3.Response
 import org.jsoup.nodes.Element
 import kotlin.text.ifEmpty
-import kotlin.text.lowercase
 
 @Source
 abstract class PelisForte :
@@ -171,57 +157,10 @@ abstract class PelisForte :
     }
 
     /*--------------------------------Video extractors------------------------------------*/
-    private val voeExtractor by lazy { VoeExtractor(client, headers) }
-    private val filemoonExtractor by lazy { FilemoonExtractor(client) }
-    private val uqloadExtractor by lazy { UqloadExtractor(client) }
-    private val mp4uploadExtractor by lazy { Mp4uploadExtractor(client) }
-    private val doodExtractor by lazy { DoodExtractor(client) }
-    private val streamlareExtractor by lazy { StreamlareExtractor(client) }
-    private val yourUploadExtractor by lazy { YourUploadExtractor(client) }
-    private val burstCloudExtractor by lazy { BurstCloudExtractor(client) }
-    private val fastreamExtractor by lazy { FastreamExtractor(client, headers) }
-    private val upstreamExtractor by lazy { UpstreamExtractor(client) }
-    private val streamTapeExtractor by lazy { StreamTapeExtractor(client) }
-    private val vidGuardExtractor by lazy { VidGuardExtractor(client) }
-
     private suspend fun serverVideoResolver(url: String, prefix: String = "", referer: String): List<Video> {
-        val matched = conventions.firstOrNull { (_, names) -> names.any { it.lowercase() in url.lowercase() } }?.first
         val newHeaders = headers.newBuilder().add("Referer", referer).build()
-        return when (matched) {
-            "voe" -> voeExtractor.videosFromUrl(url, "$prefix ")
-            "okru" -> OkruExtractor(client, newHeaders).videosFromUrl(url, prefix)
-            "filemoon" -> filemoonExtractor.videosFromUrl(url, prefix = "$prefix Filemoon:")
-            "uqload" -> uqloadExtractor.videosFromUrl(url, prefix)
-            "mp4upload" -> mp4uploadExtractor.videosFromUrl(url, newHeaders, prefix = "$prefix ")
-            "streamwish" -> StreamWishExtractor(client, newHeaders).videosFromUrl(url, videoNameGen = { "$prefix StreamWish:$it" })
-            "doodstream" -> doodExtractor.videosFromUrl(url, "$prefix DoodStream")
-            "streamlare" -> streamlareExtractor.videosFromUrl(url, prefix)
-            "yourupload" -> yourUploadExtractor.videoFromUrl(url, headers = newHeaders, prefix = "$prefix ")
-            "burstcloud" -> burstCloudExtractor.videoFromUrl(url, headers = newHeaders, prefix = "$prefix ")
-            "fastream" -> fastreamExtractor.videosFromUrl(url, prefix = "$prefix Fastream:")
-            "upstream" -> upstreamExtractor.videosFromUrl(url, prefix = "$prefix ")
-            "streamtape" -> streamTapeExtractor.videosFromUrl(url, quality = "$prefix StreamTape")
-            "vidguard" -> vidGuardExtractor.videosFromUrl(url, prefix = "$prefix ")
-            else -> emptyList()
-        }
+        return ServerVideoResolver(client, newHeaders).resolve(url, prefix) ?: emptyList()
     }
-
-    private val conventions = listOf(
-        "voe" to listOf("voe", "tubelessceliolymph", "simpulumlamerop", "urochsunloath", "nathanfromsubject", "yip.", "metagnathtuggers", "donaldlineelse"),
-        "okru" to listOf("ok.ru", "okru"),
-        "filemoon" to listOf("filemoon", "moonplayer", "moviesm4u", "files.im"),
-        "uqload" to listOf("uqload"),
-        "mp4upload" to listOf("mp4upload"),
-        "streamwish" to listOf("wishembed", "streamwish", "strwish", "wish", "Kswplayer", "Swhoi", "Multimovies", "Uqloads", "neko-stream", "swdyu", "iplayerhls", "streamgg"),
-        "doodstream" to listOf("doodstream", "dood.", "ds2play", "doods.", "ds2play", "ds2video", "dooood", "d000d", "d0000d"),
-        "streamlare" to listOf("streamlare", "slmaxed"),
-        "yourupload" to listOf("yourupload", "upload"),
-        "burstcloud" to listOf("burstcloud", "burst"),
-        "fastream" to listOf("fastream"),
-        "upstream" to listOf("upstream"),
-        "streamtape" to listOf("streamtape", "stp", "stape", "shavetape"),
-        "vidguard" to listOf("vembed", "guard", "listeamed", "bembed", "vgfplay", "bembed"),
-    )
 
     override fun List<Video>.sortVideos(): List<Video> {
         val quality = preferences.getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT)!!

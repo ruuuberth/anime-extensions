@@ -19,13 +19,7 @@ yuzono {
 }
 
 dependencies {
-    implementation(project(":lib:uqloadextractor"))
-    implementation(project(":lib:mp4uploadextractor"))
-    implementation(project(":lib:okruextractor"))
-    implementation(project(":lib:streamtapeextractor"))
-    implementation(project(":lib:filemoonextractor"))
-    implementation(project(":lib:voeextractor"))
-    implementation(project(":lib:streamwishextractor"))
+    implementation(project(":lib:serverresolver"))
     implementation(project(":lib:mixdropextractor"))
     implementation(project(":lib:doodextractor"))
     implementation(project(":lib:universalextractor"))

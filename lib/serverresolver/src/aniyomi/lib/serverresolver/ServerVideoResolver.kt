@@ -46,7 +46,7 @@ class ServerVideoResolver(
     private val streamSilkExtractor by lazy { StreamSilkExtractor(client) }
     private val vidGuardExtractor by lazy { VidGuardExtractor(client) }
 
-    internal fun match(url: String, serverName: String? = null): String? {
+    fun match(url: String, serverName: String? = null): String? {
         val source = (serverName?.ifEmpty { url } ?: url).lowercase()
         return conventions.firstOrNull { (_, names) -> names.any { it.lowercase() in source } }?.first
     }
@@ -116,11 +116,11 @@ class ServerVideoResolver(
         internal val conventions = listOf(
             "voe" to listOf("voe", "tubelessceliolymph", "simpulumlamerop", "urochsunloath", "nathanfromsubject", "yip.", "metagnathtuggers", "donaldlineelse"),
             "okru" to listOf("ok.ru", "okru"),
-            "filemoon" to listOf("filemoon", "moonplayer", "moviesm4u", "files.im"),
+            "filemoon" to listOf("filemoon", "moonplayer", "moviesm4u", "files.im", "bysezoxexe"),
             "amazon" to listOf("amazon", "amz"),
             "uqload" to listOf("uqload"),
             "mp4upload" to listOf("mp4upload"),
-            "streamwish" to listOf("wishembed", "streamwish", "strwish", "wish", "Kswplayer", "Swhoi", "Multimovies", "Uqloads", "neko-stream", "swdyu", "iplayerhls", "streamgg"),
+            "streamwish" to listOf("wishembed", "streamwish", "strwish", "wish", "Kswplayer", "Swhoi", "Multimovies", "Uqloads", "neko-stream", "swdyu", "iplayerhls", "streamgg", "streamw"),
             "doodstream" to listOf("doodstream", "dood.", "ds2play", "doods.", "ds2video", "dooood", "d000d", "d0000d"),
             "streamlare" to listOf("streamlare", "slmaxed"),
             "yourupload" to listOf("yourupload", "upload"),
@@ -128,8 +128,8 @@ class ServerVideoResolver(
             "fastream" to listOf("fastream"),
             "upstream" to listOf("upstream"),
             "streamsilk" to listOf("streamsilk"),
-            "streamtape" to listOf("streamtape", "stp", "stape", "shavetape"),
-            "vidhide" to listOf("ahvsh", "streamhide", "guccihide", "streamvid", "vidhide", "kinoger", "smoothpre", "dhtpre", "peytonepre", "earnvids", "ryderjet"),
+            "streamtape" to listOf("streamtape", "stp", "stape", "shavetape", "streamadblock"),
+            "vidhide" to listOf("ahvsh", "streamhide", "guccihide", "streamvid", "vidhide", "kinoger", "smoothpre", "dhtpre", "peytonepre", "earnvids", "ryderjet", "hgcloud", "hglink", "minochinos", "movearnpre", "dintezuvio"),
             "vidguard" to listOf("vembed", "guard", "listeamed", "bembed", "vgfplay"),
         )
     }

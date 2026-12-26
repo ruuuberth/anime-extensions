@@ -3,17 +3,9 @@ package eu.kanade.tachiyomi.animeextension.es.latanime
 import android.util.Base64
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceScreen
-import aniyomi.lib.doodextractor.DoodExtractor
-import aniyomi.lib.filemoonextractor.FilemoonExtractor
 import aniyomi.lib.mixdropextractor.MixDropExtractor
-import aniyomi.lib.mp4uploadextractor.Mp4uploadExtractor
-import aniyomi.lib.okruextractor.OkruExtractor
-import aniyomi.lib.streamwishextractor.StreamWishExtractor
+import aniyomi.lib.serverresolver.ServerVideoResolver
 import aniyomi.lib.universalextractor.UniversalExtractor
-import aniyomi.lib.uqloadextractor.UqloadExtractor
-import aniyomi.lib.vidguardextractor.VidGuardExtractor
-import aniyomi.lib.voeextractor.VoeExtractor
-import aniyomi.lib.youruploadextractor.YourUploadExtractor
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilter
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
@@ -24,7 +16,6 @@ import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.util.asJsoup
 import keiyoushi.annotation.Source
 import keiyoushi.utils.ParsedAnimeHttpLegacySource
-import keiyoushi.utils.catchingFlatMapBlocking
 import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.parallelCatchingFlatMapBlocking
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -278,15 +269,7 @@ abstract class Latanime :
     }
 
     /*--------------------------------Video extractors------------------------------------*/
-    private val okruExtractor by lazy { OkruExtractor(client) }
-    private val mp4uploadExtractor by lazy { Mp4uploadExtractor(client) }
-    private val voeExtractor by lazy { VoeExtractor(client, headers) }
-    private val uqloadExtractor by lazy { UqloadExtractor(client) }
-    private val doodExtractor by lazy { DoodExtractor(client) }
-    private val yourUploadExtractor by lazy { YourUploadExtractor(client) }
-    private val filemoonExtractor by lazy { FilemoonExtractor(client) }
-    private val streamWishExtractor by lazy { StreamWishExtractor(client, headers) }
-    private val vidGuardExtractor by lazy { VidGuardExtractor(client) }
+    private val serverResolver by lazy { ServerVideoResolver(client, headers) }
     private val mixDropExtractor by lazy { MixDropExtractor(client) }
     private val universalExtractor by lazy { UniversalExtractor(client) }
 
@@ -294,53 +277,28 @@ abstract class Latanime :
 
     override fun videoListParse(response: Response): List<Video> {
         val document = response.asJsoup()
-        return document.select(videoListSelector())
-            .mapNotNull { videoElement ->
-                val serverTitle = videoElement.ownText()
-                val url = runCatching {
-                    String(Base64.decode(videoElement.attr("data-player"), Base64.DEFAULT))
-                }.getOrNull() ?: return@mapNotNull null
-                val matched = conventions.firstOrNull { (_, names) -> names.any { it.lowercase() in url.lowercase() || it.lowercase() in serverTitle.lowercase() } }?.first
-                Triple(matched, serverTitle, url)
-            }
-            .partition { it.first != null }
-            .let { (matched, unmatched) ->
-                val extractors = matched.parallelCatchingFlatMapBlocking { (matched, serverTitle, url) ->
-                    val prefix = "$serverTitle - "
-                    when (matched) {
-                        "voe" -> voeExtractor.videosFromUrl(url, "$prefix ")
-                        "okru" -> okruExtractor.videosFromUrl(url, prefix)
-                        "filemoon" -> filemoonExtractor.videosFromUrl(url, prefix = "$prefix Filemoon:")
-                        "mp4upload" -> mp4uploadExtractor.videosFromUrl(url, headers, prefix = "$prefix ")
-                        "uqload" -> uqloadExtractor.videosFromUrl(url, prefix)
-                        "doodstream" -> doodExtractor.videosFromUrl(url, "$prefix DoodStream")
-                        "yourupload" -> yourUploadExtractor.videoFromUrl(url, headers = headers, prefix = "$prefix ")
-                        "streamwish" -> streamWishExtractor.videosFromUrl(url, videoNameGen = { "$prefix StreamWish:$it" })
-                        "vidguard" -> vidGuardExtractor.videosFromUrl(url, prefix = "$prefix ")
-                        "mixdrop" -> mixDropExtractor.videosFromUrl(url, prefix = prefix)
-                        else -> emptyList()
-                    }
-                }
-                val universal = unmatched.catchingFlatMapBlocking { (_, serverTitle, url) ->
-                    val prefix = "$serverTitle - "
-                    universalExtractor.videosFromUrl(url, headers, prefix = "$prefix ")
-                }
-                extractors + universal
-            }
+        val players = document.select(videoListSelector()).mapNotNull { videoElement ->
+            val serverTitle = videoElement.ownText()
+            val url = runCatching {
+                String(Base64.decode(videoElement.attr("data-player"), Base64.DEFAULT))
+            }.getOrNull() ?: return@mapNotNull null
+            serverTitle to url
+        }
+        return players.parallelCatchingFlatMapBlocking { (serverTitle, url) ->
+            resolveVideo(url, serverTitle)
+        }
     }
 
-    private val conventions = listOf(
-        "voe" to listOf("voe", "tubelessceliolymph", "simpulumlamerop", "urochsunloath", "nathanfromsubject", "yip.", "metagnathtuggers", "donaldlineelse"),
-        "okru" to listOf("ok.ru", "okru"),
-        "filemoon" to listOf("filemoon", "moonplayer", "moviesm4u", "files.im"),
-        "mp4upload" to listOf("mp4upload", "mp4"),
-        "uqload" to listOf("uqload"),
-        "doodstream" to listOf("doodstream", "dood.", "ds2play", "doods.", "ds2video", "dooood", "d000d", "d0000d"),
-        "yourupload" to listOf("yourupload", "upload"),
-        "streamwish" to listOf("wishembed", "streamwish", "strwish", "wish", "Kswplayer", "Swhoi", "Multimovies", "Uqloads", "neko-stream", "swdyu", "iplayerhls", "streamgg"),
-        "vidguard" to listOf("vembed", "guard", "listeamed", "bembed", "vgfplay"),
-        "mixdrop" to listOf("mixdrop", "mxdrop"),
-    )
+    private suspend fun resolveVideo(url: String, serverTitle: String): List<Video> {
+        val prefix = "$serverTitle - "
+        serverResolver.resolve(url, prefix, serverName = serverTitle)?.let { return it }
+        val source = (url + " " + serverTitle).lowercase()
+        return if ("mixdrop" in source || "mxdrop" in source) {
+            mixDropExtractor.videosFromUrl(url, prefix = prefix)
+        } else {
+            universalExtractor.videosFromUrl(url, headers, prefix = "$prefix ")
+        }
+    }
 
     override fun videoListSelector() = "li#play-video > a.play-video"
 
