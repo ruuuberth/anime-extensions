@@ -118,6 +118,75 @@ class EnNovelasParsingTest {
     }
 
     @Test
+    fun `a malformed episode between valid ones in a page without seasons is skipped`() {
+        val missingLink = """<div class="block-post"></div>"""
+        val result = EnNovelasParsing.loadEpisodes(
+            document(
+                episode("7", "Cap 7", "/cap-7") +
+                    missingLink +
+                    episode("8", "Cap 8", "/cap-8"),
+            ),
+        ) { error("should not fetch seasons") }
+
+        assertEquals(listOf("/cap-7", "/cap-8"), result.episodes.map { it.url })
+        assertEquals(listOf("Cap 7", "Cap 8"), result.episodes.map { it.name })
+        assertEquals(listOf(7f, 8f), result.episodes.map { it.number })
+        assertEquals(1, result.failures.size)
+        assertTrue(result.failures.single().error is IllegalStateException)
+    }
+
+    @Test
+    fun `chapter titles are skipped when malformed in a page without seasons`() {
+        val missingTitle = """
+            <div class="block-post"><a href="/cap-8">
+                <span class="episodeNum"><span>Temporada</span><span>8</span></span>
+            </a></div>
+        """.trimIndent()
+        val result = EnNovelasParsing.loadEpisodes(
+            document(
+                episode("7", "Cap 7", "/cap-7") +
+                    missingTitle +
+                    episode("9", "Cap 9", "/cap-9"),
+            ),
+        ) { error("should not fetch seasons") }
+
+        assertEquals(listOf("/cap-7", "/cap-9"), result.episodes.map { it.url })
+        assertEquals(listOf(7f, 9f), result.episodes.map { it.number })
+        assertEquals(1, result.failures.size)
+        assertTrue(result.failures.single().error is IllegalArgumentException)
+    }
+
+    @Test
+    fun `a non-numeric episode badge is recorded as a failure without stopping the page`() {
+        val result = EnNovelasParsing.loadEpisodes(
+            document(
+                episode("7", "Cap 7", "/cap-7") +
+                    episode("E", "Cap 8", "/cap-8") +
+                    episode("9", "Cap 9", "/cap-9"),
+            ),
+        ) { error("should not fetch seasons") }
+
+        assertEquals(listOf("/cap-7", "/cap-9"), result.episodes.map { it.url })
+        assertEquals(listOf("Cap 7", "Cap 9"), result.episodes.map { it.name })
+        assertEquals(listOf(7f, 9f), result.episodes.map { it.number })
+        val failure = result.failures.single()
+        assertTrue(failure.error is IllegalArgumentException)
+        assertTrue(failure.season.id.isEmpty())
+    }
+
+    @Test
+    fun `cancellation is not swallowed as a season failure`() {
+        val cancellation = kotlinx.coroutines.CancellationException("stop")
+
+        try {
+            EnNovelasParsing.loadEpisodes(document(seasonsHtml)) { throw cancellation }
+            org.junit.Assert.fail("CancellationException should be rethrown")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            assertEquals("stop", e.message)
+        }
+    }
+
+    @Test
     fun `a season without episode blocks records no failure and does not consume episode numbers`() {
         val requested = mutableListOf<String>()
         val result = EnNovelasParsing.loadEpisodes(document(seasonsHtml)) { season ->
