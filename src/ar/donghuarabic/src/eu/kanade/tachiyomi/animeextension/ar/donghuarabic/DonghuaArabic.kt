@@ -219,7 +219,7 @@ abstract class DonghuaArabic : Source() {
                 HosterProvider.UNKNOWN,
                 -> emptyList()
             }
-        }.getOrDefault(emptyList())
+        }.onFailure { Log.e(TAG, "Failed to extract videos from provider $provider", it) }.getOrDefault(emptyList())
     }
 
     override fun getAnimeUrl(anime: SAnime): String {
@@ -244,11 +244,11 @@ abstract class DonghuaArabic : Source() {
 
     private suspend fun fetchAnimeList(url: String): List<AnimeDto> = runCatching {
         client.get(url, supabaseHeaders).bodyString().parseAs<List<AnimeDto>>(json)
-    }.onFailure { Log.e(TAG, "Failed to fetch anime list", it) }.getOrDefault(emptyList())
+    }.onFailure { Log.e(TAG, "Failed to fetch anime list from $url", it) }.getOrDefault(emptyList())
 
     private suspend fun fetchEpisodeList(url: String): List<EpisodeDto> = runCatching {
         client.get(url, supabaseHeaders).bodyString().parseAs<List<EpisodeDto>>(json)
-    }.onFailure { Log.e(TAG, "Failed to fetch episode list", it) }.getOrDefault(emptyList())
+    }.onFailure { Log.e(TAG, "Failed to fetch episode list from $url", it) }.getOrDefault(emptyList())
 
     private suspend fun fetchAnimeId(slug: String): String? {
         val url = supabaseUrl(
@@ -263,7 +263,7 @@ abstract class DonghuaArabic : Source() {
                 .parseAs<List<AnimeIdDto>>(json)
                 .firstOrNull()
                 ?.id
-        }.onFailure { Log.e(TAG, "Failed to fetch anime id", it) }.getOrNull()?.takeIf { it.isNotBlank() }
+        }.onFailure { Log.e(TAG, "Failed to fetch anime id from $url", it) }.getOrNull()?.takeIf { it.isNotBlank() }
     }
 
     private suspend fun fetchEpisodeForRoute(animeId: String, segment: String): EpisodeDto? {
