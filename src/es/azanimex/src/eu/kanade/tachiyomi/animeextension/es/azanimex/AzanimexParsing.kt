@@ -1,7 +1,9 @@
 package eu.kanade.tachiyomi.animeextension.es.azanimex
 
 import eu.kanade.tachiyomi.animesource.model.SAnime
+import keiyoushi.utils.isSameHostAs
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
@@ -90,6 +92,16 @@ internal object AzanimexParsing {
     }
 
     fun hasNextPage(document: Document): Boolean = document.selectFirst(NEXT_PAGE_SELECTOR) != null
+
+    fun searchQueryFromUrl(query: String, baseUrl: String): String? {
+        val url = query.toHttpUrlOrNull() ?: return null
+        if (url.scheme != "http" && url.scheme != "https") return null
+        if (!url.isSameHostAs(baseUrl, ignoreWww = true)) {
+            throw Exception("Unsupported url")
+        }
+        return url.pathSegments.lastOrNull { it.isNotBlank() }
+            ?: throw Exception("Unsupported url")
+    }
 
     fun searchUrl(
         baseUrl: String,
