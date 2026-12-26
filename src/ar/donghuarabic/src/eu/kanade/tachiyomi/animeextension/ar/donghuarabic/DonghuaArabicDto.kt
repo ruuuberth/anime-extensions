@@ -15,16 +15,11 @@ internal data class AnimeDto(
     @SerialName("banner_image")
     val bannerImage: String? = null,
     val genres: List<String>? = null,
-    @SerialName("episodes_count")
-    val episodesCount: Int? = null,
     val rating: Double? = null,
     val status: String? = null,
-    val year: Int? = null,
     val slug: String = "",
     @SerialName("created_at")
     val createdAt: String? = null,
-    @SerialName("is_published")
-    val isPublished: Boolean? = null,
 )
 
 @Serializable
@@ -34,19 +29,15 @@ internal data class AnimeIdDto(
 
 @Serializable
 internal data class EpisodeDto(
-    val id: String = "",
     @SerialName("anime_id")
     val animeId: String = "",
     @SerialName("episode_number")
     val episodeNumber: Double? = null,
     @SerialName("episode_end")
     val episodeEnd: Double? = null,
-    val quality: String? = null,
     val title: String? = null,
     @SerialName("created_at")
     val createdAt: String? = null,
-    @SerialName("show_in_latest_updates")
-    val showInLatestUpdates: Boolean? = null,
     @SerialName("is_published")
     val isPublished: Boolean? = null,
     @SerialName("content_type")

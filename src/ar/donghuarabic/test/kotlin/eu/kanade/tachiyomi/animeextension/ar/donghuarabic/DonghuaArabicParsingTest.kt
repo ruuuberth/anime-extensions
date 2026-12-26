@@ -58,7 +58,6 @@ class DonghuaArabicParsingTest {
     }
 
     private fun episode(
-        id: String = "episode-id",
         animeId: String = "anime-id",
         number: Double? = 1.0,
         end: Double? = null,
@@ -66,11 +65,9 @@ class DonghuaArabicParsingTest {
         type: String? = "episode",
         created: String? = "2026-05-08T17:11:19.944726+00:00",
     ) = EpisodeDto(
-        id = id,
         animeId = animeId,
         episodeNumber = number,
         episodeEnd = end,
-        quality = "1080p",
         title = title,
         createdAt = created,
         contentType = type,
@@ -294,12 +291,12 @@ class DonghuaArabicParsingTest {
         val b = anime("b", "ب")
         val c = anime("c", "ج")
         val episodes = listOf(
-            episode(id = "e5", animeId = "c", created = "2026-05-08T14:00:00+00:00"),
-            episode(id = "e2", animeId = "a", created = "2026-05-08T17:00:00+00:00"),
-            episode(id = "e1", animeId = "b", created = "2026-05-08T18:00:00+00:00"),
-            episode(id = "e4", animeId = "a", created = "2026-05-08T15:00:00+00:00"),
-            episode(id = "e3", animeId = "b", created = "2026-05-08T16:00:00+00:00"),
-            episode(id = "e6", animeId = "missing", created = "2026-05-08T19:00:00+00:00"),
+            episode(animeId = "c", created = "2026-05-08T14:00:00+00:00"),
+            episode(animeId = "a", created = "2026-05-08T17:00:00+00:00"),
+            episode(animeId = "b", created = "2026-05-08T18:00:00+00:00"),
+            episode(animeId = "a", created = "2026-05-08T15:00:00+00:00"),
+            episode(animeId = "b", created = "2026-05-08T16:00:00+00:00"),
+            episode(animeId = "missing", created = "2026-05-08T19:00:00+00:00"),
         )
 
         val updates = latestUpdateAnimes(episodes, listOf(a, b, c).associateBy { it.id })
@@ -317,8 +314,8 @@ class DonghuaArabicParsingTest {
             for (index in 1..13) {
                 val id = "a$index"
                 val created = "2026-05-08T%02d:00:00+00:00".format(index)
-                add(episode(id = "$id-1", animeId = id, created = created))
-                add(episode(id = "$id-2", animeId = id, created = created))
+                add(episode(animeId = id, created = created))
+                add(episode(animeId = id, created = created))
             }
         }
 
@@ -542,12 +539,9 @@ class DonghuaArabicParsingTest {
               "cover_image": "https://img.example/cover.jpg",
               "banner_image": "https://img.example/banner.jpg",
               "genres": ["أكشن", "خيال علمي"],
-              "episodes_count": 12,
               "rating": 9.6,
               "status": "ongoing",
-              "year": 2025,
               "slug": "ling-cage",
-              "is_published": true,
               "created_at": "2026-05-08T17:11:19.944726+00:00",
               "extra_field": 1
             }
@@ -556,28 +550,23 @@ class DonghuaArabicParsingTest {
         assertEquals("قفص الروح", anime.title)
         assertEquals("Spirit Cage", anime.titleEn)
         assertEquals(listOf("أكشن", "خيال علمي"), anime.genres)
-        assertEquals(12, anime.episodesCount)
         assertEquals(9.6, anime.rating ?: 0.0, 0.0)
         assertEquals("ling-cage", anime.slug)
-        assertEquals(true, anime.isPublished)
-        assertEquals(2025, anime.year)
 
         val episode: EpisodeDto = """
             {
-              "id": "e1",
               "anime_id": "a1",
               "episode_number": 1.0,
               "episode_end": 3.0,
-              "quality": "1080p",
               "title": "الحلقة الأولى",
               "created_at": "2026-05-08T17:11:19.944726+00:00",
-              "show_in_latest_updates": true,
               "is_published": true,
               "content_type": "episode",
               "video_sources": [
                 {"name": "Dailymotion", "url": "https://dai.ly/x9abc1"},
                 {"name": "Rumble", "url": "https://rumble.com/embed/v6abcd/"}
-              ]
+              ],
+              "extra_field": 1
             }
         """.trimIndent().parseAs()
         assertEquals("a1", episode.animeId)
