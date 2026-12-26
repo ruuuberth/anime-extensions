@@ -6,7 +6,7 @@ plugins {
 
 yuzono {
     name = "AnimeOnline.Ninja"
-    versionCode = 67
+    versionCode = 68
     contentWarning = ContentWarning.SAFE
     libVersion = "14"
     theme = "dooplay"
