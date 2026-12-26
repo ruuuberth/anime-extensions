@@ -22,6 +22,7 @@ import keiyoushi.annotation.Source
 import keiyoushi.utils.bodyString
 import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.parseAs
+import keiyoushi.utils.preferredVideoComparator
 import keiyoushi.utils.toJsonString
 import keiyoushi.utils.tryParse
 import keiyoushi.utils.useAsJsoup
@@ -63,7 +64,6 @@ abstract class AnimeYTES :
         private val MEGA_HOSTS = setOf("mega.nz", "mega.co.nz")
         private const val MYTSUMI_HOST = "mytsumi"
 
-        private val QUALITY_REGEX = Regex("""(\d+)p""")
         private val SOURCE_BUTTON_REGEX = Regex("""<button\b[^>]*\bdata-source-index="(\d+)"[^>]*\bdata-source-label="([^"]*)"[^>]*>""")
         private val SOURCE_TEMPLATE_REGEX = Regex("""<template\b[^>]*\bdata-source-template="(\d+)"[^>]*>(.*?)</template>""", RegexOption.DOT_MATCHES_ALL)
         private val DATE_FORMAT = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.ROOT)
@@ -296,13 +296,9 @@ abstract class AnimeYTES :
     }
 
     override fun List<Video>.sortVideos(): List<Video> {
-        val quality = preferences.getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT)!!
-        val server = preferences.getString(PREF_SERVER_KEY, PREF_SERVER_DEFAULT)!!
-        return sortedWith(
-            compareByDescending<Video> { it.videoTitle.contains(server, true) }
-                .thenByDescending { it.videoTitle.contains(quality, true) }
-                .thenByDescending { QUALITY_REGEX.find(it.videoTitle)?.groupValues?.get(1)?.toIntOrNull() ?: 0 },
-        )
+        val quality = preferences.getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT) ?: PREF_QUALITY_DEFAULT
+        val server = preferences.getString(PREF_SERVER_KEY, PREF_SERVER_DEFAULT) ?: PREF_SERVER_DEFAULT
+        return sortedWith(preferredVideoComparator(server, quality))
     }
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) {

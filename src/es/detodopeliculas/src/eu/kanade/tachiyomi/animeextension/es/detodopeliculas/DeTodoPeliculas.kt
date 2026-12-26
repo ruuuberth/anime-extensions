@@ -20,6 +20,7 @@ import keiyoushi.annotation.Source
 import keiyoushi.utils.bodyString
 import keiyoushi.utils.delegate
 import keiyoushi.utils.parallelCatchingFlatMapBlocking
+import keiyoushi.utils.preferredVideoComparator
 import keiyoushi.utils.useAsJsoup
 import okhttp3.FormBody
 import okhttp3.Request
@@ -283,13 +284,7 @@ abstract class DeTodoPeliculas : DooPlay() {
         val quality = preferences.qualityPref
         val lang = preferences.langPref
         val server = preferences.serverPref
-        return sortedWith(
-            compareBy(
-                { it.videoTitle.contains(lang) },
-                { it.videoTitle.contains(server, true) },
-                { it.videoTitle.contains(quality) },
-            ),
-        ).reversed()
+        return sortedWith(preferredVideoComparator(server, quality, lang))
     }
 
     override val prefQualityValues = arrayOf("480p", "720p", "1080p")

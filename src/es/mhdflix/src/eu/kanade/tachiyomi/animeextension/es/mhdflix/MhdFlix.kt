@@ -24,6 +24,7 @@ import keiyoushi.utils.AnimeHttpLegacySource
 import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.parallelCatchingFlatMapBlocking
 import keiyoushi.utils.parseAs
+import keiyoushi.utils.preferredVideoComparator
 import keiyoushi.utils.toJsonRequestBody
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -311,17 +312,10 @@ abstract class MhdFlix :
     }
 
     override fun List<Video>.sortVideos(): List<Video> {
-        val quality = preferences.getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT)!!
-        val server = preferences.getString(PREF_SERVER_KEY, PREF_SERVER_DEFAULT)!!
-        val lang = preferences.getString(PREF_LANGUAGE_KEY, PREF_LANGUAGE_DEFAULT)!!
-        return sortedWith(
-            compareBy(
-                { it.videoTitle.contains(lang, true) },
-                { it.videoTitle.contains(server, true) },
-                { it.videoTitle.contains(quality) },
-                { qualityRegex.find(it.videoTitle)?.groupValues?.get(1)?.toIntOrNull() ?: 0 },
-            ),
-        ).reversed()
+        val quality = preferences.getString(PREF_QUALITY_KEY, PREF_QUALITY_DEFAULT) ?: PREF_QUALITY_DEFAULT
+        val server = preferences.getString(PREF_SERVER_KEY, PREF_SERVER_DEFAULT) ?: PREF_SERVER_DEFAULT
+        val lang = preferences.getString(PREF_LANGUAGE_KEY, PREF_LANGUAGE_DEFAULT) ?: PREF_LANGUAGE_DEFAULT
+        return sortedWith(preferredVideoComparator(server, quality, lang))
     }
 
     override fun getFilterList(): AnimeFilterList = MhdFlixFilters.FILTER_LIST
@@ -606,7 +600,6 @@ abstract class MhdFlix :
         val entries: List<EpisodeDto>,
     )
 
-    private val qualityRegex = Regex("""(\d+)p""")
     private val whitespaceRegex = Regex("\\s+")
 
     private fun MediaListResponse.mediaEntries(): List<MediaDto> = when (val element = data) {

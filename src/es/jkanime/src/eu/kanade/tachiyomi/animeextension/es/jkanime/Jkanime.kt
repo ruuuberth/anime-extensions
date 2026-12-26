@@ -32,6 +32,7 @@ import keiyoushi.utils.catchingFlatMapBlocking
 import keiyoushi.utils.delegate
 import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.parseAs
+import keiyoushi.utils.preferredVideoComparator
 import kotlinx.serialization.json.Json
 import okhttp3.FormBody
 import okhttp3.Headers
@@ -462,14 +463,7 @@ abstract class Jkanime :
         val quality = preferences.qualityPref
         val server = preferences.serverPref
         val lang = preferences.langPref
-        return this.sortedWith(
-            compareBy(
-                { it.videoTitle.contains(lang) },
-                { it.videoTitle.contains(server, true) },
-                { it.videoTitle.contains(quality) },
-                { Regex("""(\d+)p""").find(it.videoTitle)?.groupValues?.get(1)?.toIntOrNull() ?: 0 },
-            ),
-        ).reversed()
+        return sortedWith(preferredVideoComparator(server, quality, lang))
     }
 
     private fun parseStatus(statusString: String): Int = when {
