@@ -98,7 +98,7 @@ abstract class DonghuaArabic : Source() {
         query: String,
         filters: AnimeFilterList,
     ): AnimesPage {
-        if (page > 1) return AnimesPage(emptyList(), false)
+        if (page < 1) return AnimesPage(emptyList(), false)
         val searchQuery = sanitizeSearchQuery(query)
         if (searchQuery.isEmpty()) return AnimesPage(emptyList(), false)
 
@@ -143,7 +143,8 @@ abstract class DonghuaArabic : Source() {
             params.genre,
             params.sort,
         )
-        return AnimesPage(results.map { it.toSAnime() }, false)
+        val pageResult = pageSlice(results, page, SEARCH_PAGE_SIZE)
+        return AnimesPage(pageResult.items.map { it.toSAnime() }, pageResult.hasNext)
     }
 
     override suspend fun getAnimeDetails(anime: SAnime): SAnime {
@@ -368,6 +369,7 @@ abstract class DonghuaArabic : Source() {
         private const val SELECT_EPISODE_SOURCES = "id,anime_id,episode_number,episode_end,quality,title,created_at,show_in_latest_updates,is_published,content_type,video_sources"
         private const val POPULAR_PAGE_SIZE = 12
         private const val LATEST_UPDATES_PAGE_SIZE = 12
+        private const val SEARCH_PAGE_SIZE = 12
     }
 }
 
