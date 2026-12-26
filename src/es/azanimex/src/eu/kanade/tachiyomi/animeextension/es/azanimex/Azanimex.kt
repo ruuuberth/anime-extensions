@@ -43,7 +43,7 @@ abstract class Azanimex : ParsedAnimeHttpLegacySource() {
         genre = card.genre
     }
 
-    override fun popularAnimeNextPageSelector(): String = "a.page-numbers:not(.prev):not(.next)"
+    override fun popularAnimeNextPageSelector(): String = AzanimexParsing.NEXT_PAGE_SELECTOR
 
     // ============================== Episodes ==============================
     override fun episodeListSelector() = throw Exception("Not used")
