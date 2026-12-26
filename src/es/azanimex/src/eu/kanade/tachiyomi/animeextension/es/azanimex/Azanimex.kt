@@ -1,18 +1,22 @@
 package eu.kanade.tachiyomi.animeextension.es.azanimex
 
-import android.util.Log
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.AnimesPage
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.network.GET
+import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.util.asJsoup
 import keiyoushi.annotation.Source
 import keiyoushi.utils.ParsedAnimeHttpLegacySource
 import keiyoushi.utils.isSameHostAs
+import keiyoushi.utils.parseAs
+import keiyoushi.utils.useAsJsoup
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import okhttp3.Response
 import org.jsoup.nodes.Document
@@ -82,7 +86,6 @@ abstract class Azanimex : ParsedAnimeHttpLegacySource() {
                         val animeurl = "https://$url1/api/raw/?path=$path"
                         name = file.name.substringAfter("] ").substringBeforeLast(" [")
                         episode_number = parseEpisodeNumber(file.name)
-                        Log.d("Azanimex", "URL del anime: $animeurl")
 
                         url = animeurl
                     }
@@ -99,7 +102,6 @@ abstract class Azanimex : ParsedAnimeHttpLegacySource() {
                         // Ajuste para extraer correctamente el nombre del episodio
                         name = file.name.substringAfter("] ").substringBeforeLast(" [")
                         episode_number = parseEpisodeNumber(file.name)
-                        Log.d("Azanimex", "URL del anime: $animeurl")
 
                         url = animeurl
                     }
@@ -121,37 +123,40 @@ abstract class Azanimex : ParsedAnimeHttpLegacySource() {
     }
 
     // =========================== Anime Details ===========================
-    override fun animeDetailsParse(document: Document): SAnime = SAnime.create().apply {
-        title = document.select("span.post-info:contains(Título) + br").first()?.previousSibling()?.toString()?.trim() ?: ""
+    override suspend fun getAnimeDetails(anime: SAnime): SAnime {
+        val document = client.newCall(animeDetailsRequest(anime)).awaitSuccess().useAsJsoup()
+        val infoHtml = fetchDetailsInfo(document)
+        return toSAnime(document, infoHtml, anime.url)
+    }
 
-        val infoMap = document.select("span.post-info").associate { span ->
-            val label = span.text().trim()
-            val value = span.nextSibling()?.toString()?.trim() ?: ""
-            label to value
+    override fun animeDetailsParse(document: Document): SAnime = toSAnime(document, null, document.location())
+
+    private fun toSAnime(
+        document: Document,
+        infoHtml: String?,
+        url: String,
+    ): SAnime {
+        val details = AzanimexParsing.details(document, infoHtml)
+        return SAnime.create().apply {
+            this.url = url
+            title = details.title
+            thumbnail_url = document.selectFirst("figure.wp-block-post-featured-image img")?.attr("src")
+            description = details.description
+            genre = details.genre
+            author = details.author
+            status = details.status
         }
+    }
 
-        description = document.select("div.su-spoiler-content").first()?.text()?.trim() ?: ""
-
-        genre = infoMap["Géneros"]?.substringBefore(".")
-        author = infoMap["Estudio"]
-        status = when (infoMap["Episodios"]?.substringAfter("de ")?.trim()) {
-            infoMap["Episodios"]?.substringBefore(" de")?.trim() -> SAnime.COMPLETED
-            else -> SAnime.ONGOING
-        }
-
-        // Información adicional para la descripción
-        val additionalInfo = buildString {
-            appendLine("\n\nInformación:")
-            if (!infoMap["Año"].isNullOrBlank()) appendLine("• Año: ${infoMap["Año"]}")
-            if (!infoMap["Episodios"].isNullOrBlank()) appendLine("• Episodios: ${infoMap["Episodios"]}")
-            if (!infoMap["Duración"].isNullOrBlank()) appendLine("• Duración: ${infoMap["Duración"]}")
-            if (!infoMap["Fansub"].isNullOrBlank()) appendLine("• Fansub: ${infoMap["Fansub"]}")
-            if (!infoMap["Versión"].isNullOrBlank()) appendLine("• Versión: ${infoMap["Versión"]}")
-            if (!infoMap["Resolución"].isNullOrBlank()) appendLine("• Resolución: ${infoMap["Resolución"]}")
-            if (!infoMap["Formato"].isNullOrBlank()) appendLine("• Formato: ${infoMap["Formato"]}")
-        }
-
-        description += additionalInfo
+    private suspend fun fetchDetailsInfo(document: Document): String? = try {
+        val infoUrl = AzanimexParsing.infoRequestUrl(document) ?: return null
+        val url = infoUrl.toHttpUrlOrNull() ?: return null
+        if (!url.isSameHostAs(baseUrl, ignoreWww = true)) return null
+        client.newCall(GET(infoUrl, headers)).awaitSuccess().parseAs<TabContentResponse>().html
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
     }
 
     // =============================== Search ===============================

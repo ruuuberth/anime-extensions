@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.animeextension.es.azanimex
 import org.jsoup.Jsoup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AzanimexParsingTest {
@@ -32,6 +33,89 @@ class AzanimexParsingTest {
         assertEquals("Look Back", parsed.title)
         assertEquals("https://img.example/look-back.jpg", parsed.thumbnail)
         assertEquals("Drama, Shounen, Tipo: Película", parsed.genre)
+    }
+
+    private val details = """
+        <html>
+            <body>
+                <div class="taxonomy-tipo etipo"><a href="/tipo/serie/">Serie</a></div>
+                <div class="taxonomy-version eversion"><a href="/version/bd/">BD</a></div>
+                <h1 class="post-tit wp-block-post-title">Mushoku Tensei II</h1>
+                <div class="taxonomy-genero egenero"><a>Aventura</a><a>Drama</a></div>
+                <div class="wp-block-post-excerpt__excerpt"><p>Un héroe reencarnado despierta en un mundo nuevo.</p></div>
+                <main class="col1-main"><span class="col1-topspan">Episodios</span></main>
+                <main class="col1-maintrans"><span class="col1-span">12 de 12</span></main>
+                <main class="col1-main"><span class="col1-topspan">Fansub</span></main>
+                <main class="col1-maintrans"><span class="col1-span"><a>Hakoniwa Subs</a></span></main>
+            </body>
+        </html>
+    """.trimIndent()
+
+    private val detailsInfo = """
+        <div class="aij-field"><span class="aij-key">Fecha de emisión</span><span class="aij-val">09-07-2023</span></div>
+        <div class="aij-field"><span class="aij-key">Estudio</span><span class="aij-val">Studio Bind</span></div>
+        <div class="aij-field"><span class="aij-key">Duración</span><span class="aij-val">23 minutos</span></div>
+        <div class="aij-field"><span class="aij-key">Resolución</span><span class="aij-val">1920x1080p</span></div>
+        <div class="aij-field"><span class="aij-key">Formato</span><span class="aij-val">MKV</span></div>
+    """.trimIndent()
+
+    private fun details(html: String = details, info: String? = detailsInfo) = AzanimexParsing.details(Jsoup.parse(html), info)
+
+    @Test
+    fun `details parses the live layout and marks complete seasons as completed`() {
+        val parsed = details()
+
+        assertEquals("Mushoku Tensei II", parsed.title)
+        assertEquals("Aventura, Drama", parsed.genre)
+        assertEquals("Studio Bind", parsed.author)
+        assertEquals(eu.kanade.tachiyomi.animesource.model.SAnime.COMPLETED, parsed.status)
+        assertTrue(parsed.description.startsWith("Un héroe reencarnado"))
+        assertTrue(parsed.description.contains("\n\nInformación:\n"))
+        assertTrue(parsed.description.contains("• Año: 2023"))
+        assertTrue(parsed.description.contains("• Episodios: 12 de 12"))
+        assertTrue(parsed.description.contains("• Duración: 23 minutos"))
+        assertTrue(parsed.description.contains("• Fansub: Hakoniwa Subs"))
+        assertTrue(parsed.description.contains("• Versión: BD"))
+        assertTrue(parsed.description.contains("• Resolución: 1920x1080p"))
+        assertTrue(parsed.description.contains("• Formato: MKV"))
+    }
+
+    @Test
+    fun `details keeps an unfinished episode count as ongoing`() {
+        val parsed = details(details.replace("12 de 12", "7 de 12"), detailsInfo)
+
+        assertEquals(eu.kanade.tachiyomi.animesource.model.SAnime.ONGOING, parsed.status)
+    }
+
+    @Test
+    fun `details without an episode count stays ongoing`() {
+        val withoutEpisodes = details
+            .replace("""<main class="col1-main"><span class="col1-topspan">Episodios</span></main>""", "")
+            .replace("""<main class="col1-maintrans"><span class="col1-span">12 de 12</span></main>""", "")
+
+        assertEquals(eu.kanade.tachiyomi.animesource.model.SAnime.ONGOING, details(withoutEpisodes, detailsInfo).status)
+    }
+
+    @Test
+    fun `details omits the extra information section when nothing extra is available`() {
+        val bare = """
+            <html><body>
+                <h1 class="post-tit">Bare title</h1>
+                <div class="wp-block-post-excerpt__excerpt"><p>Only the synopsis.</p></div>
+            </body></html>
+        """.trimIndent()
+
+        assertEquals("Only the synopsis.", details(bare, null).description)
+    }
+
+    @Test
+    fun `info request url reads the instance key and rest endpoint from the page`() {
+        val document = Jsoup.parse("""<div data-atb-config="{&quot;instanceKey&quot;:&quot;66914_atb-123&quot;,&quot;restUrl&quot;:&quot;https:\/\/www.az-animex.com\/wp-json\/ajax-tabs\/v1\/tab-content&quot;,&quot;initialTab&quot;:0}"></div>""")
+
+        assertEquals(
+            "https://www.az-animex.com/wp-json/ajax-tabs/v1/tab-content?instance_key=66914_atb-123&tab_index=1",
+            AzanimexParsing.infoRequestUrl(document),
+        )
     }
 
     @Test
