@@ -12,10 +12,9 @@ import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.animesource.model.Video
-import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
-import keiyoushi.annotation.Source
 import keiyoushi.network.get
 import keiyoushi.network.post
+import keiyoushi.utils.Source
 import keiyoushi.utils.bodyString
 import keiyoushi.utils.parseAs
 import keiyoushi.utils.toJsonRequestBody
@@ -25,14 +24,14 @@ import kotlinx.serialization.json.Json
 import okhttp3.Headers
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
-@Source
-abstract class DonghuaArabic : AnimeHttpSource() {
+@keiyoushi.annotation.Source
+abstract class DonghuaArabic : Source() {
 
     override val supportsLatest = true
 
     override fun getFilterList(): AnimeFilterList = DonghuaArabicFilters.FILTER_LIST
 
-    private val json = Json { ignoreUnknownKeys = true }
+    override val json = Json { ignoreUnknownKeys = true }
 
     private val supabaseHeaders: Headers by lazy {
         headers.newBuilder()
@@ -181,9 +180,10 @@ abstract class DonghuaArabic : AnimeHttpSource() {
             fetchEpisodeById(episode.url.trim())
         } else {
             null
-        } ?: return emptyList()
+        }
+        val episode = episodeDto ?: return emptyList()
 
-        return episodeDto.videoSources.orEmpty().mapNotNull { source ->
+        return episode.videoSources.orEmpty().mapNotNull { source ->
             val normalized = normalizeHoster(source.name, source.url) ?: return@mapNotNull null
             Hoster(
                 hosterUrl = normalized.url,
@@ -354,8 +354,7 @@ abstract class DonghuaArabic : AnimeHttpSource() {
         return listOf(Video(videoUrl = direct, videoTitle = label, headers = headers))
     }
 
-    private fun postgrestQuoted(value: String): String =
-        "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+    private fun postgrestQuoted(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
     companion object {
         private const val SUPABASE_URL = "https://bufmsnhskftbrjvagftv.supabase.co/rest/v1"

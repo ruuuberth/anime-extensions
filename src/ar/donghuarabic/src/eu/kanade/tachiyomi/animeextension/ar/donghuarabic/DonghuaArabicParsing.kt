@@ -104,8 +104,7 @@ internal fun parseDateMillis(value: String?): Long {
     }.getOrDefault(0L)
 }
 
-internal fun formatEpisodeNumber(value: Double?): String =
-    BigDecimal.valueOf(value ?: 0.0).stripTrailingZeros().toPlainString()
+internal fun formatEpisodeNumber(value: Double?): String = BigDecimal.valueOf(value ?: 0.0).stripTrailingZeros().toPlainString()
 
 internal fun EpisodeDto.isTrailer(): Boolean = contentType?.trim()?.equals("trailer", ignoreCase = true) == true
 
@@ -135,7 +134,7 @@ internal fun EpisodeDto.toEpisode(slug: String): SEpisode = SEpisode.create().ap
 internal fun String.toAnimeStatus(): Int = when (trim().lowercase()) {
     "ongoing" -> SAnime.ONGOING
     "completed", "movie" -> SAnime.COMPLETED
-    "coming_soon", "upcoming" -> SAnime.UPCOMING
+    "coming_soon", "upcoming" -> SAnime.ONGOING
     "cancelled", "canceled" -> SAnime.CANCELLED
     "on_hiatus", "hiatus" -> SAnime.ON_HIATUS
     else -> SAnime.UNKNOWN
@@ -148,7 +147,7 @@ internal fun AnimeDto.toSAnime(): SAnime = SAnime.create().apply {
     background_url = bannerImage?.trim()?.takeIf { it.isNotEmpty() }
     description = this@toSAnime.description?.trim()?.takeIf { it.isNotEmpty() }
     genre = genres.orEmpty().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ").takeIf { it.isNotEmpty() }
-    status = this@toSAnime.status.toAnimeStatus()
+    status = this@toSAnime.status.orEmpty().toAnimeStatus()
 }
 
 internal fun mergeAnimeResults(vararg lists: List<AnimeDto>): List<AnimeDto> {
@@ -206,8 +205,7 @@ internal fun animeSlug(value: String): String {
     return candidate.substringBefore('?').substringBefore('#').trim()
 }
 
-internal fun extractIframeSrc(raw: String): String =
-    IFRAME_SRC_REGEX.find(raw)?.groupValues?.get(1).orEmpty()
+internal fun extractIframeSrc(raw: String): String = IFRAME_SRC_REGEX.find(raw)?.groupValues?.get(1).orEmpty()
 
 internal data class WatchRoute(
     val slug: String,
@@ -233,15 +231,13 @@ internal fun parseWatchRoute(value: String): WatchRoute? {
     return WatchRoute(slug, segment)
 }
 
-internal fun extractOdyseeContentUrl(html: String): String? =
-    ODYSEE_CONTENT_URL_REGEX.find(html)?.groupValues?.get(1)
-        ?.let(::unescapePlaybackUrl)
-        ?.takeIf { it.isNotBlank() }
+internal fun extractOdyseeContentUrl(html: String): String? = ODYSEE_CONTENT_URL_REGEX.find(html)?.groupValues?.get(1)
+    ?.let(::unescapePlaybackUrl)
+    ?.takeIf { it.isNotBlank() }
 
-internal fun extractBitchuteMediaUrl(html: String): String? =
-    BITCHUTE_MEDIA_URL_REGEX.find(html)?.groupValues?.get(1)
-        ?.let(::unescapePlaybackUrl)
-        ?.takeIf { it.isNotBlank() }
+internal fun extractBitchuteMediaUrl(html: String): String? = BITCHUTE_MEDIA_URL_REGEX.find(html)?.groupValues?.get(1)
+    ?.let(::unescapePlaybackUrl)
+    ?.takeIf { it.isNotBlank() }
 
 internal fun unescapePlaybackUrl(value: String): String = value
     .replace("\\/", "/")

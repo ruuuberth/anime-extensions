@@ -119,7 +119,7 @@ class DonghuaArabicParsingTest {
         assertEquals(SAnime.ONGOING, mapped.status)
         assertEquals(SAnime.COMPLETED, "completed".toAnimeStatus())
         assertEquals(SAnime.COMPLETED, "movie".toAnimeStatus())
-        assertEquals(SAnime.UPCOMING, "coming_soon".toAnimeStatus())
+        assertEquals(SAnime.ONGOING, "coming_soon".toAnimeStatus())
         assertEquals(SAnime.CANCELLED, "cancelled".toAnimeStatus())
         assertEquals(SAnime.ON_HIATUS, "on_hiatus".toAnimeStatus())
         assertEquals(SAnime.UNKNOWN, "something-else".toAnimeStatus())
