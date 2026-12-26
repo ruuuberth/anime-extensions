@@ -236,7 +236,7 @@ jobs:
 
   publish:
     name: Publish extension repo
-    needs: [prepare, build]
+    needs: [prepare, build, format]
     permissions:
       # Needed to push the published index and APKs to ruuuberth/anime-repo
       contents: write
@@ -247,6 +247,7 @@ jobs:
       !cancelled()
       && needs.prepare.result == 'success'
       && (needs.build.result == 'success' || needs.build.result == 'skipped')
+      && needs.format.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
