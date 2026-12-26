@@ -25,7 +25,7 @@ tasks.matching { it.name == "kspDebugUnitTestKotlin" }.configureEach {
 
 yuzono {
     name = "az-animex"
-    versionCode = 5
+    versionCode = 10
     contentWarning = ContentWarning.SAFE
     libVersion = "14"
 
@@ -37,7 +37,9 @@ yuzono {
     }
 
     deeplink {
-        path("/anime/..*")
+        host("www.az-animex.com")
+        host("az-animex.com")
+        path("/..*")
     }
 }
 
