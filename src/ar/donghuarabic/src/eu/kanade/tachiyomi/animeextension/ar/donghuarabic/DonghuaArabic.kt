@@ -155,9 +155,9 @@ abstract class DonghuaArabic : Source() {
         } else {
             null
         }
-        val episode = episodeDto ?: return emptyList()
+        val resolvedEpisode = episodeDto ?: return emptyList()
 
-        return episode.videoSources.orEmpty().mapNotNull { source ->
+        return resolvedEpisode.videoSources.orEmpty().mapNotNull { source ->
             val normalized = normalizeHoster(source.name, source.url) ?: return@mapNotNull null
             Hoster(
                 hosterUrl = normalized.url,

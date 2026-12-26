@@ -440,6 +440,16 @@ class DonghuaArabicParsingTest {
     }
 
     @Test
+    fun `iframe players are not treated as direct sources`() {
+        assertNull(directSourceUrl("""<iframe src="https://www.dailymotion.com/embed/video/x9abc1"></iframe>"""))
+        assertNull(
+            directSourceUrl(
+                """<iframe src="https://www.dailymotion.com/embed/video/x9abc1"></iframe> https://cdn.example.com/video.mp4""",
+            ),
+        )
+    }
+
+    @Test
     fun `dailymotion and rumble urls normalize to embed players`() {
         val short = normalizeHoster("Dailymotion", "https://dai.ly/x9abc1")
         assertNotNull(short)

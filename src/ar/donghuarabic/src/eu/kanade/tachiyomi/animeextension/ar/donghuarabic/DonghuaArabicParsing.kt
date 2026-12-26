@@ -265,9 +265,7 @@ internal fun directSourceUrl(raw: String): String? {
     if (trimmed.isEmpty()) return null
     val source = extractIframeSrc(trimmed).ifEmpty { trimmed }
     val matches = DIRECT_MEDIA_REGEX.containsMatchIn(source) ||
-        RUMBLE_CDN_REGEX.containsMatchIn(source) ||
-        DIRECT_MEDIA_REGEX.containsMatchIn(trimmed) ||
-        RUMBLE_CDN_REGEX.containsMatchIn(trimmed)
+        RUMBLE_CDN_REGEX.containsMatchIn(source)
     return source.takeIf { matches }
 }
 
