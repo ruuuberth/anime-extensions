@@ -42,12 +42,4 @@ class AzanimexParsingTest {
         assertNull(withoutImg.thumbnail)
         assertNull(blankAttrs.thumbnail)
     }
-
-    @Test
-    fun `popular and search cards share the same parsed fields`() {
-        val popular = AzanimexParsing.card(Jsoup.parse(card).selectFirst("li")!!)
-        val search = AzanimexParsing.card(Jsoup.parse(card).selectFirst("li")!!)
-
-        assertEquals(popular, search)
-    }
 }
