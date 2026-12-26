@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import keiyoushi.utils.parseAs
 import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -277,6 +278,44 @@ class DonghuaArabicParsingTest {
         assertEquals("slug-only", animeSlug("slug-only"))
         assertTrue(isUuid("8ab4d050-560e-4830-8f65-0b4d5e94ce69"))
         assertFalse(isUuid("ling-cage"))
+    }
+
+    @Test
+    fun `episode route urls resolve pv numeric and uuid published episodes`() {
+        val pv = episodeRouteUrl("anime-1", "pv")
+        assertNotNull(pv)
+        val pvUrl = pv!!.toHttpUrl()
+        assertEquals("episodes", pvUrl.pathSegments.last())
+        assertEquals("eq.anime-1", pvUrl.queryParameter("anime_id"))
+        assertEquals("eq.trailer", pvUrl.queryParameter("content_type"))
+        assertEquals("eq.true", pvUrl.queryParameter("is_published"))
+        assertEquals("1", pvUrl.queryParameter("limit"))
+        assertNull(pvUrl.queryParameter("episode_number"))
+
+        val numericUrl = episodeRouteUrl("anime-1", "1")!!.toHttpUrl()
+        assertEquals("eq.anime-1", numericUrl.queryParameter("anime_id"))
+        assertEquals("eq.1", numericUrl.queryParameter("episode_number"))
+        assertEquals("neq.trailer", numericUrl.queryParameter("content_type"))
+        assertEquals("eq.true", numericUrl.queryParameter("is_published"))
+        assertEquals("1", numericUrl.queryParameter("limit"))
+        assertNull(numericUrl.queryParameter("id"))
+
+        val decimalUrl = episodeRouteUrl("anime-1", "12.5")!!.toHttpUrl()
+        assertEquals("eq.12.5", decimalUrl.queryParameter("episode_number"))
+        assertEquals("neq.trailer", decimalUrl.queryParameter("content_type"))
+        assertEquals("eq.true", decimalUrl.queryParameter("is_published"))
+
+        val uuid = "8ab4d050-560e-4830-8f65-0b4d5e94ce69"
+        val uuidUrl = episodeRouteUrl("anime-1", uuid)!!.toHttpUrl()
+        assertEquals("eq.$uuid", uuidUrl.queryParameter("id"))
+        assertEquals("eq.true", uuidUrl.queryParameter("is_published"))
+        assertEquals("1", uuidUrl.queryParameter("limit"))
+        assertNull(uuidUrl.queryParameter("anime_id"))
+        assertNull(uuidUrl.queryParameter("content_type"))
+        assertNull(uuidUrl.queryParameter("episode_number"))
+
+        assertNull(episodeRouteUrl("anime-1", "invalid"))
+        assertNull(episodeRouteUrl("anime-1", ""))
     }
 
     @Test
