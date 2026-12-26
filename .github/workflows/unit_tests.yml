@@ -59,6 +59,8 @@ jobs:
             run: ./gradlew :lib:jkanimeextractor:testDebugUnitTest :lib:mediafireextractor:testDebugUnitTest :lib:solidfilesextractor:testDebugUnitTest :lib:doodextractor:testDebugUnitTest :lib:megaextractor:testDebugUnitTest :lib:gdriveplayerextractor:testDebugUnitTest :lib:unpacker:testDebugUnitTest :lib:serverresolver:testDebugUnitTest :lib:playlistutils:testDebugUnitTest
           - name: EnNovelas season parsing tests
             run: ./gradlew :src:es:ennovelas:testDebugUnitTest
+          - name: Azanimex card parsing tests
+            run: ./gradlew :src:es:azanimex:testDebugUnitTest
           - name: GoogleDriveIndex base URL tests
             run: ./gradlew :src:all:googledriveindex:testDebugUnitTest
           - name: Anichi related anime parsing tests

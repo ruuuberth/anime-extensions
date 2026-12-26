@@ -4,9 +4,28 @@ plugins {
     alias(kei.plugins.extension)
 }
 
+android {
+    sourceSets {
+        named("test") {
+            java.directories.clear()
+            java.directories.add("test/java")
+            kotlin.directories.clear()
+            kotlin.directories.add("test/kotlin")
+        }
+    }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+}
+
+tasks.matching { it.name == "kspDebugUnitTestKotlin" }.configureEach {
+    enabled = false
+}
+
 yuzono {
     name = "az-animex"
-    versionCode = 4
+    versionCode = 5
     contentWarning = ContentWarning.SAFE
     libVersion = "14"
 
@@ -20,4 +39,9 @@ yuzono {
     deeplink {
         path("/anime/..*")
     }
+}
+
+dependencies {
+    testImplementation(libs.junit)
+    testImplementation(libs.bundles.common)
 }

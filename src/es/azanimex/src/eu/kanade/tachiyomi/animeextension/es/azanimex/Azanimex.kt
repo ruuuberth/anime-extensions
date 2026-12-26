@@ -32,17 +32,11 @@ abstract class Azanimex : ParsedAnimeHttpLegacySource() {
     override fun popularAnimeSelector(): String = "li.wp-block-post"
 
     override fun popularAnimeFromElement(element: Element): SAnime = SAnime.create().apply {
-        setUrlWithoutDomain(element.selectFirst("h2.wp-block-post-title a")?.attr("href") ?: "")
-        title =
-            element.selectFirst("h2.wp-block-post-title a")?.text()?.substringBefore("[") ?: ""
-        thumbnail_url =
-            element.selectFirst("figure.wp-block-post-featured-image img")?.attr("data-src")
-
-        val genres = mutableListOf<String>()
-        element.select("div[class*=taxonomy-genero] a").forEach { genres.add(it.text()) }
-        element.select("div[class*=taxonomy-tipo] a")
-            .forEach { genres.add("Tipo: ${it.text()}") }
-        genre = genres.joinToString(", ")
+        val card = AzanimexParsing.card(element)
+        setUrlWithoutDomain(card.url)
+        title = card.title
+        thumbnail_url = card.thumbnail
+        genre = card.genre
     }
 
     override fun popularAnimeNextPageSelector(): String = "a.page-numbers:not(.prev):not(.next)"
@@ -161,21 +155,12 @@ abstract class Azanimex : ParsedAnimeHttpLegacySource() {
     }
 
     // =============================== Search ===============================
-    override fun searchAnimeFromElement(element: Element): SAnime {
-        val anime = SAnime.create()
-
-        val urlElement = element.selectFirst("h2.wp-block-post-title a")
-        anime.setUrlWithoutDomain(urlElement?.attr("href") ?: "")
-
-        anime.title = urlElement?.text() ?: "Título desconocido"
-
-        anime.thumbnail_url = element.selectFirst("figure.gs-hover-scale-img img")?.attr("src") ?: ""
-        Log.d("Azanimex", "URL de la imagen: ${anime.thumbnail_url}")
-
-        val genres = element.select("div.taxonomy-tipo a, div.taxonomy-version a").joinToString { it.text() }
-        anime.genre = genres.ifEmpty { "Desconocido" }
-
-        return anime
+    override fun searchAnimeFromElement(element: Element): SAnime = SAnime.create().apply {
+        val card = AzanimexParsing.card(element)
+        setUrlWithoutDomain(card.url)
+        title = card.title
+        thumbnail_url = card.thumbnail
+        genre = card.genre
     }
 
     override fun searchAnimeNextPageSelector(): String = popularAnimeNextPageSelector()
