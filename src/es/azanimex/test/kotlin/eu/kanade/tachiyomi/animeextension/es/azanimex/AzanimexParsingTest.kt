@@ -218,5 +218,6 @@ class AzanimexParsingTest {
 
         assertNull(AzanimexParsing.searchQueryFromUrl("look back", baseUrl))
         assertNull(AzanimexParsing.searchQueryFromUrl("magnet:?xt=urn:btih:x", baseUrl))
+        assertNull(AzanimexParsing.searchQueryFromUrl("ftp://www.az-animex.com/look-back/", baseUrl))
     }
 }
