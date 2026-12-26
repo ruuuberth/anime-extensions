@@ -166,11 +166,9 @@ abstract class DonghuaArabic : Source() {
             "episodes",
             "select" to SELECT_EPISODE,
             "anime_id" to "eq.$animeId",
-            "order" to "episode_number.asc.nullsfirst",
+            "order" to "episode_number.desc.nullslast",
         )
-        return fetchEpisodeList(url)
-            .map { it.toEpisode(slug) }
-            .sortedByDescending { it.episode_number }
+        return fetchEpisodeList(url).map { it.toEpisode(slug) }
     }
 
     override suspend fun getHosterList(episode: SEpisode): List<Hoster> {
