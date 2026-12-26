@@ -25,7 +25,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
-import kotlin.time.Duration.Companion.seconds
 
 @Source
 abstract class EnNovelas :
@@ -53,27 +52,15 @@ abstract class EnNovelas :
 
     override fun episodeListParse(response: Response): List<SEpisode> {
         val document = response.asJsoup()
+        val seasonsClient = SeasonRequests.client(client)
         val parsed = EnNovelasParsing.loadEpisodes(document) { season ->
-            val requestHeaders = headers.newBuilder()
-                .add("authority", response.request.url.toString().substringAfter("https://").substringBefore("/wp-content"))
-                .add("referer", response.request.url.toString())
-                .add("accept", "*/*")
-                .add("accept-language", "es-MX,es;q=0.9,en;q=0.8")
-                .add("sec-ch-ua", "\"Google Chrome\";v=\"119\", \"Chromium\";v=\"119\", \"Not?A_Brand\";v=\"24\"")
-                .add("sec-ch-ua-mobile", "?0")
-                .add("sec-ch-ua-platform", "\"Windows\"")
-                .add("sec-fetch-dest", "empty")
-                .add("sec-fetch-mode", "cors")
-                .add("sec-fetch-site", "same-origin")
-                .add("x-requested-with", "XMLHttpRequest")
-                .build()
-            val tmpClient = client.newBuilder()
-                .connectTimeout(30.seconds)
-                .writeTimeout(35.seconds)
-                .readTimeout(35.seconds)
-                .build()
-            tmpClient.newCall(GET("$baseUrl/wp-content/themes/vo2022/temp/ajax/seasons.php?seriesID=${season.id}", headers = requestHeaders))
-                .execute().useAsJsoup()
+            val request = SeasonRequests.request(
+                baseUrl = baseUrl,
+                seasonId = season.id,
+                responseUrl = response.request.url.toString(),
+                baseHeaders = headers,
+            )
+            seasonsClient.newCall(request).execute().useAsJsoup()
         }
         return EnNovelasParsing.toSEpisodes(
             parsed,
