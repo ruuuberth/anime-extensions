@@ -73,6 +73,7 @@ abstract class DonghuaArabic : Source() {
             "episodes",
             "select" to SELECT_LATEST_EPISODE,
             "show_in_latest_updates" to "eq.true",
+            "is_published" to "eq.true",
             "order" to "created_at.desc",
             "limit" to "60",
         )
@@ -153,6 +154,7 @@ abstract class DonghuaArabic : Source() {
             "anime",
             "select" to SELECT_ANIME,
             "slug" to "eq.$slug",
+            "is_published" to "eq.true",
             "limit" to "1",
         )
         val details = fetchAnimeList(url).firstOrNull() ?: return anime
@@ -166,6 +168,7 @@ abstract class DonghuaArabic : Source() {
             "episodes",
             "select" to SELECT_EPISODE,
             "anime_id" to "eq.$animeId",
+            "is_published" to "eq.true",
             "order" to "episode_number.desc.nullslast",
         )
         return fetchEpisodeList(url).map { it.toEpisode(slug) }
@@ -235,12 +238,6 @@ abstract class DonghuaArabic : Source() {
         }
     }
 
-    private fun supabaseUrl(table: String, vararg params: Pair<String, String>): String {
-        val builder = "$SUPABASE_URL/$table".toHttpUrl().newBuilder()
-        params.forEach { (key, value) -> builder.addQueryParameter(key, value) }
-        return builder.build().toString()
-    }
-
     private suspend fun fetchAnimeList(url: String): List<AnimeDto> = runCatching {
         client.get(url, supabaseHeaders).bodyString().parseAs<List<AnimeDto>>(json)
     }.onFailure { Log.e(TAG, "Failed to fetch anime list from $url", it) }.getOrDefault(emptyList())
@@ -254,6 +251,7 @@ abstract class DonghuaArabic : Source() {
             "anime",
             "select" to "id",
             "slug" to "eq.$slug",
+            "is_published" to "eq.true",
             "limit" to "1",
         )
         return runCatching {
@@ -266,29 +264,7 @@ abstract class DonghuaArabic : Source() {
     }
 
     private suspend fun fetchEpisodeForRoute(animeId: String, segment: String): EpisodeDto? {
-        val number = segment.toDoubleOrNull()?.takeIf { it.isFinite() }
-        val params = when {
-            segment.equals("pv", ignoreCase = true) -> arrayOf(
-                "select" to SELECT_EPISODE_SOURCES,
-                "anime_id" to "eq.$animeId",
-                "content_type" to "eq.trailer",
-                "order" to "created_at.asc",
-                "limit" to "1",
-            )
-            number != null -> arrayOf(
-                "select" to SELECT_EPISODE_SOURCES,
-                "anime_id" to "eq.$animeId",
-                "episode_number" to "eq.${formatEpisodeNumber(number)}",
-                "limit" to "1",
-            )
-            isUuid(segment) -> arrayOf(
-                "select" to SELECT_EPISODE_SOURCES,
-                "id" to "eq.$segment",
-                "limit" to "1",
-            )
-            else -> return null
-        }
-        val url = supabaseUrl("episodes", *params)
+        val url = episodeRouteUrl(animeId, segment) ?: return null
         return fetchEpisodeList(url).firstOrNull()
     }
 
@@ -297,6 +273,7 @@ abstract class DonghuaArabic : Source() {
             "episodes",
             "select" to SELECT_EPISODE_SOURCES,
             "id" to "eq.$id",
+            "is_published" to "eq.true",
             "limit" to "1",
         )
         return fetchEpisodeList(url).firstOrNull()
@@ -358,17 +335,54 @@ abstract class DonghuaArabic : Source() {
 
     companion object {
         private const val TAG = "DonghuaArabic"
-        private const val SUPABASE_URL = "https://bufmsnhskftbrjvagftv.supabase.co/rest/v1"
         private const val SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ1Zm1zbmhza2Z0YnJqdmFnZnR2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4NDIwMzcsImV4cCI6MjA5MzQxODAzN30.ZaBufGc1I8YEsXGtBd6-BGwt-2CHKv0l5q95laI4P44"
         private const val SELECT_ANIME = "id,title,title_en,description,cover_image,banner_image,genres,episodes_count,rating,status,year,slug,is_published,created_at"
         private const val SELECT_LATEST_ANIME = "id,title,title_en,slug,cover_image,is_published"
         private const val SELECT_LATEST_EPISODE = "id,anime_id,episode_number,episode_end,quality,title,content_type,created_at,show_in_latest_updates"
         private const val SELECT_EPISODE = "id,anime_id,episode_number,episode_end,quality,title,created_at,show_in_latest_updates,is_published,content_type"
-        private const val SELECT_EPISODE_SOURCES = "id,anime_id,episode_number,episode_end,quality,title,created_at,show_in_latest_updates,is_published,content_type,video_sources"
         private const val POPULAR_PAGE_SIZE = 12
         private const val LATEST_UPDATES_PAGE_SIZE = 12
         private const val SEARCH_PAGE_SIZE = 12
     }
 }
 
+private const val SUPABASE_URL = "https://bufmsnhskftbrjvagftv.supabase.co/rest/v1"
+private const val SELECT_EPISODE_SOURCES = "id,anime_id,episode_number,episode_end,quality,title,created_at,show_in_latest_updates,is_published,content_type,video_sources"
+
 private val VIDEAS_EMBED_ID_REGEX = Regex("""/embed/([A-Za-z0-9-]+)""")
+
+private fun supabaseUrl(table: String, vararg params: Pair<String, String>): String {
+    val builder = "$SUPABASE_URL/$table".toHttpUrl().newBuilder()
+    params.forEach { (key, value) -> builder.addQueryParameter(key, value) }
+    return builder.build().toString()
+}
+
+internal fun episodeRouteUrl(animeId: String, segment: String): String? {
+    val number = segment.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val params = when {
+        segment.equals("pv", ignoreCase = true) -> arrayOf(
+            "select" to SELECT_EPISODE_SOURCES,
+            "anime_id" to "eq.$animeId",
+            "content_type" to "eq.trailer",
+            "is_published" to "eq.true",
+            "order" to "created_at.asc",
+            "limit" to "1",
+        )
+        number != null -> arrayOf(
+            "select" to SELECT_EPISODE_SOURCES,
+            "anime_id" to "eq.$animeId",
+            "episode_number" to "eq.${formatEpisodeNumber(number)}",
+            "content_type" to "neq.trailer",
+            "is_published" to "eq.true",
+            "limit" to "1",
+        )
+        isUuid(segment) -> arrayOf(
+            "select" to SELECT_EPISODE_SOURCES,
+            "id" to "eq.$segment",
+            "is_published" to "eq.true",
+            "limit" to "1",
+        )
+        else -> return null
+    }
+    return supabaseUrl("episodes", *params)
+}
