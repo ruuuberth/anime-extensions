@@ -28,9 +28,6 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 @Source
 abstract class DonghuaArabic : AnimeHttpSource() {
 
-    override val name = "Donghua Arabic"
-    override val lang = "ar"
-    override val baseUrl = "https://www.donghuarabic.com"
     override val supportsLatest = true
 
     override fun getFilterList(): AnimeFilterList = DonghuaArabicFilters.FILTER_LIST
