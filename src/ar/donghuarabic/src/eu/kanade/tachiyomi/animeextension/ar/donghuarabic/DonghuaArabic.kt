@@ -50,16 +50,22 @@ abstract class DonghuaArabic : AnimeHttpSource() {
     private val streamtapeExtractor by lazy { StreamTapeExtractor(client) }
 
     override suspend fun getPopularAnime(page: Int): AnimesPage {
-        if (page > 1) return AnimesPage(emptyList(), false)
+        if (page < 1) return AnimesPage(emptyList(), false)
+        val offset = (page - 1) * POPULAR_PAGE_SIZE
         val url = supabaseUrl(
             "anime",
             "select" to SELECT_ANIME,
             "is_popular" to "eq.true",
             "is_published" to "eq.true",
             "order" to "rating.desc",
-            "limit" to "12",
+            "limit" to "${POPULAR_PAGE_SIZE + 1}",
+            "offset" to "$offset",
         )
-        return AnimesPage(fetchAnimeList(url).map { it.toSAnime() }, false)
+        val items = fetchAnimeList(url)
+        return AnimesPage(
+            items.take(POPULAR_PAGE_SIZE).map { it.toSAnime() },
+            items.size > POPULAR_PAGE_SIZE,
+        )
     }
 
     override suspend fun getLatestUpdates(page: Int): AnimesPage {
@@ -312,7 +318,7 @@ abstract class DonghuaArabic : AnimeHttpSource() {
     }
 
     private suspend fun videasVideos(embedUrl: String, label: String): List<Video> {
-        val embedId = Regex("""/embed/([A-Za-z0-9-]+)""").find(embedUrl)?.groupValues?.get(1) ?: return emptyList()
+        val embedId = VIDEAS_EMBED_ID_REGEX.find(embedUrl)?.groupValues?.get(1) ?: return emptyList()
         val apiHeaders = headers.newBuilder()
             .add("Accept", "application/json")
             .add("Origin", "https://app.videas.com")
@@ -359,6 +365,9 @@ abstract class DonghuaArabic : AnimeHttpSource() {
         private const val SELECT_LATEST_EPISODE = "id,anime_id,episode_number,episode_end,quality,title,content_type,created_at,show_in_latest_updates"
         private const val SELECT_EPISODE = "id,anime_id,episode_number,episode_end,quality,title,created_at,show_in_latest_updates,is_published,content_type"
         private const val SELECT_EPISODE_SOURCES = "id,anime_id,episode_number,episode_end,quality,title,created_at,show_in_latest_updates,is_published,content_type,video_sources"
+        private const val POPULAR_PAGE_SIZE = 12
         private const val LATEST_UPDATES_PAGE_SIZE = 12
     }
 }
+
+private val VIDEAS_EMBED_ID_REGEX = Regex("""/embed/([A-Za-z0-9-]+)""")

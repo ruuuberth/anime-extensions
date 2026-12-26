@@ -15,6 +15,24 @@ private val DIRECT_MEDIA_REGEX = Regex("""\.(mp4|m3u8)(\?|#|$)""", RegexOption.I
 private val RUMBLE_CDN_REGEX = Regex("""cdn\.rumble\.cloud""", RegexOption.IGNORE_CASE)
 private val IFRAME_SRC_REGEX = Regex("""src=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
 private val SEARCH_REPLACEMENT_REGEX = Regex("""[%,()]""")
+private val ODYSEE_CONTENT_URL_REGEX = Regex(""""contentUrl"\s*:\s*"([^"]+)"""")
+private val BITCHUTE_MEDIA_URL_REGEX = Regex("""var\s+media_url\s*=\s*['"]([^'"]+)['"]""")
+private val DAILYMOTION_DAILY_REGEX = Regex("""dai\.ly/([a-zA-Z0-9]+)""")
+private val DAILYMOTION_PLAYER_HTML_REGEX = Regex("""geo\.dailymotion\.com/player\.html\?[^"'\s>]*video=([a-zA-Z0-9]+)""")
+private val DAILYMOTION_IFRAME_REGEX = Regex("""src=["'][^"']*(?:video=|embed/video/)([a-zA-Z0-9]+)""", RegexOption.IGNORE_CASE)
+private val DAILYMOTION_URL_REGEX = Regex("""dailymotion\.com/(?:embed/)?video/([a-zA-Z0-9]+)""")
+private val DAILYMOTION_PLAYER_REGEX = Regex("""geo\.dailymotion\.com/player/[^"'\s>]*[?&]video=([a-zA-Z0-9]+)""")
+private val SHORT_ALNUM_REGEX = Regex("""^[a-zA-Z0-9]{5,}$""")
+private val RUMBLE_PREFIXED_ID_REGEX = Regex("""^v[a-zA-Z0-9]{4,}$""", RegexOption.IGNORE_CASE)
+private val OKRU_PATH_REGEX = Regex("""/video(?:embed)?/(\d+)""")
+private val NON_DIGIT_REGEX = Regex("""\D""")
+private val ODYSEE_EMBED_URL_REGEX = Regex("""odysee\.com/\$/embed/""", RegexOption.IGNORE_CASE)
+private val STREAMTAPE_SHORT_ID_REGEX = Regex("""^[a-zA-Z0-9]{6,}$""")
+private val BITCHUTE_EMBED_REGEX = Regex("""bitchute\.com/embed/([A-Za-z0-9]+)""", RegexOption.IGNORE_CASE)
+private val DOOD_HOST_REGEX = Regex("""https?://([a-zA-Z0-9.-]+)/(?:d|e)/""", RegexOption.IGNORE_CASE)
+private val DOOD_ID_REGEX = Regex("""/(?:d|e)/([a-zA-Z0-9]+)""")
+private val MUX_PLAYLIST_REGEX = Regex("""(?:player|stream)\.mux\.com/([A-Za-z0-9]+)""")
+private val VIDEAS_EMBED_REGEX = Regex("""app\.videas\.com/embed/([A-Za-z0-9-]+)""")
 
 internal enum class HosterProvider {
     DAILYMOTION,
@@ -216,12 +234,12 @@ internal fun parseWatchRoute(value: String): WatchRoute? {
 }
 
 internal fun extractOdyseeContentUrl(html: String): String? =
-    Regex(""""contentUrl"\s*:\s*"([^"]+)"""").find(html)?.groupValues?.get(1)
+    ODYSEE_CONTENT_URL_REGEX.find(html)?.groupValues?.get(1)
         ?.let(::unescapePlaybackUrl)
         ?.takeIf { it.isNotBlank() }
 
 internal fun extractBitchuteMediaUrl(html: String): String? =
-    Regex("""var\s+media_url\s*=\s*['"]([^'"]+)['"]""").find(html)?.groupValues?.get(1)
+    BITCHUTE_MEDIA_URL_REGEX.find(html)?.groupValues?.get(1)
         ?.let(::unescapePlaybackUrl)
         ?.takeIf { it.isNotBlank() }
 
@@ -303,14 +321,14 @@ private fun normalizeForProvider(provider: HosterProvider, rawUrl: String): Stri
 
 private fun dailymotionId(raw: String): String? {
     val source = extractIframeSrc(raw).ifEmpty { raw }
-    val match = Regex("""dai\.ly/([a-zA-Z0-9]+)""").find(source)
-        ?: Regex("""geo\.dailymotion\.com/player\.html\?[^"'\s>]*video=([a-zA-Z0-9]+)""").find(source)
-        ?: Regex("""src=["'][^"']*(?:video=|embed/video/)([a-zA-Z0-9]+)""", RegexOption.IGNORE_CASE).find(raw)
-        ?: Regex("""dailymotion\.com/(?:embed/)?video/([a-zA-Z0-9]+)""").find(source)
-        ?: Regex("""geo\.dailymotion\.com/player/[^"'\s>]*[?&]video=([a-zA-Z0-9]+)""").find(source)
+    val match = DAILYMOTION_DAILY_REGEX.find(source)
+        ?: DAILYMOTION_PLAYER_HTML_REGEX.find(source)
+        ?: DAILYMOTION_IFRAME_REGEX.find(raw)
+        ?: DAILYMOTION_URL_REGEX.find(source)
+        ?: DAILYMOTION_PLAYER_REGEX.find(source)
     match?.groupValues?.get(1)?.takeIf { it.isNotBlank() }?.let { return it }
     val trimmed = raw.trim()
-    return trimmed.takeIf { Regex("""^[a-zA-Z0-9]{5,}$""").matches(it) }
+    return trimmed.takeIf { SHORT_ALNUM_REGEX.matches(it) }
 }
 
 private val RUMBLE_REGEXES = listOf(
@@ -333,22 +351,22 @@ private fun rumbleId(raw: String): String? {
     }
     val trimmed = raw.trim()
     return when {
-        Regex("""^v[a-zA-Z0-9]{4,}$""", RegexOption.IGNORE_CASE).matches(trimmed) -> trimmed
-        Regex("""^[a-zA-Z0-9]{5,}$""").matches(trimmed) && !trimmed.contains("<") -> "v$trimmed"
+        RUMBLE_PREFIXED_ID_REGEX.matches(trimmed) -> trimmed
+        SHORT_ALNUM_REGEX.matches(trimmed) && !trimmed.contains("<") -> "v$trimmed"
         else -> null
     }
 }
 
 private fun okruId(raw: String): String? {
-    val match = Regex("""/video(?:embed)?/(\d+)""").find(raw)
-    val id = match?.groupValues?.get(1) ?: raw.replace(Regex("""\D"""), "")
+    val match = OKRU_PATH_REGEX.find(raw)
+    val id = match?.groupValues?.get(1) ?: raw.replace(NON_DIGIT_REGEX, "")
     return id.takeIf { it.isNotEmpty() }
 }
 
 private fun odyseeEmbedUrl(raw: String): String? {
     val value = extractIframeSrc(raw).ifBlank { raw }.trim()
     if (value.isEmpty()) return null
-    if (Regex("""odysee\.com/\$/embed/""", RegexOption.IGNORE_CASE).containsMatchIn(value)) return value
+    if (ODYSEE_EMBED_URL_REGEX.containsMatchIn(value)) return value
     if (value.startsWith("lbry://", ignoreCase = true)) {
         return "https://odysee.com/\$/embed/${value.substring(7)}"
     }
@@ -383,21 +401,21 @@ private fun streamtapeId(raw: String): String? {
         }
     }
     val trimmed = raw.trim()
-    return trimmed.takeIf { Regex("""^[a-zA-Z0-9]{6,}$""").matches(it) }
+    return trimmed.takeIf { STREAMTAPE_SHORT_ID_REGEX.matches(it) }
 }
 
 private fun bitchuteEmbedUrl(raw: String): String? {
     val source = extractIframeSrc(raw).ifBlank { raw }.trim()
-    val match = Regex("""bitchute\.com/embed/([A-Za-z0-9]+)""", RegexOption.IGNORE_CASE).find(source)
+    val match = BITCHUTE_EMBED_REGEX.find(source)
     return match?.let { "https://www.bitchute.com/embed/${it.groupValues[1]}" }
         ?: source.takeIf { it.isNotBlank() }
 }
 
 private fun doodUrl(raw: String): String? {
     val source = extractIframeSrc(raw).ifBlank { raw }
-    val host = Regex("""https?://([a-zA-Z0-9.-]+)/(?:d|e)/""", RegexOption.IGNORE_CASE).find(source)?.groupValues?.get(1)
+    val host = DOOD_HOST_REGEX.find(source)?.groupValues?.get(1)
         ?: "dood.to"
-    val id = Regex("""/(?:d|e)/([a-zA-Z0-9]+)""").find(source)?.groupValues?.get(1)
+    val id = DOOD_ID_REGEX.find(source)?.groupValues?.get(1)
         ?: raw.trim()
     if (id.isBlank()) return null
     return "https://$host/e/$id"
@@ -405,12 +423,12 @@ private fun doodUrl(raw: String): String? {
 
 private fun muxPlaylistUrl(raw: String): String? {
     val value = extractIframeSrc(raw).ifBlank { raw }.trim()
-    val match = Regex("""(?:player|stream)\.mux\.com/([A-Za-z0-9]+)""").find(value) ?: return null
+    val match = MUX_PLAYLIST_REGEX.find(value) ?: return null
     return "https://stream.mux.com/${match.groupValues[1]}.m3u8"
 }
 
 private fun videasEmbedUrl(raw: String): String? {
     val value = extractIframeSrc(raw).ifBlank { raw }.trim()
-    val match = Regex("""app\.videas\.com/embed/([A-Za-z0-9-]+)""").find(value) ?: return null
+    val match = VIDEAS_EMBED_REGEX.find(value) ?: return null
     return "https://app.videas.com/embed/${match.groupValues[1]}/"
 }
