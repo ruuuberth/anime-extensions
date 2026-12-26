@@ -1,7 +1,10 @@
 package eu.kanade.tachiyomi.animeextension.ar.donghuarabic
 
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
+import eu.kanade.tachiyomi.animesource.model.AnimeUpdateStrategy
+import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.animesource.model.SAnime
+import eu.kanade.tachiyomi.animesource.model.SEpisode
 import keiyoushi.utils.parseAs
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -22,6 +25,35 @@ class DonghuaArabicParsingTest {
         fun registerJson() {
             Injekt.addSingleton(Json { ignoreUnknownKeys = true })
         }
+    }
+
+    @Suppress("PropertyName")
+    private class FakeEpisode : SEpisode {
+        override var url: String = ""
+        override var name: String = ""
+        override var date_upload: Long = 0L
+        override var episode_number: Float = 0f
+        override var fillermark: Boolean = false
+        override var scanlator: String? = null
+        override var summary: String? = null
+        override var preview_url: String? = null
+    }
+
+    @Suppress("PropertyName")
+    private class FakeAnime : SAnime {
+        override var url: String = ""
+        override var title: String = ""
+        override var artist: String? = null
+        override var author: String? = null
+        override var description: String? = null
+        override var genre: String? = null
+        override var status: Int = 0
+        override var thumbnail_url: String? = null
+        override var background_url: String? = null
+        override var update_strategy: AnimeUpdateStrategy = AnimeUpdateStrategy.ALWAYS_UPDATE
+        override var fetch_type: FetchType = FetchType.Episodes
+        override var season_number: Double = 0.0
+        override var initialized: Boolean = false
     }
 
     private fun episode(
@@ -86,7 +118,7 @@ class DonghuaArabicParsingTest {
 
     @Test
     fun `episode dto maps to an episode entry`() {
-        val mapped = episode(number = 2.0, title = "الحلقة الثانية").toEpisode("ling-cage")
+        val mapped = episode(number = 2.0, title = "الحلقة الثانية").toEpisode("ling-cage") { FakeEpisode() }
 
         assertEquals("/anime/ling-cage/episode-2", mapped.url)
         assertEquals("الحلقة الثانية", mapped.name)
@@ -108,7 +140,7 @@ class DonghuaArabicParsingTest {
             genres = listOf("أكشن", " ", "خيال علمي"),
             status = "ongoing",
             slug = "my-anime",
-        ).toSAnime()
+        ).toSAnime { FakeAnime() }
 
         assertEquals("my-anime", mapped.url)
         assertEquals("English Title", mapped.title)

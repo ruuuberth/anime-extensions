@@ -124,7 +124,10 @@ internal fun EpisodeDto.watchSegment(): String = if (isTrailer()) "pv" else form
 
 internal fun watchPath(slug: String, segment: String): String = "/anime/$slug/episode-$segment"
 
-internal fun EpisodeDto.toEpisode(slug: String): SEpisode = SEpisode.create().apply {
+internal fun EpisodeDto.toEpisode(
+    slug: String,
+    createEpisode: () -> SEpisode = { SEpisode.create() },
+): SEpisode = createEpisode().apply {
     url = watchPath(slug, watchSegment())
     name = displayTitle()
     episode_number = (episodeNumber ?: 0.0).toFloat()
@@ -140,7 +143,9 @@ internal fun String.toAnimeStatus(): Int = when (trim().lowercase()) {
     else -> SAnime.UNKNOWN
 }
 
-internal fun AnimeDto.toSAnime(): SAnime = SAnime.create().apply {
+internal fun AnimeDto.toSAnime(
+    createAnime: () -> SAnime = { SAnime.create() },
+): SAnime = createAnime().apply {
     url = slug
     title = title?.trim().orEmpty().ifEmpty { titleEn?.trim().orEmpty() }
     thumbnail_url = coverImage?.trim()?.takeIf { it.isNotEmpty() }
