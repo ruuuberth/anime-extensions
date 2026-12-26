@@ -305,9 +305,9 @@ abstract class DonghuaArabic : Source() {
     companion object {
         private const val TAG = "DonghuaArabic"
         private const val SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ1Zm1zbmhza2Z0YnJqdmFnZnR2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4NDIwMzcsImV4cCI6MjA5MzQxODAzN30.ZaBufGc1I8YEsXGtBd6-BGwt-2CHKv0l5q95laI4P44"
-        private const val SELECT_LATEST_ANIME = "id,title,title_en,slug,cover_image,is_published"
-        private const val SELECT_LATEST_EPISODE = "id,anime_id,episode_number,episode_end,quality,title,content_type,created_at,show_in_latest_updates"
-        private const val SELECT_EPISODE = "id,anime_id,episode_number,episode_end,quality,title,created_at,show_in_latest_updates,is_published,content_type"
+        private const val SELECT_LATEST_ANIME = "id,title,title_en,slug,cover_image"
+        private const val SELECT_LATEST_EPISODE = "anime_id,episode_number,episode_end,title,content_type,created_at"
+        private const val SELECT_EPISODE = "anime_id,episode_number,episode_end,title,created_at,is_published,content_type"
         private const val POPULAR_PAGE_SIZE = 12
         private const val LATEST_UPDATES_PAGE_SIZE = 12
         private const val SEARCH_PAGE_SIZE = 12
@@ -315,8 +315,8 @@ abstract class DonghuaArabic : Source() {
 }
 
 private const val SUPABASE_URL = "https://bufmsnhskftbrjvagftv.supabase.co/rest/v1"
-private const val SELECT_ANIME = "id,title,title_en,description,cover_image,banner_image,genres,episodes_count,rating,status,year,slug,is_published,created_at"
-private const val SELECT_EPISODE_SOURCES = "id,anime_id,episode_number,episode_end,quality,title,created_at,show_in_latest_updates,is_published,content_type,video_sources"
+private const val SELECT_ANIME = "id,title,title_en,description,cover_image,banner_image,genres,rating,status,slug,created_at"
+private const val SELECT_EPISODE_SOURCES = "anime_id,episode_number,episode_end,title,created_at,is_published,content_type,video_sources"
 
 private fun postgrestQuoted(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
