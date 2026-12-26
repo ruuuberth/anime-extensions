@@ -193,6 +193,14 @@ class AzanimexParsingTest {
     }
 
     @Test
+    fun `deeplink urls use the last segment of multi segment paths`() {
+        assertEquals(
+            "look-back",
+            AzanimexParsing.searchQueryFromUrl("https://www.az-animex.com/category/look-back/", "https://www.az-animex.com"),
+        )
+    }
+
+    @Test
     fun `foreign host and empty path urls are rejected`() {
         val baseUrl = "https://www.az-animex.com"
 
