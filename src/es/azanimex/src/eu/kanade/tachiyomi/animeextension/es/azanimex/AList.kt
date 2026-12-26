@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.intOrNull
@@ -15,11 +16,16 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import java.io.IOException
 
-internal object AzanimexAList {
+internal object AList {
     data class Episode(
         val url: String,
         val name: String,
         val number: Float,
+    )
+
+    data class Listing(
+        val episodes: List<Episode>,
+        val hasMore: Boolean,
     )
 
     @Serializable
@@ -44,10 +50,10 @@ internal object AzanimexAList {
         .build()
         .toString()
 
-    fun requestBody(sourceUrl: String): String = buildJsonObject {
+    fun requestBody(sourceUrl: String, page: Int = 1): String = buildJsonObject {
         put("path", sourcePath(sourceUrl))
         put("password", "")
-        put("page", 1)
+        put("page", page)
         put("per_page", 100)
         put("refresh", false)
     }.toString()
@@ -58,7 +64,9 @@ internal object AzanimexAList {
         return "/${relativeSegments.joinToString("/")}/"
     }
 
-    fun episodes(sourceUrl: String, body: String): List<Episode> {
+    fun episodes(sourceUrl: String, body: String): List<Episode> = listing(sourceUrl, body).episodes
+
+    fun listing(sourceUrl: String, body: String): Listing {
         val source = runCatching { sourceUrl.toHttpUrl() }
             .getOrElse { throw IOException("Invalid AList source URL: $sourceUrl", it) }
         val root = runCatching { json.parseToJsonElement(body).jsonObject }
@@ -70,12 +78,12 @@ internal object AzanimexAList {
             throw IOException("AList request failed with code $code: ${message?.let(::sanitize) ?: sanitize(body)}")
         }
 
-        val content = (root["data"] as? JsonObject)?.get("content")
-            ?.let { element -> runCatching { element.jsonArray }.getOrNull() }
-            ?: return emptyList()
+        val data = root["data"] as? JsonObject ?: return Listing(emptyList(), false)
+        val content = data["content"]?.let { element -> runCatching { element.jsonArray }.getOrNull() }
+            ?: return Listing(emptyList(), false)
         val sourcePath = sourcePath(sourceUrl)
 
-        return content.mapNotNull { element ->
+        val episodes = content.mapNotNull { element ->
             val item = runCatching { json.decodeFromJsonElement<FileItem>(element) }.getOrNull()
                 ?: return@mapNotNull null
             if (item.isDirectory || !item.name.hasVideoExtension() || item.sign.isBlank()) {
@@ -88,6 +96,15 @@ internal object AzanimexAList {
                 number = episodeNumber(item.name),
             )
         }.sortedByDescending { it.number }
+        return Listing(episodes, hasMore(data))
+    }
+
+    private fun hasMore(data: JsonObject): Boolean {
+        val explicit = (data["has_more"] as? JsonPrimitive)?.booleanOrNull
+        if (explicit != null) return explicit
+        val page = (data["page"] as? JsonPrimitive)?.intOrNull ?: 1
+        val pagesTotal = (data["pages_total"] as? JsonPrimitive)?.intOrNull ?: return false
+        return page < pagesTotal
     }
 
     fun episodeNumber(filename: String): Float = episodeNumber.findAll(filename)

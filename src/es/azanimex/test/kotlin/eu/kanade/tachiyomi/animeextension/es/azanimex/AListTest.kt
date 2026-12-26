@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
-class AzanimexAListTest {
+class AListTest {
 
     private val sourceUrl = "https://dire.az-animex.com/es/Anime/Example%20Title/"
 
@@ -34,7 +34,7 @@ class AzanimexAListTest {
             {"name":"cover.jpg","is_dir":false,"virtual_path":"/Anime/Example Title/cover.jpg","sign":"image"}""",
         )
 
-        val episodes = AzanimexAList.episodes(sourceUrl, body)
+        val episodes = AList.episodes(sourceUrl, body)
 
         assertEquals(listOf(10f, 2f, 1.5f), episodes.map { it.number })
         assertEquals(listOf("Example - 10", "Example - 2", "Example - 1.5"), episodes.map { it.name })
@@ -51,7 +51,7 @@ class AzanimexAListTest {
             {"name":"missing sign.mp4","is_dir":false,"virtual_path":"/Anime/Example Title/missing sign.mp4"}""",
         )
 
-        val episodes = AzanimexAList.episodes(sourceUrl, body)
+        val episodes = AList.episodes(sourceUrl, body)
 
         assertEquals(listOf("Example - 01"), episodes.map { it.name })
         assertEquals(listOf("valid"), episodes.map { it.url.toHttpUrl().queryParameter("sign") })
@@ -60,7 +60,7 @@ class AzanimexAListTest {
     @Test
     fun `episode list reports an alist error with its status code`() {
         val error = assertThrows(IOException::class.java) {
-            AzanimexAList.episodes(sourceUrl, """{"code":403,"message":"password is incorrect","data":null}""")
+            AList.episodes(sourceUrl, """{"code":403,"message":"password is incorrect","data":null}""")
         }
 
         assertTrue(error.message.orEmpty().contains("403"))
@@ -69,32 +69,58 @@ class AzanimexAListTest {
 
     @Test
     fun `source path removes only the leading es prefix`() {
-        assertEquals("/Anime/Example Title/", AzanimexAList.sourcePath("https://dire.az-animex.com/es/Anime/Example%20Title/"))
-        assertEquals("/Anime/Example Title/", AzanimexAList.sourcePath("https://dire.az-animex.com/Anime/Example%20Title/"))
-        assertEquals("/Anime/Example Title/", AzanimexAList.sourcePath("https://dire.az-animex.com/es/Anime/Example%20Title"))
-        assertEquals("/Anime/example/es/", AzanimexAList.sourcePath("https://dire.az-animex.com/Anime/example/es"))
+        assertEquals("/Anime/Example Title/", AList.sourcePath("https://dire.az-animex.com/es/Anime/Example%20Title/"))
+        assertEquals("/Anime/Example Title/", AList.sourcePath("https://dire.az-animex.com/Anime/Example%20Title/"))
+        assertEquals("/Anime/Example Title/", AList.sourcePath("https://dire.az-animex.com/es/Anime/Example%20Title"))
+        assertEquals("/Anime/example/es/", AList.sourcePath("https://dire.az-animex.com/Anime/example/es"))
     }
 
     @Test
     fun `api url replaces the web page with the alist api endpoint`() {
         assertEquals(
             "https://dire.az-animex.com/api/fs/list",
-            AzanimexAList.apiUrl("https://dire.az-animex.com/es/Anime/Example%20Title/"),
+            AList.apiUrl("https://dire.az-animex.com/es/Anime/Example%20Title/"),
         )
     }
 
     @Test
     fun `episode number allows optional space and decimals`() {
-        assertEquals(1f, AzanimexAList.episodeNumber("Example - 01 [1080p].mp4"))
-        assertEquals(12.5f, AzanimexAList.episodeNumber("Example -12.5 [1080p].mp4"))
-        assertEquals(0f, AzanimexAList.episodeNumber("Example [1080p].mp4"))
+        assertEquals(1f, AList.episodeNumber("Example - 01 [1080p].mp4"))
+        assertEquals(12.5f, AList.episodeNumber("Example -12.5 [1080p].mp4"))
+        assertEquals(0f, AList.episodeNumber("Example [1080p].mp4"))
     }
 
     @Test
     fun `request body lists the source directory anonymously`() {
         assertEquals(
             """{"path":"/Anime/Example Title/","password":"","page":1,"per_page":100,"refresh":false}""",
-            AzanimexAList.requestBody(sourceUrl),
+            AList.requestBody(sourceUrl),
+        )
+        assertEquals(
+            """{"path":"/Anime/Example Title/","password":"","page":2,"per_page":100,"refresh":false}""",
+            AList.requestBody(sourceUrl, 2),
+        )
+    }
+
+    @Test
+    fun `listing reports more pages from has_more and pages_total`() {
+        assertTrue(
+            AList.listing(
+                sourceUrl,
+                """{"code":200,"data":{"content":[],"page":1,"per_page":100,"has_more":true,"pages_total":2}}""",
+            ).hasMore,
+        )
+        assertTrue(
+            AList.listing(
+                sourceUrl,
+                """{"code":200,"data":{"content":[],"page":1,"pages_total":3}}""",
+            ).hasMore,
+        )
+        assertFalse(
+            AList.listing(
+                sourceUrl,
+                """{"code":200,"data":{"content":[],"page":3,"pages_total":3}}""",
+            ).hasMore,
         )
     }
 
@@ -137,7 +163,7 @@ class AzanimexAListTest {
             }
         """.trimIndent()
 
-        val episodes = AzanimexAList.episodes("https://dire.az-animex.com/Anime/Look%20Back%20BD/", body)
+        val episodes = AList.episodes("https://dire.az-animex.com/Anime/Look%20Back%20BD/", body)
 
         assertEquals(listOf("Look Back"), episodes.map { it.name })
         assertEquals(listOf(0f), episodes.map { it.number })
@@ -149,14 +175,14 @@ class AzanimexAListTest {
     @Test
     fun `error excerpts redact signed urls`() {
         val coded = assertThrows(IOException::class.java) {
-            AzanimexAList.episodes(sourceUrl, """{"code":403,"message":"sign=abc123 expired","data":null}""")
+            AList.episodes(sourceUrl, """{"code":403,"message":"sign=abc123 expired","data":null}""")
         }
 
         assertTrue(coded.message.orEmpty().contains("sign=<redacted>"))
         assertFalse(coded.message.orEmpty().contains("abc123"))
 
         val uncoded = assertThrows(IOException::class.java) {
-            AzanimexAList.episodes(sourceUrl, """{"error":"sign=abc123 expired"}""")
+            AList.episodes(sourceUrl, """{"error":"sign=abc123 expired"}""")
         }
 
         assertTrue(uncoded.message.orEmpty().contains("sign=<redacted>"))
@@ -165,15 +191,15 @@ class AzanimexAListTest {
 
     @Test
     fun `episode list tolerates malformed protocol fields`() {
-        assertEquals(emptyList<AzanimexAList.Episode>(), AzanimexAList.episodes(sourceUrl, """{"code":200,"data":null}"""))
-        assertEquals(emptyList<AzanimexAList.Episode>(), AzanimexAList.episodes(sourceUrl, """{"code":200,"data":"oops"}"""))
-        assertEquals(emptyList<AzanimexAList.Episode>(), AzanimexAList.episodes(sourceUrl, """{"code":200,"data":{"content":"not-an-array"}}"""))
+        assertEquals(emptyList<AList.Episode>(), AList.episodes(sourceUrl, """{"code":200,"data":null}"""))
+        assertEquals(emptyList<AList.Episode>(), AList.episodes(sourceUrl, """{"code":200,"data":"oops"}"""))
+        assertEquals(emptyList<AList.Episode>(), AList.episodes(sourceUrl, """{"code":200,"data":{"content":"not-an-array"}}"""))
     }
 
     @Test
     fun `invalid source url reports an IO error`() {
         val error = assertThrows(IOException::class.java) {
-            AzanimexAList.episodes("not-a-url", """{"code":200,"data":{"content":[]}}""")
+            AList.episodes("not-a-url", """{"code":200,"data":{"content":[]}}""")
         }
 
         assertTrue(error.message.orEmpty().contains("not-a-url"))

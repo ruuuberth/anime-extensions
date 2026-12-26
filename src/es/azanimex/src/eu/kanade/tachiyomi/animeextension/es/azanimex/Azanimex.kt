@@ -53,14 +53,22 @@ abstract class Azanimex : ParsedAnimeHttpLegacySource() {
     override suspend fun getEpisodeList(anime: SAnime): List<SEpisode> {
         val document = client.newCall(GET(baseUrl + anime.url, headers)).awaitSuccess().useAsJsoup()
         val sourceUrl = alistSourceUrl(document)
-        val response = client.newCall(
-            POST(
-                AzanimexAList.apiUrl(sourceUrl),
-                headers,
-                AzanimexAList.requestBody(sourceUrl).toRequestBody("application/json".toMediaType()),
-            ),
-        ).awaitSuccess()
-        return AzanimexAList.episodes(sourceUrl, response.bodyString()).map { episode ->
+        val episodes = mutableListOf<AList.Episode>()
+        var page = 1
+        while (true) {
+            val response = client.newCall(
+                POST(
+                    AList.apiUrl(sourceUrl),
+                    headers,
+                    AList.requestBody(sourceUrl, page).toRequestBody("application/json".toMediaType()),
+                ),
+            ).awaitSuccess()
+            val listing = AList.listing(sourceUrl, response.bodyString())
+            episodes += listing.episodes
+            if (!listing.hasMore || listing.episodes.isEmpty()) break
+            page++
+        }
+        return episodes.map { episode ->
             SEpisode.create().apply {
                 name = episode.name
                 episode_number = episode.number
