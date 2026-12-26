@@ -88,7 +88,7 @@ abstract class DonghuaArabic : Source() {
             "is_published" to "eq.true",
         )
         val animeById = fetchAnimeList(animeUrl).associateBy { it.id }
-        val animes = episodes.mapNotNull { animeById[it.animeId] }
+        val animes = latestUpdateAnimes(episodes, animeById)
         val pageResult = pageSlice(animes, page, LATEST_UPDATES_PAGE_SIZE)
         return AnimesPage(pageResult.items.map { it.toSAnime() }, pageResult.hasNext)
     }

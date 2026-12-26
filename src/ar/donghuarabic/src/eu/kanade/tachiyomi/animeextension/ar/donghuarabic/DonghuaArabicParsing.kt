@@ -165,6 +165,14 @@ internal fun mergeAnimeResults(vararg lists: List<AnimeDto>): List<AnimeDto> {
     return merged.values.toList()
 }
 
+internal fun latestUpdateAnimes(
+    episodes: List<EpisodeDto>,
+    animeById: Map<String, AnimeDto>,
+): List<AnimeDto> = episodes
+    .sortedByDescending { parseDateMillis(it.createdAt) }
+    .mapNotNull { animeById[it.animeId] }
+    .distinctBy { it.id }
+
 internal fun filterAndSortAnime(
     animes: List<AnimeDto>,
     status: String,

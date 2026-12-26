@@ -57,14 +57,16 @@ class DonghuaArabicParsingTest {
     }
 
     private fun episode(
+        id: String = "episode-id",
+        animeId: String = "anime-id",
         number: Double? = 1.0,
         end: Double? = null,
         title: String? = null,
         type: String? = "episode",
         created: String? = "2026-05-08T17:11:19.944726+00:00",
     ) = EpisodeDto(
-        id = "episode-id",
-        animeId = "anime-id",
+        id = id,
+        animeId = animeId,
         episodeNumber = number,
         episodeEnd = end,
         quality = "1080p",
@@ -209,6 +211,52 @@ class DonghuaArabicParsingTest {
         assertTrue(pageSlice(items, 4, 12).items.isEmpty())
         assertFalse(pageSlice(items, 4, 12).hasNext)
         assertTrue(pageSlice(items, 0, 12).items.isEmpty())
+    }
+
+    @Test
+    fun `latest updates keep each anime once in newest episode order`() {
+        val a = anime("a", "أ")
+        val b = anime("b", "ب")
+        val c = anime("c", "ج")
+        val episodes = listOf(
+            episode(id = "e5", animeId = "c", created = "2026-05-08T14:00:00+00:00"),
+            episode(id = "e2", animeId = "a", created = "2026-05-08T17:00:00+00:00"),
+            episode(id = "e1", animeId = "b", created = "2026-05-08T18:00:00+00:00"),
+            episode(id = "e4", animeId = "a", created = "2026-05-08T15:00:00+00:00"),
+            episode(id = "e3", animeId = "b", created = "2026-05-08T16:00:00+00:00"),
+            episode(id = "e6", animeId = "missing", created = "2026-05-08T19:00:00+00:00"),
+        )
+
+        val updates = latestUpdateAnimes(episodes, listOf(a, b, c).associateBy { it.id })
+
+        assertEquals(listOf("b", "a", "c"), updates.map { it.id })
+    }
+
+    @Test
+    fun `latest updates paginate unique animes and compute hasNext after deduplication`() {
+        val animes = (1..13).associate { index ->
+            val id = "a$index"
+            id to anime(id, "أنمي $index")
+        }
+        val episodes = buildList {
+            for (index in 1..13) {
+                val id = "a$index"
+                val created = "2026-05-08T%02d:00:00+00:00".format(index)
+                add(episode(id = "$id-1", animeId = id, created = created))
+                add(episode(id = "$id-2", animeId = id, created = created))
+            }
+        }
+
+        val ordered = latestUpdateAnimes(episodes, animes)
+        assertEquals((13 downTo 1).map { "a$it" }, ordered.map { it.id })
+
+        val first = pageSlice(ordered, 1, 12)
+        assertEquals(12, first.items.size)
+        assertTrue(first.hasNext)
+
+        val second = pageSlice(ordered, 2, 12)
+        assertEquals(listOf("a1"), second.items.map { it.id })
+        assertFalse(second.hasNext)
     }
 
     @Test
