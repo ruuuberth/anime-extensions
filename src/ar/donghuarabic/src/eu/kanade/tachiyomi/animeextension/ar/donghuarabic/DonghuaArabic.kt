@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.animeextension.ar.donghuarabic
 
+import android.util.Log
 import aniyomi.lib.dailymotionextractor.DailymotionExtractor
 import aniyomi.lib.doodextractor.DoodExtractor
 import aniyomi.lib.okruextractor.OkruExtractor
@@ -243,11 +244,11 @@ abstract class DonghuaArabic : Source() {
 
     private suspend fun fetchAnimeList(url: String): List<AnimeDto> = runCatching {
         client.get(url, supabaseHeaders).bodyString().parseAs<List<AnimeDto>>(json)
-    }.getOrDefault(emptyList())
+    }.onFailure { Log.e(TAG, "Failed to fetch anime list", it) }.getOrDefault(emptyList())
 
     private suspend fun fetchEpisodeList(url: String): List<EpisodeDto> = runCatching {
         client.get(url, supabaseHeaders).bodyString().parseAs<List<EpisodeDto>>(json)
-    }.getOrDefault(emptyList())
+    }.onFailure { Log.e(TAG, "Failed to fetch episode list", it) }.getOrDefault(emptyList())
 
     private suspend fun fetchAnimeId(slug: String): String? {
         val url = supabaseUrl(
@@ -262,7 +263,7 @@ abstract class DonghuaArabic : Source() {
                 .parseAs<List<AnimeIdDto>>(json)
                 .firstOrNull()
                 ?.id
-        }.getOrNull()?.takeIf { it.isNotBlank() }
+        }.onFailure { Log.e(TAG, "Failed to fetch anime id", it) }.getOrNull()?.takeIf { it.isNotBlank() }
     }
 
     private suspend fun fetchEpisodeForRoute(animeId: String, segment: String): EpisodeDto? {
@@ -357,6 +358,7 @@ abstract class DonghuaArabic : Source() {
     private fun postgrestQuoted(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
     companion object {
+        private const val TAG = "DonghuaArabic"
         private const val SUPABASE_URL = "https://bufmsnhskftbrjvagftv.supabase.co/rest/v1"
         private const val SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ1Zm1zbmhza2Z0YnJqdmFnZnR2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4NDIwMzcsImV4cCI6MjA5MzQxODAzN30.ZaBufGc1I8YEsXGtBd6-BGwt-2CHKv0l5q95laI4P44"
         private const val SELECT_ANIME = "id,title,title_en,description,cover_image,banner_image,genres,episodes_count,rating,status,year,slug,is_published,created_at"
