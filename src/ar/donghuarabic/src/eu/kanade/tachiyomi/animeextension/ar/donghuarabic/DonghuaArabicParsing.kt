@@ -471,7 +471,7 @@ internal fun planSearch(rawQuery: String): SearchPlan {
         "anime",
         "select" to SELECT_ANIME,
         PUBLISHED_FILTER,
-        "or" to "(title.ilike.%$query%,title_en.ilike.%$query%,description.ilike.%$query%)",
+        "or" to "(title.ilike.${postgrestQuoted("%$query%")},title_en.ilike.${postgrestQuoted("%$query%")},description.ilike.${postgrestQuoted("%$query%")})",
         "limit" to "200",
     )
     val genreUrl = supabaseUrl(

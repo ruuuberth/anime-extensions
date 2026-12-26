@@ -161,13 +161,10 @@ class DonghuaArabicParsingTest {
     fun `search planning fetches only the published catalog for empty text`() {
         val plan = planSearch("  %() ")
 
-        val catalog = plan.catalogUrl
-        assertNotNull(catalog)
+        val url = requireNotNull(plan.catalogUrl)
         assertNull(plan.titleUrl)
         assertNull(plan.genreUrl)
         assertNull(plan.yearUrl)
-
-        val url = catalog!!
         assertEquals("anime", url.pathSegments.last())
         assertEquals("eq.true", url.queryParameter("is_published"))
         assertEquals("200", url.queryParameter("limit"))
@@ -182,16 +179,27 @@ class DonghuaArabicParsingTest {
         assertNull(plan.catalogUrl)
         assertNull(plan.yearUrl)
 
-        val titleUrl = plan.titleUrl!!
+        val titleUrl = requireNotNull(plan.titleUrl)
         assertEquals("anime", titleUrl.pathSegments.last())
         assertEquals("eq.true", titleUrl.queryParameter("is_published"))
         assertEquals("200", titleUrl.queryParameter("limit"))
         assertTrue(titleUrl.queryParameter("or").orEmpty().contains("action"))
 
-        val genreUrl = plan.genreUrl!!
+        val genreUrl = requireNotNull(plan.genreUrl)
         assertEquals("eq.true", genreUrl.queryParameter("is_published"))
         assertEquals("200", genreUrl.queryParameter("limit"))
         assertTrue(genreUrl.queryParameter("genres").orEmpty().contains("action"))
+    }
+
+    @Test
+    fun `search escapes quotes and backslashes in the or filter`() {
+        val plan = planSearch("""a"b\c""")
+
+        val titleUrl = requireNotNull(plan.titleUrl)
+        assertEquals(
+            """(title.ilike."%a\"b\\c%",title_en.ilike."%a\"b\\c%",description.ilike."%a\"b\\c%")""",
+            titleUrl.queryParameter("or"),
+        )
     }
 
     @Test
@@ -201,7 +209,7 @@ class DonghuaArabicParsingTest {
         assertNotNull(plan.titleUrl)
         assertNotNull(plan.genreUrl)
 
-        val yearUrl = plan.yearUrl!!
+        val yearUrl = requireNotNull(plan.yearUrl)
         assertEquals("eq.true", yearUrl.queryParameter("is_published"))
         assertEquals("200", yearUrl.queryParameter("limit"))
         assertEquals("eq.2025", yearUrl.queryParameter("year"))
@@ -375,7 +383,7 @@ class DonghuaArabicParsingTest {
 
     @Test
     fun `episode route pv resolves a published trailer`() {
-        val pvUrl = episodeRouteUrl("anime-1", "pv")!!
+        val pvUrl = requireNotNull(episodeRouteUrl("anime-1", "pv"))
         assertEquals("episodes", pvUrl.pathSegments.last())
         assertEquals("eq.anime-1", pvUrl.queryParameter("anime_id"))
         assertEquals("eq.trailer", pvUrl.queryParameter("content_type"))
@@ -386,7 +394,7 @@ class DonghuaArabicParsingTest {
 
     @Test
     fun `episode route numeric resolves a published episode excluding trailers`() {
-        val numericUrl = episodeRouteUrl("anime-1", "1")!!
+        val numericUrl = requireNotNull(episodeRouteUrl("anime-1", "1"))
         assertEquals("eq.anime-1", numericUrl.queryParameter("anime_id"))
         assertEquals("eq.1", numericUrl.queryParameter("episode_number"))
         assertEquals("neq.trailer", numericUrl.queryParameter("content_type"))
@@ -397,7 +405,7 @@ class DonghuaArabicParsingTest {
 
     @Test
     fun `episode route decimal resolves a published episode excluding trailers`() {
-        val decimalUrl = episodeRouteUrl("anime-1", "12.5")!!
+        val decimalUrl = requireNotNull(episodeRouteUrl("anime-1", "12.5"))
         assertEquals("eq.12.5", decimalUrl.queryParameter("episode_number"))
         assertEquals("neq.trailer", decimalUrl.queryParameter("content_type"))
         assertEquals("eq.true", decimalUrl.queryParameter("is_published"))
@@ -406,7 +414,7 @@ class DonghuaArabicParsingTest {
     @Test
     fun `episode route uuid resolves a published episode by id`() {
         val uuid = "8ab4d050-560e-4830-8f65-0b4d5e94ce69"
-        val uuidUrl = episodeRouteUrl("anime-1", uuid)!!
+        val uuidUrl = requireNotNull(episodeRouteUrl("anime-1", uuid))
         assertEquals("eq.$uuid", uuidUrl.queryParameter("id"))
         assertEquals("eq.true", uuidUrl.queryParameter("is_published"))
         assertEquals("1", uuidUrl.queryParameter("limit"))
