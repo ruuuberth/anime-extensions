@@ -24,14 +24,16 @@ import keiyoushi.annotation.Source
 import keiyoushi.utils.ParsedAnimeHttpLegacySource
 import keiyoushi.utils.getPreferencesLazy
 import keiyoushi.utils.parallelCatchingFlatMapBlocking
-import keiyoushi.utils.useAsJsoup
 import kotlinx.serialization.json.Json
 import okhttp3.FormBody
+import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import uy.kohesive.injekt.injectLazy
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -54,16 +56,7 @@ abstract class LegionAnime :
         val details = LegionAnimeParsing.details(json, document.body().text())
         val studio = details.studioIds
             .mapNotNull { id -> STUDIOS_MAP.filter { it.value == id }.keys.firstOrNull() }
-        var thumb: String? = null
-
-        details.malId?.let { malId ->
-            thumb = try {
-                val jikanResponse = client.newCall(GET("https://api.jikan.moe/v4/anime/$malId")).execute().useAsJsoup().body().text()
-                LegionAnimeParsing.jikanThumbnail(json, jikanResponse)
-            } catch (_: Exception) {
-                null
-            }
-        }
+        val thumb = fetchJikanThumbnail(client, json, details.malId)
 
         return SAnime.create().apply {
             title = details.title
@@ -163,25 +156,50 @@ abstract class LegionAnime :
         }
     }
 
-    private suspend fun parseExtractors(url: String, server: String): List<Video> = when {
-        url.contains("streamwish") -> StreamWishExtractor(client, headers).videosFromUrl(url, prefix = "StreamWish")
-        url.contains("mediafire") -> listOfNotNull(MediaFireExtractor(client).getVideoFromUrl(url, server))
-        url.contains("streamtape") -> listOfNotNull(StreamTapeExtractor(client).videoFromUrl(url, server))
-        url.contains("jkanime") -> JkanimeExtractor(client).getDesuFromUrl(url)
-        url.contains("/stream/amz.php?") -> {
+    private suspend fun parseExtractors(
+        url: String,
+        server: String,
+    ): List<Video> = when (LegionAnimeParsing.hoster(url)) {
+        Hoster.STREAM_WISH -> {
+            StreamWishExtractor(client, headers).videosFromUrl(url, prefix = "StreamWish")
+        }
+        Hoster.MEDIA_FIRE -> {
+            listOfNotNull(MediaFireExtractor(client).getVideoFromUrl(url, server))
+        }
+        Hoster.STREAM_TAPE -> {
+            listOfNotNull(StreamTapeExtractor(client).videoFromUrl(url, server))
+        }
+        Hoster.JKANIME -> {
+            JkanimeExtractor(client).getDesuFromUrl(url)
+        }
+        Hoster.AMAZON -> {
             val videoUrl = JkanimeExtractor(client).amazonExtractor(url).takeIf { it.isNotBlank() } ?: return emptyList()
             listOf(Video(videoUrl, server, videoUrl))
         }
-        url.contains("yourupload") -> YourUploadExtractor(client).videoFromUrl(url, headers)
-        url.contains("mp4upload") -> Mp4uploadExtractor(client).videosFromUrl(url, headers)
-        url.contains("dood") -> listOfNotNull(DoodExtractor(client).videoFromUrl(url))
-        url.contains("ok.ru") -> OkruExtractor(client).videosFromUrl(url)
-        url.startsWith("http") && url.contains("flvvideo") && (url.endsWith(".m3u8") || url.endsWith(".mp4")) ->
+        Hoster.YOUR_UPLOAD -> {
+            YourUploadExtractor(client).videoFromUrl(url, headers)
+        }
+        Hoster.MP4_UPLOAD -> {
+            Mp4uploadExtractor(client).videosFromUrl(url, headers)
+        }
+        Hoster.DOOD -> {
+            listOfNotNull(DoodExtractor(client).videoFromUrl(url))
+        }
+        Hoster.OKRU -> {
+            OkruExtractor(client).videosFromUrl(url)
+        }
+        Hoster.FLV_VIDEO -> {
             listOf(Video(url, "VideoFLV", url))
-        url.startsWith("http") && url.contains("cdnlat4animecen") && (url.endsWith(".class") || url.endsWith(".m3u8") || url.endsWith(".mp4")) ->
+        }
+        Hoster.ANIME_CEN -> {
             listOf(Video(url, "AnimeCen", url))
-        url.contains("uqload") -> UqloadExtractor(client).videosFromUrl(url)
-        else -> emptyList()
+        }
+        Hoster.UQLOAD -> {
+            UqloadExtractor(client).videosFromUrl(url)
+        }
+        Hoster.UNKNOWN -> {
+            emptyList()
+        }
     }
 
     /* --FilterStuff-- */
@@ -265,4 +283,27 @@ abstract class LegionAnime :
     override fun latestUpdatesNextPageSelector(): String = throw UnsupportedOperationException()
 
     override fun latestUpdatesSelector(): String = throw UnsupportedOperationException()
+}
+
+internal fun fetchJikanThumbnail(
+    client: OkHttpClient,
+    json: Json,
+    malId: String?,
+): String? {
+    if (malId == null) return null
+
+    val encodedMalId = URLEncoder.encode(malId, StandardCharsets.UTF_8)
+
+    return try {
+        val request = Request.Builder().url("https://api.jikan.moe/v4/anime/$encodedMalId").build()
+        client.newCall(request).execute().use { response ->
+            if (response.isSuccessful) {
+                LegionAnimeParsing.jikanThumbnail(json, response.body.string())
+            } else {
+                null
+            }
+        }
+    } catch (_: Exception) {
+        null
+    }
 }
