@@ -52,7 +52,7 @@ abstract class Azanimex : ParsedAnimeHttpLegacySource() {
 
     override suspend fun getEpisodeList(anime: SAnime): List<SEpisode> {
         val document = client.newCall(GET(baseUrl + anime.url, headers)).awaitSuccess().useAsJsoup()
-        val sourceUrl = alistSourceUrl(document)
+        val sourceUrl = AList.sourceUrl(document, baseUrl.toHttpUrl().host)
         val episodes = mutableListOf<AList.Episode>()
         var page = 1
         while (true) {
@@ -75,15 +75,6 @@ abstract class Azanimex : ParsedAnimeHttpLegacySource() {
                 url = episode.url
             }
         }
-    }
-
-    private fun alistSourceUrl(document: Document): String {
-        val siteHost = baseUrl.toHttpUrl().host
-        return document.select("a[href]").mapNotNull { anchor ->
-            anchor.absUrl("href").takeIf { url ->
-                url.toHttpUrlOrNull()?.let { it.host.endsWith("az-animex.com") && it.host != siteHost } == true
-            }
-        }.firstOrNull() ?: throw Exception("No se encontró la URL de los episodios")
     }
 
     // =========================== Anime Details ===========================

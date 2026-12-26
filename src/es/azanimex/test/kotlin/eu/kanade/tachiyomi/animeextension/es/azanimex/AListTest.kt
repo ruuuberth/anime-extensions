@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.animeextension.es.azanimex
 
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import org.jsoup.Jsoup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -100,6 +101,25 @@ class AListTest {
             """{"path":"/Anime/Example Title/","password":"","page":2,"per_page":100,"refresh":false}""",
             AList.requestBody(sourceUrl, 2),
         )
+    }
+
+    @Test
+    fun `source url only accepts https az animex subdomains`() {
+        val page = Jsoup.parse(
+            """<a href="https://www.az-animex.com/other">same host</a>
+            <a href="http://dire.az-animex.com/es/Anime/Example/">insecure</a>
+            <a href="https://evilaz-animex.com/es/Anime/Example/">lookalike</a>
+            <a href="https://dire.az-animex.com/es/Anime/Example/">valid</a>""",
+        )
+
+        assertEquals(
+            "https://dire.az-animex.com/es/Anime/Example/",
+            AList.sourceUrl(page, "www.az-animex.com"),
+        )
+        val insecure = Jsoup.parse("""<a href="http://dire.az-animex.com/es/Anime/Example/">insecure</a>""")
+        assertThrows(Exception::class.java) { AList.sourceUrl(insecure, "www.az-animex.com") }
+        val lookalike = Jsoup.parse("""<a href="https://evilaz-animex.com/es/Anime/Example/">lookalike</a>""")
+        assertThrows(Exception::class.java) { AList.sourceUrl(lookalike, "www.az-animex.com") }
     }
 
     @Test

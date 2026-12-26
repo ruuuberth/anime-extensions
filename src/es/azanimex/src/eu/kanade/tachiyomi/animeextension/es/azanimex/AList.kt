@@ -14,6 +14,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import org.jsoup.nodes.Document
 import java.io.IOException
 
 internal object AList {
@@ -49,6 +51,16 @@ internal object AList {
         .fragment(null)
         .build()
         .toString()
+
+    fun sourceUrl(document: Document, siteHost: String): String = document.select("a[href]").mapNotNull { anchor ->
+        anchor.absUrl("href").takeIf { url ->
+            url.toHttpUrlOrNull()?.let { link ->
+                link.scheme == "https" &&
+                    (link.host == "az-animex.com" || link.host.endsWith(".az-animex.com")) &&
+                    link.host != siteHost
+            } == true
+        }
+    }.firstOrNull() ?: throw Exception("No se encontró la URL de los episodios")
 
     fun requestBody(sourceUrl: String, page: Int = 1): String = buildJsonObject {
         put("path", sourcePath(sourceUrl))
