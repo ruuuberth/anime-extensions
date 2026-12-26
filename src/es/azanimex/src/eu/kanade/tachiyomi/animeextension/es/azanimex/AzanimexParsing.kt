@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.animeextension.es.azanimex
 
 import eu.kanade.tachiyomi.animesource.model.SAnime
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
@@ -85,6 +86,18 @@ internal object AzanimexParsing {
             author = infoValue(fields, "Estudio").orEmpty(),
             status = episodeStatus(episodes),
         )
+    }
+
+    fun searchUrl(
+        baseUrl: String,
+        page: Int,
+        query: String,
+    ): String {
+        val builder = baseUrl.toHttpUrl().newBuilder()
+        if (page > 1) {
+            builder.addPathSegment("page").addPathSegment(page.toString())
+        }
+        return builder.addQueryParameter("s", query).build().toString()
     }
 
     fun infoRequestUrl(document: Document): String? {
