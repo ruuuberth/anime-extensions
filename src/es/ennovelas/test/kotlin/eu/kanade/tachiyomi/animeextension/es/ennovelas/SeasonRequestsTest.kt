@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.util.concurrent.TimeUnit
 
-class EnNovelasSeasonRequestsTest {
+class SeasonRequestsTest {
 
     private val responseUrl = "https://l.ennovelas-tv.com:8443/wp-content/themes/vo2022/template-parts/content.php?page=7#fragement"
 
@@ -14,7 +14,7 @@ class EnNovelasSeasonRequestsTest {
     fun `season request is a GET for the requested season with headers derived from the response URL`() {
         val baseHeaders = Headers.Builder().add("x-base", "base").build()
 
-        val request = EnNovelasSeasonRequests.request(
+        val request = SeasonRequests.request(
             baseUrl = "https://l.ennovelas-tv.com",
             seasonId = "42",
             responseUrl = responseUrl,
@@ -44,7 +44,7 @@ class EnNovelasSeasonRequestsTest {
     fun `season request omits the default https port from authority`() {
         val baseHeaders = Headers.Builder().build()
 
-        val request = EnNovelasSeasonRequests.request(
+        val request = SeasonRequests.request(
             baseUrl = "https://l.ennovelas-tv.com",
             seasonId = "9",
             responseUrl = "https://example.com:443/wp-content/foo",
@@ -58,7 +58,7 @@ class EnNovelasSeasonRequestsTest {
     fun `season request falls back when the response url cannot be parsed`() {
         val baseHeaders = Headers.Builder().build()
 
-        val request = EnNovelasSeasonRequests.request(
+        val request = SeasonRequests.request(
             baseUrl = "https://l.ennovelas-tv.com",
             seasonId = "9",
             responseUrl = "not a valid url/with/path",
@@ -72,7 +72,7 @@ class EnNovelasSeasonRequestsTest {
     fun `season request handles response url without slash delimiter`() {
         val baseHeaders = Headers.Builder().build()
 
-        val request = EnNovelasSeasonRequests.request(
+        val request = SeasonRequests.request(
             baseUrl = "https://l.ennovelas-tv.com",
             seasonId = "9",
             responseUrl = "not a valid url",
@@ -86,7 +86,7 @@ class EnNovelasSeasonRequestsTest {
     fun `season request handles empty response url`() {
         val baseHeaders = Headers.Builder().build()
 
-        val request = EnNovelasSeasonRequests.request(
+        val request = SeasonRequests.request(
             baseUrl = "https://l.ennovelas-tv.com",
             seasonId = "9",
             responseUrl = "",
@@ -104,7 +104,7 @@ class EnNovelasSeasonRequestsTest {
             .writeTimeout(1, TimeUnit.SECONDS)
             .build()
 
-        val client = EnNovelasSeasonRequests.client(baseClient)
+        val client = SeasonRequests.client(baseClient)
 
         assertEquals(30_000, client.connectTimeoutMillis)
         assertEquals(35_000, client.readTimeoutMillis)

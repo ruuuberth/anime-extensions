@@ -6,7 +6,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import kotlin.time.Duration.Companion.seconds
 
-internal object EnNovelasSeasonRequests {
+internal object SeasonRequests {
     fun client(baseClient: OkHttpClient): OkHttpClient = baseClient.newBuilder()
         .connectTimeout(30.seconds)
         .writeTimeout(35.seconds)

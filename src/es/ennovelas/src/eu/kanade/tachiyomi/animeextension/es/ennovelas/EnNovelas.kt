@@ -52,9 +52,9 @@ abstract class EnNovelas :
 
     override fun episodeListParse(response: Response): List<SEpisode> {
         val document = response.asJsoup()
-        val seasonsClient = EnNovelasSeasonRequests.client(client)
+        val seasonsClient = SeasonRequests.client(client)
         val parsed = EnNovelasParsing.loadEpisodes(document) { season ->
-            val request = EnNovelasSeasonRequests.request(
+            val request = SeasonRequests.request(
                 baseUrl = baseUrl,
                 seasonId = season.id,
                 responseUrl = response.request.url.toString(),
