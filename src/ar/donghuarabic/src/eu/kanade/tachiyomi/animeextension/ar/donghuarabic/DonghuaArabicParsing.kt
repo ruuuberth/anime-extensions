@@ -274,8 +274,8 @@ internal fun detectProvider(name: String, rawUrl: String): HosterProvider {
     val raw = rawUrl.trim()
     val source = extractIframeSrc(raw).ifEmpty { raw }.lowercase()
     val combined = "${raw.lowercase()} $source"
-    if (RUMBLE_CDN_REGEX.containsMatchIn(combined)) return HosterProvider.DIRECT
     if ("rumble.com" in combined || "rumble_" in combined || "rumble(\"play\"" in combined) return HosterProvider.RUMBLE
+    if (RUMBLE_CDN_REGEX.containsMatchIn(combined)) return HosterProvider.RUMBLE
     if ("dai.ly" in combined || "dailymotion.com" in combined) return HosterProvider.DAILYMOTION
     if ("ok.ru" in combined || "okru" in combined) return HosterProvider.OKRU
     if ("odysee.com" in combined || "lbry://" in combined) return HosterProvider.ODYSEE

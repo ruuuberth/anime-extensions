@@ -553,6 +553,18 @@ class DonghuaArabicParsingTest {
     }
 
     @Test
+    fun `rumble cdn urls resolve to rumble provider not direct`() {
+        assertEquals(
+            HosterProvider.RUMBLE,
+            detectProvider("Server1", "https://cdn.rumble.cloud/video/abc"),
+        )
+        assertEquals(
+            HosterProvider.RUMBLE,
+            detectProvider("Server1", """<iframe src="https://cdn.rumble.cloud/video/abc"></iframe>"""),
+        )
+    }
+
+    @Test
     fun `unresolved hosters are skipped`() {
         assertNull(normalizeHoster("YouTube", "https://www.youtube.com/embed/dQw4w9WgXcQ"))
         assertNull(normalizeHoster("Server1", "https://fembed.co/v/abc123"))
