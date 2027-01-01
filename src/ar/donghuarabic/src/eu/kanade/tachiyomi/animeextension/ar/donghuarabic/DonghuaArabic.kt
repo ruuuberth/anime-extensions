@@ -90,8 +90,8 @@ abstract class DonghuaArabic : Source() {
         )
         val animeById = fetchAnimeList(animeUrl).associateBy { it.id }
         val animes = latestUpdateAnimes(episodes, animeById)
-        val pageResult = pageSlice(animes, page, LATEST_UPDATES_PAGE_SIZE)
-        return AnimesPage(pageResult.items.map { it.toSAnime() }, pageResult.hasNext)
+        val (items, hasNext) = pageSlice(animes, page, LATEST_UPDATES_PAGE_SIZE)
+        return AnimesPage(items.map { it.toSAnime() }, hasNext)
     }
 
     override suspend fun getSearchAnime(
@@ -115,8 +115,8 @@ abstract class DonghuaArabic : Source() {
             params.genre,
             params.sort,
         )
-        val pageResult = pageSlice(results, page, SEARCH_PAGE_SIZE)
-        return AnimesPage(pageResult.items.map { it.toSAnime() }, pageResult.hasNext)
+        val (items, hasNext) = pageSlice(results, page, SEARCH_PAGE_SIZE)
+        return AnimesPage(items.map { it.toSAnime() }, hasNext)
     }
 
     override suspend fun getAnimeDetails(anime: SAnime): SAnime {
