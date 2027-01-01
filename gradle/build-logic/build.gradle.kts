@@ -44,9 +44,9 @@ dependencies {
     compileOnly(files(kei::class.java.superclass.protectionDomain.codeSource.location))
 
     implementation(platform(libs.netty.bom))
-    implementation("org.bitbucket.b_c:jose4j:0.9.6")
+    implementation("org.bitbucket.b_c:jose4j:0.9.7")
     implementation("org.jdom:jdom2:2.0.6.1")
-    implementation("org.mozilla:rhino:1.7.14.1")
+    implementation("org.mozilla:rhino:1.9.3")
 }
 
 samWithReceiver {
