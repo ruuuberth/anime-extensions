@@ -65,6 +65,8 @@ jobs:
             run: ./gradlew :src:all:googledriveindex:testDebugUnitTest
           - name: Anichi related anime parsing tests
             run: ./gradlew :src:en:anichi:testDebugUnitTest
+          - name: Donghua Arabic parsing tests
+            run: ./gradlew :src:ar:donghuarabic:testDebugUnitTest
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
